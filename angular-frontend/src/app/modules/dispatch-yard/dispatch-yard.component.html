@@ -1,0 +1,96 @@
+<div class="dispatch-yard-wrapper">
+  <!-- Header -->
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Dispatch Gate & Yard Operations</h2>
+      <p class="page-desc">Outbound vehicle loading verification, seal confirmation & GST E-Way Bill generation</p>
+    </div>
+    <button class="btn btn-primary" (click)="showNewDispatchModal = true">
+      <app-icon name="plus" [size]="16"></app-icon> Create Outbound Dispatch
+    </button>
+  </div>
+
+  <div class="card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Dispatch Code</th>
+          <th>Client Name</th>
+          <th>Transport Company</th>
+          <th>Truck Plate</th>
+          <th>Driver Info</th>
+          <th>Orders / Total Qty</th>
+          <th>E-Way Bill Number</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let d of siteDispatches">
+          <td class="dispatch-code">{{ d.dispatchCode }}</td>
+          <td>{{ d.clientName }}</td>
+          <td>{{ d.transportCompany }}</td>
+          <td><span class="badge badge-gray">{{ d.truckPlate }}</span></td>
+          <td>
+            <div class="driver-name">{{ d.driverName }}</div>
+            <div class="driver-license">{{ d.driverLicense }}</div>
+          </td>
+          <td>{{ d.orderCount }} orders ({{ d.totalQty }} units)</td>
+          <td>
+            <span *ngIf="d.ewayBillNumber" class="badge badge-green">{{ d.ewayBillNumber }}</span>
+            <button
+              *ngIf="!d.ewayBillNumber"
+              class="btn btn-secondary btn-sm"
+              (click)="onGenerateEwayBill(d.id)"
+            >
+              Generate E-Way Bill
+            </button>
+          </td>
+          <td>
+            <span [class]="'badge ' + (d.status === 'Finalized' ? 'badge-green' : 'badge-amber')">
+              {{ d.status }}
+            </span>
+          </td>
+          <td>
+            <button
+              *ngIf="d.status !== 'Finalized'"
+              class="btn btn-primary btn-sm"
+              (click)="onGateOut(d.id)"
+            >
+              Gate Out Dispatch
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- New Dispatch Modal -->
+  <div *ngIf="showNewDispatchModal" class="modal-overlay">
+    <div class="card modal-card">
+      <h3 class="modal-title-sm">Create Outbound Dispatch</h3>
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Client Name</label>
+          <input type="text" [(ngModel)]="newDispatch.clientName" class="form-input" />
+        </div>
+        <div>
+          <label class="form-label">Transport Carrier</label>
+          <input type="text" [(ngModel)]="newDispatch.transportCompany" class="form-input" />
+        </div>
+        <div>
+          <label class="form-label">Truck Plate</label>
+          <input type="text" [(ngModel)]="newDispatch.truckPlate" class="form-input" />
+        </div>
+        <div>
+          <label class="form-label">Driver Name</label>
+          <input type="text" [(ngModel)]="newDispatch.driverName" class="form-input" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showNewDispatchModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="onCreateDispatch()">Create Dispatch</button>
+      </div>
+    </div>
+  </div>
+</div>

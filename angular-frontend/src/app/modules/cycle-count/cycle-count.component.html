@@ -1,0 +1,135 @@
+<div class="cycle-count-wrapper">
+  <!-- Header -->
+  <div>
+    <h2 class="page-title">Cycle Count & IoT Stock Verification</h2>
+    <p class="page-desc">Continuous IoT smart-shelf & RFID telemetry counting — eliminates shutdown-based manual physical inventory counts for {{ currentSite }}</p>
+  </div>
+
+  <!-- Stat Cards -->
+  <div class="stat-grid">
+    <div class="card stat-card">
+      <div class="stat-title">IoT Stock Accuracy</div>
+      <div class="stat-value text-green">99.4%</div>
+      <div class="stat-sub">Smart shelf & RFID covered</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-title">Active Variances</div>
+      <div class="stat-value text-red">{{ activeVariancesCount }}</div>
+      <div class="stat-sub">Discrepancies pending verification</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-title">Zones Auto-Counted</div>
+      <div class="stat-value text-blue">100%</div>
+      <div class="stat-sub">No shutdown required</div>
+    </div>
+  </div>
+
+  <!-- Variance Investigation Queue Table -->
+  <div class="card table-card">
+    <div class="card-header-row">
+      <span class="card-header-title">Variance Investigation Queue</span>
+      <span class="badge badge-red">Auto P2 Alert Trigger Enabled</span>
+    </div>
+
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Location Bin</th>
+          <th>SKU Code</th>
+          <th>System Qty</th>
+          <th>Sensor Qty</th>
+          <th>Variance</th>
+          <th>Trigger Reason</th>
+          <th>Assigned Operator</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let v of siteVariances">
+          <td class="bin-cell">{{ v.bin }}</td>
+          <td class="sku-cell">{{ v.skuCode }}</td>
+          <td>{{ v.systemQty }} units</td>
+          <td>{{ v.sensorQty }} units</td>
+          <td>
+            <strong [style.color]="v.variance < 0 ? '#B91C1C' : v.variance > 0 ? '#047857' : '#64748B'">
+              {{ v.variance > 0 ? '+' + v.variance : v.variance }}
+            </strong>
+          </td>
+          <td>
+            <span [class]="'badge ' + (v.trigger === 'IoT Weight Variance' ? 'badge-red' : 'badge-blue')">
+              {{ v.trigger }}
+            </span>
+          </td>
+          <td>{{ v.assignedTo || 'Unassigned' }}</td>
+          <td>
+            <span [class]="'badge ' + (v.status === 'Reconciled' ? 'badge-green' : v.status === 'Count Task Sent' ? 'badge-amber' : 'badge-red')">
+              {{ v.status }}
+            </span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button
+                *ngIf="v.status !== 'Reconciled'"
+                class="btn btn-primary btn-sm"
+                (click)="openSendModal(v)"
+              >
+                {{ v.status === 'Count Task Sent' ? 'Re-assign Task' : 'Send Count Task' }}
+              </button>
+              <button
+                *ngIf="v.status !== 'Reconciled'"
+                class="btn btn-secondary btn-sm"
+                (click)="onReconcile(v)"
+              >
+                Reconcile
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Send Count Task Modal -->
+  <div *ngIf="selectedVariance" class="modal-overlay" (click)="selectedVariance = null">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Inventory Audit Dispatch</span>
+          <h3 class="modal-title">Send Cycle Count Task — {{ selectedVariance.bin }}</h3>
+        </div>
+        <button class="close-btn" (click)="selectedVariance = null">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="detail-summary-grid">
+          <div><label class="form-label">Bin Location</label> <strong style="color: var(--brand-red)">{{ selectedVariance.bin }}</strong></div>
+          <div><label class="form-label">Target SKU</label> <strong>{{ selectedVariance.skuCode }}</strong></div>
+          <div><label class="form-label">System vs Sensor</label> <span>System: {{ selectedVariance.systemQty }} | Sensor: {{ selectedVariance.sensorQty }}</span></div>
+          <div><label class="form-label">Discrepancy</label> <strong style="color: #B91C1C">{{ selectedVariance.variance }} units</strong></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Assign Operator *</label>
+          <select [(ngModel)]="assignedOperator" class="form-input select-input">
+            <option *ngFor="let op of operators" [value]="op">{{ op }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Audit Instructions / Audit Notes</label>
+          <textarea [(ngModel)]="instructions" rows="3" class="form-input" placeholder="Enter specific bin physical audit guidelines..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="selectedVariance = null">Cancel</button>
+          <button class="btn btn-primary" (click)="onConfirmSendTask()">Dispatch Count Task</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

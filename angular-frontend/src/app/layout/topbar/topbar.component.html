@@ -1,0 +1,84 @@
+<header class="topbar">
+  <!-- Left: Active Module Header -->
+  <div class="header-info">
+    <div class="site-badge">
+      <app-icon name="map-pin" [size]="14" color="var(--brand-navy)"></app-icon>
+      <span class="site-name">{{ currentSite }}</span>
+    </div>
+  </div>
+
+  <!-- Right: Telemetry Simulation & Alerts Header -->
+  <div class="action-group">
+    <!-- Live Telemetry Toggle -->
+    <button
+      [class.active]="simulationActive"
+      class="sim-btn"
+      (click)="toggleSimulation()"
+    >
+      <span [class.active]="simulationActive" class="sim-pulse"></span>
+      <span>MQTT Live Telemetry Stream: <strong>{{ simulationActive ? 'ACTIVE' : 'PAUSED' }}</strong></span>
+    </button>
+
+    <!-- Alert Counter -->
+    <button class="alert-btn" (click)="openAlertsModule()">
+      <app-icon name="bell" [size]="20" color="#64748B"></app-icon>
+      <span *ngIf="openAlertCount > 0" class="alert-badge">{{ openAlertCount }}</span>
+    </button>
+
+    <!-- Settings Button -->
+    <button class="settings-btn" (click)="openSettingsModal()" title="System Customizer Settings">
+      <app-icon name="settings" [size]="20" color="#64748B"></app-icon>
+    </button>
+
+    <!-- User Profile Icon & Dropdown (Top Right) -->
+    <div class="user-profile-wrapper" *ngIf="currentUser">
+      <button class="user-profile-btn" (click)="toggleUserDropdown($event)" title="User Profile & Account Settings">
+        <div class="user-avatar-badge">
+          <img *ngIf="currentUser.avatar" [src]="currentUser.avatar" [alt]="currentUser.name" class="avatar-img" />
+          <span *ngIf="!currentUser.avatar" class="avatar-initial">{{ currentUser.name.charAt(0) }}</span>
+        </div>
+        <div class="user-profile-meta">
+          <span class="user-display-name">{{ currentUser.name }}</span>
+          <span class="user-display-role">{{ currentUser.role }}</span>
+        </div>
+        <span class="dropdown-chevron">▼</span>
+      </button>
+
+      <!-- User Profile Dropdown Menu -->
+      <div *ngIf="showUserDropdown" class="user-dropdown-menu" (click)="$event.stopPropagation()">
+        <div class="dropdown-header-card">
+          <div class="dropdown-avatar-box">
+            <img *ngIf="currentUser.avatar" [src]="currentUser.avatar" [alt]="currentUser.name" class="dropdown-avatar-img" />
+            <span *ngIf="!currentUser.avatar" class="dropdown-avatar-initial">{{ currentUser.name.charAt(0) }}</span>
+          </div>
+          <div class="dropdown-header-meta">
+            <div class="dropdown-user-name">{{ currentUser.name }}</div>
+            <div class="dropdown-user-username">&#64;{{ currentUser.username }}</div>
+            <div class="dropdown-user-designation" *ngIf="currentUser.designation">💼 {{ currentUser.designation }}</div>
+            <span class="dropdown-role-badge">🛡️ {{ currentUser.role }}</span>
+          </div>
+        </div>
+
+        <div class="dropdown-divider"></div>
+
+        <div class="dropdown-items">
+          <button class="dropdown-item" (click)="navigateToRbac()">
+            <app-icon name="users" [size]="16" color="#475569"></app-icon>
+            <span>Users & Role Access (RBAC)</span>
+          </button>
+          <button class="dropdown-item" (click)="openSettingsModal()">
+            <app-icon name="settings" [size]="16" color="#475569"></app-icon>
+            <span>Theme & Color Settings</span>
+          </button>
+        </div>
+
+        <div class="dropdown-divider"></div>
+
+        <button class="dropdown-item logout-item" (click)="onLogout()">
+          <app-icon name="log-out" [size]="16" color="#EF4444"></app-icon>
+          <span>Sign Out Account</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>

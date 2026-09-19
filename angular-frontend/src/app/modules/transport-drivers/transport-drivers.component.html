@@ -1,0 +1,226 @@
+<div class="transport-drivers-wrapper">
+  <!-- Header -->
+  <div>
+    <h2 class="page-title">Logistics Fleet, Drivers & Machinery Master</h2>
+    <p class="page-desc">Manage registered carriers, driver licenses, and serialized floor machinery (forklifts, reach trucks, pallet jacks) for {{ currentSite }}</p>
+  </div>
+
+  <!-- Serialized Machinery & Equipment Register -->
+  <div class="card table-card">
+    <div class="card-header-row">
+      <div class="card-header-title">
+        <app-icon name="truck" [size]="18" color="var(--brand-navy)"></app-icon> Serialized Machinery & Equipment Fleet
+      </div>
+      <button class="btn btn-primary btn-sm" (click)="openAddEquipment()">
+        <app-icon name="plus" [size]="14"></app-icon> Add Machinery Item
+      </button>
+    </div>
+
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Equipment Code</th>
+          <th>Machine Description</th>
+          <th>Vehicle Type</th>
+          <th>Payload Capacity</th>
+          <th>Assigned Operator</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let eq of siteEquipments">
+          <td class="code-cell">{{ eq.code }}</td>
+          <td class="machine-name">{{ eq.name }}</td>
+          <td><span class="badge badge-blue">{{ eq.type }}</span></td>
+          <td><strong>{{ eq.capacityKg }} kg</strong></td>
+          <td>{{ eq.assignedOperator || 'Unassigned' }}</td>
+          <td>
+            <span [class]="'badge ' + (eq.status === 'Active' ? 'badge-green' : 'badge-amber')">{{ eq.status }}</span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button class="btn btn-secondary btn-sm" (click)="openEditEquipment(eq)">Edit</button>
+              <button class="btn btn-secondary btn-sm btn-red" (click)="onDeleteEquipment(eq.id)">Delete</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Carriers & Drivers Grid -->
+  <div class="grid-2col">
+    <!-- Transport Companies -->
+    <div class="card table-card">
+      <div class="card-header-row">
+        <div class="card-header-title">
+          <app-icon name="users" [size]="18" color="var(--brand-red)"></app-icon> Transport Companies
+        </div>
+      </div>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>Company Name</th>
+            <th>GSTIN</th>
+            <th>Phone</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of transports">
+            <td class="company-name">{{ t.name }}</td>
+            <td class="gstin-code">{{ t.gstin }}</td>
+            <td>{{ t.phone }}</td>
+            <td><span class="badge badge-green">{{ t.status }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Registered Drivers -->
+    <div class="card table-card">
+      <div class="card-header-row">
+        <div class="card-header-title">
+          <app-icon name="user" [size]="18" color="#3B82F6"></app-icon> Registered Drivers
+        </div>
+      </div>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>Driver Name</th>
+            <th>License #</th>
+            <th>Transport Carrier</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of drivers">
+            <td class="driver-name">{{ d.name }}</td>
+            <td class="license-code">{{ d.license }}</td>
+            <td>{{ d.transportCompanyName }}</td>
+            <td><span class="badge badge-green">{{ d.status }}</span></td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn btn-secondary btn-sm" (click)="openEditDriver(d)">Edit</button>
+                <button class="btn btn-secondary btn-sm btn-red" (click)="onDeleteDriver(d.id)">Delete</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Edit Driver Modal -->
+  <div *ngIf="selectedDriver" class="modal-overlay" (click)="selectedDriver = null">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Driver Registry</span>
+          <h3 class="modal-title">Edit Driver: {{ selectedDriver.name }}</h3>
+        </div>
+        <button class="close-btn" (click)="selectedDriver = null">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Driver Name *</label>
+          <input type="text" [(ngModel)]="driverName" class="form-input" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Driving License Number *</label>
+          <input type="text" [(ngModel)]="driverLicense" class="form-input" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Associated Transport Carrier *</label>
+          <select [(ngModel)]="transportCompanyId" class="form-input select-input">
+            <option *ngFor="let t of transports" [value]="t.id">{{ t.name }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-danger-link" (click)="onDeleteDriver(selectedDriver.id)">
+          <app-icon name="trash" [size]="14"></app-icon> Delete Driver
+        </button>
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="selectedDriver = null">Cancel</button>
+          <button class="btn btn-primary" (click)="onSaveDriver()">Update Driver</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Equipment Modal -->
+  <div *ngIf="showEquipModal" class="modal-overlay" (click)="showEquipModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Fleet Machinery Master</span>
+          <h3 class="modal-title">{{ selectedEquipment ? 'Edit Equipment: ' + selectedEquipment.code : 'Register Machinery Item' }}</h3>
+        </div>
+        <button class="close-btn" (click)="showEquipModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label">Equipment Serial Code *</label>
+            <input type="text" [(ngModel)]="equipCode" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Machine Name / Description *</label>
+            <input type="text" [(ngModel)]="equipName" class="form-input" required />
+          </div>
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label">Vehicle Category *</label>
+            <select [(ngModel)]="equipType" class="form-input select-input">
+              <option value="Reach Truck">Reach Truck</option>
+              <option value="Forklift">Forklift</option>
+              <option value="Pallet Jack">Pallet Jack</option>
+              <option value="Order Picker">Order Picker</option>
+              <option value="Cart">Cart</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payload Capacity (kg) *</label>
+            <input type="number" [(ngModel)]="capacityKg" class="form-input" required />
+          </div>
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label">Assigned Operator</label>
+            <input type="text" [(ngModel)]="assignedOperator" class="form-input" placeholder="e.g. Ravi Shankar" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select [(ngModel)]="equipStatus" class="form-input select-input">
+              <option value="Active">Active</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showEquipModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="onSaveEquipment()">
+            {{ selectedEquipment ? 'Update Machine' : 'Register Equipment' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

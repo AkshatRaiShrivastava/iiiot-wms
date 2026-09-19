@@ -1,0 +1,182 @@
+<div class="control-tower-wrapper">
+  <!-- 1. Hero Banner -->
+  <div class="hero-card card">
+    <div class="hero-content">
+      <div>
+        <span class="badge badge-green hero-badge">Live System Operational</span>
+        <h2 class="hero-title">{{ currentSite }} Command Center</h2>
+        <p class="hero-desc">Real-time cold-chain telematics, gate queue, wave allocation & SLA breach management</p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box">
+          <div class="stat-value">99.85%</div>
+          <div class="stat-label">Chamber Temp Compliance</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">4 Docks</div>
+          <div class="stat-label">Active Receiving Bays</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. KPI Cards Grid -->
+  <div class="kpi-grid">
+    <div class="card kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-title">Active Inbound Docks</span>
+        <app-icon name="truck" [size]="20" color="#3B82F6"></app-icon>
+      </div>
+      <div class="kpi-value">{{ siteGrns.length }} Vehicles</div>
+      <div class="kpi-subtext">3 Vehicles In Gate Queue</div>
+    </div>
+
+    <div class="card kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-title">Cold Storage Utilization</span>
+        <app-icon name="boxes" [size]="20" color="#10B981"></app-icon>
+      </div>
+      <div class="kpi-value">84.2%</div>
+      <div class="kpi-subtext">1,240 / 1,480 Pallet Slots Occupied</div>
+    </div>
+
+    <div class="card kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-title">Wave Picks Today</span>
+        <app-icon name="layers" [size]="20" color="#8B5CF6"></app-icon>
+      </div>
+      <div class="kpi-value">{{ siteWaves.length }} Waves</div>
+      <div class="kpi-subtext">89.4% FEFO Pick Accuracy</div>
+    </div>
+
+    <div class="card kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-title">Live SLA Breach Alerts</span>
+        <app-icon name="alert-triangle" [size]="20" color="#EF4444"></app-icon>
+      </div>
+      <div class="kpi-value red-text">{{ siteAlerts.length }} Active</div>
+      <div class="kpi-subtext red-text">1 P1 Temperature Breach</div>
+    </div>
+  </div>
+
+  <!-- 3. Tables & Telemetry Row -->
+  <div class="table-grid">
+    <!-- Inbound Pipeline -->
+    <div class="card">
+      <h3 class="section-heading">Inbound Receiving Pipeline</h3>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>GRN Code</th>
+            <th>Supplier</th>
+            <th>Dock</th>
+            <th>Doc Check</th>
+            <th>QC Status</th>
+            <th>Overall Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let g of siteGrns">
+            <td class="font-bold navy-text">{{ g.grnNumber }}</td>
+            <td>{{ g.supplierName }}</td>
+            <td><span class="badge badge-gray">{{ g.dock }}</span></td>
+            <td><span class="badge badge-green">{{ g.docStatus }}</span></td>
+            <td><span [class]="'badge ' + (g.qcStatus === 'Passed' ? 'badge-green' : 'badge-amber')">{{ g.qcStatus }}</span></td>
+            <td>
+              <span [class]="'badge ' + (g.overallStatus === 'Putaway Done' ? 'badge-green' : g.overallStatus === 'In Progress' ? 'badge-blue' : 'badge-amber')">
+                {{ g.overallStatus }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Active Waves Progress -->
+    <div class="card">
+      <h3 class="section-heading">Active Outbound Wave Progress</h3>
+      <div class="wave-list">
+        <div *ngFor="let w of siteWaves" class="wave-item">
+          <div class="wave-header">
+            <div>
+              <strong class="navy-text">{{ w.waveCode }}</strong> - {{ w.carrier }}
+            </div>
+            <span [class]="'badge ' + (w.status === 'Complete' ? 'badge-green' : w.status === 'In Progress' ? 'badge-blue' : 'badge-amber')">
+              {{ w.status }}
+            </span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" [style.width.%]="(w.picksDone / w.totalPicks) * 100"></div>
+          </div>
+          <div class="wave-footer">
+            <span>Progress: {{ w.picksDone }} / {{ w.totalPicks }} Picks</span>
+            <span>Cutoff: {{ w.cutoffTime }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Sensors & Alerts Row -->
+  <div class="sensor-grid">
+    <!-- Cold Chain Chamber Sensors -->
+    <div class="card">
+      <h3 class="section-heading">Cold Chain Chamber Telemetry</h3>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>Chamber Sensor</th>
+            <th>Zone</th>
+            <th>Current Reading</th>
+            <th>Setpoint Range</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of siteSensors">
+            <td class="font-bold">{{ s.name }}</td>
+            <td>{{ s.zone }}</td>
+            <td>
+              <strong [style.color]="s.status === 'Breach' ? '#EF4444' : '#047857'">
+                {{ s.currentReading }} {{ s.unit }}
+              </strong>
+            </td>
+            <td>{{ s.minThreshold }} to {{ s.maxThreshold }} {{ s.unit }}</td>
+            <td>
+              <span [class]="'badge ' + (s.status === 'Normal' ? 'badge-green' : 'badge-red')">
+                {{ s.status }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SLA Alert Queue -->
+    <div class="card">
+      <h3 class="section-heading">Live SLA Alert Queue</h3>
+      <div class="alert-list">
+        <div *ngFor="let a of siteAlerts" class="alert-item">
+          <div class="alert-header">
+            <span [class]="'badge ' + (a.priority === 'P1' ? 'badge-red' : 'badge-amber')">
+              {{ a.priority }} - {{ a.type }}
+            </span>
+            <span class="subtext">{{ a.raisedAt }}</span>
+          </div>
+          <p class="alert-desc">{{ a.description }}</p>
+          <div class="alert-footer">
+            <span class="subtext">Assigned: {{ a.assignedRole }}</span>
+            <button
+              *ngIf="a.status === 'Open'"
+              class="btn btn-primary btn-sm"
+              (click)="onAcknowledgeAlert(a.id)"
+            >
+              Acknowledge
+            </button>
+            <span *ngIf="a.status !== 'Open'" class="badge badge-green">{{ a.status }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

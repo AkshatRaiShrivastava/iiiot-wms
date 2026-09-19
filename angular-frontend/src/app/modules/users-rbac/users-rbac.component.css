@@ -1,0 +1,405 @@
+.users-rbac-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: white;
+  padding: 18px 24px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.page-desc {
+  font-size: 13px;
+  color: #64748B;
+  margin: 4px 0 0 0;
+}
+
+.tab-toggle {
+  display: flex;
+  background: #F1F5F9;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.tab-btn {
+  border: none;
+  background: transparent;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748B;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab-btn.active {
+  background: white;
+  color: #0F172A;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.rbac-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (max-width: 992px) {
+  .rbac-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.table-card {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.card-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.card-title {
+  font-weight: 700;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.username-cell {
+  font-weight: 700;
+  font-family: monospace;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.audit-card {
+  height: fit-content;
+}
+
+.audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.audit-item {
+  padding: 10px;
+  background: #F8FAFC;
+  border-radius: 6px;
+  border-left: 3px solid #10B981;
+}
+
+.audit-item-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.audit-item-desc {
+  font-size: 11px;
+  color: #64748B;
+  margin-top: 2px;
+}
+
+/* User-to-Module Access Matrix Styles */
+.matrix-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.card-title-text {
+  font-size: 17px;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.card-subtitle-text {
+  font-size: 13px;
+  color: #64748B;
+  margin: 4px 0 0 0;
+}
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.legend-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+.pill-full {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.pill-exec {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}
+
+.pill-read {
+  background: #FEF3C7;
+  color: #B45309;
+}
+
+.pill-none {
+  background: #F1F5F9;
+  color: #64748B;
+}
+
+.matrix-table th {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.module-code {
+  font-size: 13px;
+  color: #0F172A;
+}
+
+/* Modals */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-card {
+  width: 440px;
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.config-modal-card {
+  width: 620px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.config-modal-card .modal-body {
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.modal-desc-sm {
+  font-size: 13px;
+  color: #64748B;
+  margin-bottom: 14px;
+}
+
+.module-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.module-config-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+}
+
+.module-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.module-name-text {
+  font-size: 13px;
+  color: #0F172A;
+}
+
+.module-cat-text {
+  font-size: 11px;
+  color: #64748B;
+}
+
+.permission-checkboxes {
+  display: flex;
+  gap: 12px;
+}
+
+.checkbox-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.margin-top-sm {
+  margin-top: 12px;
+}
+
+
+.audit-item {
+  padding: 10px;
+  background-color: #F8FAFC;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  font-size: 12px;
+}
+
+.audit-item-title {
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.audit-item-desc {
+  color: var(--text-muted);
+}
+
+.info-banner {
+  padding: 12px;
+  background-color: #EFF6FF;
+  border-radius: 8px;
+  border: 1px solid #BFDBFE;
+  font-size: 12px;
+  color: #1E40AF;
+  margin-top: 12px;
+}
+
+/* User Groups Styles */
+.card-header-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.roles-badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.badge-purple {
+  background: #F3E8FF;
+  color: #6B21A8;
+}
+
+.desc-text-sm {
+  font-size: 12px;
+  color: #64748B;
+}
+
+.roles-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.checkbox-pill {
+  padding: 6px 12px;
+  border: 1px solid #CBD5E1;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #F8FAFC;
+  transition: all 0.2s ease;
+}
+
+.checkbox-pill.selected {
+  background: #DBEAFE;
+  border-color: #3B82F6;
+  color: #1E40AF;
+}
+
+.user-target-info {
+  background: #F8FAFC;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  font-size: 13px;
+}
+
+.alert-info-box {
+  margin-top: 12px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #1E40AF;
+}
+
+.header-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ml-2 {
+  margin-left: 8px;
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.col-6 {
+  flex: 1;
+}
+

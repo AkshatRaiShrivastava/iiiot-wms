@@ -1,0 +1,540 @@
+<div class="superuser-governance-wrapper">
+  <!-- Header Row -->
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Superuser & Parent Company Governance</h2>
+      <p class="page-desc">
+        Enterprise multi-tenant legal parent entities, child warehouse provisioning & singleton superuser apex governance
+      </p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary btn-sm" (click)="resetToDayZero()" title="Reset to fresh Day-0 onboarding starting state">
+        🔄 Reset to Day 0 (Fresh Start)
+      </button>
+      <button class="btn btn-secondary btn-sm" (click)="loadDemoData()" title="Load sample enterprise demo data">
+        🧪 Load Demo Data
+      </button>
+      <div class="search-box">
+        <input 
+          type="text" 
+          [(ngModel)]="searchQuery" 
+          placeholder="Filter records..." 
+          class="form-input search-input" 
+        />
+      </div>
+      <button *ngIf="activeTab === 'companies'" class="btn btn-primary" (click)="openCreateCompanyModal()">
+        <app-icon name="plus" [size]="16"></app-icon> Add Parent Company
+      </button>
+      <button *ngIf="activeTab === 'warehouses'" class="btn btn-primary" (click)="openCreateWarehouseModal()">
+        <app-icon name="plus" [size]="16"></app-icon> Add Child Warehouse
+      </button>
+    </div>
+  </div>
+
+  <!-- PROGRESSIVE ENTERPRISE SETUP PIPELINE STEPPER -->
+  <div class="card stepper-card">
+    <div class="stepper-header">
+      <div class="stepper-title">
+        <app-icon name="sliders" [size]="16" color="var(--brand-red)"></app-icon>
+        <strong>Enterprise Onboarding Lifecycle Pipeline</strong>
+      </div>
+      <span class="badge" [class.badge-green]="isStep3Complete" [class.badge-amber]="!isStep3Complete">
+        {{ isStep3Complete ? '✅ Pipeline Completed & Operational' : '⚡ Step ' + currentSetupStage + ' of 3 in Progress' }}
+      </span>
+    </div>
+
+    <div class="stepper-track">
+      <!-- Step 1: Parent Company -->
+      <div class="step-node" [class.completed]="isStep1Complete" [class.active]="currentSetupStage === 1" (click)="activeTab = 'companies'" style="cursor: pointer;">
+        <div class="step-bubble">
+          <span *ngIf="isStep1Complete">✓</span>
+          <span *ngIf="!isStep1Complete">1</span>
+        </div>
+        <div class="step-info">
+          <div class="step-name">1. Parent Company</div>
+          <div class="step-status">{{ isStep1Complete ? parentCompanies.length + ' Registered' : 'Action Required' }}</div>
+        </div>
+      </div>
+
+      <div class="step-connector" [class.active-line]="isStep1Complete"></div>
+
+      <!-- Step 2: Child Warehouses -->
+      <div class="step-node" [class.completed]="isStep2Complete" [class.active]="currentSetupStage === 2" [class.locked]="!isStep1Complete" (click)="isStep1Complete && (activeTab = 'warehouses')" [style.cursor]="isStep1Complete ? 'pointer' : 'not-allowed'">
+        <div class="step-bubble">
+          <span *ngIf="isStep2Complete">✓</span>
+          <span *ngIf="!isStep2Complete">{{ isStep1Complete ? '2' : '🔒' }}</span>
+        </div>
+        <div class="step-info">
+          <div class="step-name">2. Child Warehouses</div>
+          <div class="step-status">{{ isStep2Complete ? warehouses.length + ' Facilities' : (isStep1Complete ? 'Ready to Provision' : 'Locked') }}</div>
+        </div>
+      </div>
+
+      <div class="step-connector" [class.active-line]="isStep2Complete"></div>
+
+      <!-- Step 3: Network Tree & Master Setup -->
+      <div class="step-node" [class.completed]="isStep3Complete" [class.active]="currentSetupStage === 3" [class.locked]="!isStep2Complete" (click)="isStep2Complete && (activeTab = 'treeMap')" [style.cursor]="isStep2Complete ? 'pointer' : 'not-allowed'">
+        <div class="step-bubble">
+          <span *ngIf="isStep3Complete">✓</span>
+          <span *ngIf="!isStep3Complete">{{ isStep2Complete ? '3' : '🔒' }}</span>
+        </div>
+        <div class="step-info">
+          <div class="step-name">3. Network Tree & Master Setup</div>
+          <div class="step-status">{{ isStep3Complete ? 'Suite Unlocked' : 'Locked' }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Domain Category Tabs -->
+  <div class="domain-tabs">
+    <button 
+      class="domain-tab-btn" 
+      [class.active]="activeTab === 'companies'" 
+      (click)="activeTab = 'companies'">
+      <app-icon name="building-2" [size]="16"></app-icon>
+      <span>1. Parent Companies ({{ parentCompanies.length }})</span>
+    </button>
+    <button 
+      class="domain-tab-btn" 
+      [class.active]="activeTab === 'warehouses'" 
+      (click)="activeTab = 'warehouses'">
+      <app-icon name="truck" [size]="16"></app-icon>
+      <span>2. Child Warehouses ({{ warehouses.length }})</span>
+      <span *ngIf="!isStep1Complete" class="tab-lock-icon">🔒</span>
+    </button>
+    <button 
+      class="domain-tab-btn" 
+      [class.active]="activeTab === 'treeMap'" 
+      (click)="activeTab = 'treeMap'">
+      <app-icon name="network" [size]="16"></app-icon>
+      <span>3. Network Tree Map & Master Setup</span>
+      <span *ngIf="!isStep2Complete" class="tab-lock-icon">🔒</span>
+    </button>
+  </div>
+
+  <!-- KPI Summary Bar -->
+  <div class="kpi-grid">
+    <div class="kpi-card card-navy">
+      <div class="kpi-label">Root Superuser (Singleton)</div>
+      <div class="kpi-value text-navy">{{ rootSuperuser.fullName }}</div>
+      <div class="kpi-sub"><code>{{ rootSuperuser.username }}</code> &bull; SuperUser&#64;2026!</div>
+    </div>
+    <div class="kpi-card card-blue">
+      <div class="kpi-label">Step 1: Parent Companies</div>
+      <div class="kpi-value text-blue">{{ parentCompanies.length }} Companies</div>
+      <div class="kpi-sub">{{ isStep1Complete ? '✅ Holding Entities Established' : 'Action Required' }}</div>
+    </div>
+    <div class="kpi-card card-green">
+      <div class="kpi-label">Step 2: Child Warehouses</div>
+      <div class="kpi-value text-green">{{ warehouses.length }} Facilities</div>
+      <div class="kpi-sub">{{ isStep2Complete ? '✅ Facilities Provisioned' : (isStep1Complete ? 'Ready to Provision' : 'Locked') }}</div>
+    </div>
+    <div class="kpi-card card-amber">
+      <div class="kpi-label">Step 3: Master Setup & RBAC</div>
+      <div class="kpi-value text-amber">User RBAC #20</div>
+      <div class="kpi-sub">{{ isStep3Complete ? '✅ Master Setup Engine Unlocked' : 'Pending Step Completion' }}</div>
+    </div>
+  </div>
+
+  <!-- TAB 1: PARENT COMPANIES -->
+  <div *ngIf="activeTab === 'companies'" class="card">
+    <div class="card-header-row">
+      <div class="card-title">
+        <app-icon name="building-2" [size]="18" color="var(--brand-red)"></app-icon>
+        <span>Step 1: Parent Legal Holding Companies</span>
+      </div>
+      <button class="btn btn-primary btn-sm" (click)="openCreateCompanyModal()">
+        + Register Parent Company
+      </button>
+    </div>
+
+    <!-- Empty Start Guided State -->
+    <div *ngIf="parentCompanies.length === 0" class="empty-start-box">
+      <div class="start-icon">🏢</div>
+      <h3>Step 1 of 3: Establish Your Parent Holding Company</h3>
+      <p>Welcome! You are operating as the <strong>Singleton Root Superuser</strong>. To begin building your enterprise supply chain, register your first legal parent holding entity.</p>
+      <button class="btn btn-primary" (click)="openCreateCompanyModal()">
+        + Register First Parent Company ➔
+      </button>
+    </div>
+
+    <!-- Step 1 Success Next Action Banner -->
+    <div *ngIf="parentCompanies.length > 0" class="step-success-banner">
+      <div>
+        <strong>✅ Step 1 Complete:</strong> {{ parentCompanies.length }} Parent Company registered. Proceed to provision child warehouses.
+      </div>
+      <button class="btn btn-primary btn-sm" (click)="activeTab = 'warehouses'; openCreateWarehouseModal()">
+        ➔ Proceed to Step 2: Add Child Warehouse
+      </button>
+    </div>
+
+    <table *ngIf="parentCompanies.length > 0" class="wms-table">
+      <thead>
+        <tr>
+          <th>Company Code</th>
+          <th>Legal Name & Brand</th>
+          <th>Tax ID / GSTIN</th>
+          <th>Industry</th>
+          <th>Headquarters</th>
+          <th>Contact Email</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let comp of parentCompanies">
+          <td class="code-cell">{{ comp.code }}</td>
+          <td>
+            <div class="entity-name">{{ comp.name }}</div>
+            <div class="entity-sub">{{ comp.legalName }}</div>
+          </td>
+          <td><code class="tax-code">{{ comp.taxId || 'N/A' }}</code></td>
+          <td><span class="badge badge-gray">{{ comp.industry }}</span></td>
+          <td>{{ comp.headquarters }}, {{ comp.country }}</td>
+          <td><a href="mailto:{{ comp.contactEmail }}" class="email-link">{{ comp.contactEmail }}</a></td>
+          <td><span class="badge badge-green">{{ comp.status }}</span></td>
+          <td style="text-align: right;">
+            <button class="btn btn-secondary btn-sm mr-1" (click)="openEditCompanyModal(comp)">Edit</button>
+            <button class="btn btn-danger btn-sm" (click)="deleteCompany(comp.id)">Delete</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- TAB 2: CHILD WAREHOUSES -->
+  <div *ngIf="activeTab === 'warehouses'" class="card">
+    <!-- Prerequisite Gating Lock if Step 1 not complete -->
+    <div *ngIf="!isStep1Complete" class="locked-gate-box">
+      <div class="lock-big-icon">🔒</div>
+      <h3>Step 2 Locked: Create Parent Company First</h3>
+      <p>You must establish at least one legal Parent Holding Company before child warehouse facilities can be created and linked.</p>
+      <button class="btn btn-primary" (click)="activeTab = 'companies'; openCreateCompanyModal()">
+        + Go to Step 1: Create Parent Company
+      </button>
+    </div>
+
+    <!-- Active Content when Step 1 is complete -->
+    <ng-container *ngIf="isStep1Complete">
+      <div class="card-header-row">
+        <div class="card-title">
+          <app-icon name="truck" [size]="18" color="#3B82F6"></app-icon>
+          <span>Step 2: Operating Child Warehouse Facilities</span>
+        </div>
+        <button class="btn btn-primary btn-sm" (click)="openCreateWarehouseModal()">
+          + Add Child Warehouse
+        </button>
+      </div>
+
+      <!-- Empty Start Guided State for Warehouses -->
+      <div *ngIf="warehouses.length === 0" class="empty-start-box">
+        <div class="start-icon">🏭</div>
+        <h3>Step 2 of 3: Provision Operating Child Warehouses</h3>
+        <p>Parent company established! Now provision your physical cold storage hubs or fulfillment warehouse facilities linked to your parent company.</p>
+        <button class="btn btn-primary" (click)="openCreateWarehouseModal()">
+          + Provision First Child Warehouse ➔
+        </button>
+      </div>
+
+      <!-- Step 2 Success Next Action Banner -->
+      <div *ngIf="warehouses.length > 0" class="step-success-banner">
+        <div>
+          <strong>✅ Step 2 Complete:</strong> {{ warehouses.length }} Child Warehouse facilities provisioned. Master Setup Engine & Network Tree unlocked.
+        </div>
+        <button class="btn btn-primary btn-sm" (click)="activeTab = 'treeMap'">
+          ➔ Proceed to Step 3: Network Tree & Master Setup
+        </button>
+      </div>
+
+      <table *ngIf="warehouses.length > 0" class="wms-table">
+        <thead>
+          <tr>
+            <th>WH Code</th>
+            <th>Warehouse Name</th>
+            <th>Parent Holding Company</th>
+            <th>Facility Type</th>
+            <th>Locator Control</th>
+            <th>LPN Prefix</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let wh of warehouses">
+            <td class="code-cell">{{ wh.code }}</td>
+            <td>
+              <div class="entity-name">{{ wh.name }}</div>
+              <div class="entity-sub">Short: {{ wh.shortName || wh.code }}</div>
+            </td>
+            <td><span class="badge badge-blue">{{ getCompanyName(wh.companyId) }}</span></td>
+            <td><span class="badge badge-gray">{{ wh.type || 'Cold Storage' }}</span></td>
+            <td><span class="badge badge-gray">{{ wh.locatorControl || 'Prespecified' }}</span></td>
+            <td><code>{{ wh.lpnPrefix || 'LPN' }}</code></td>
+            <td><span class="badge badge-green">{{ wh.status || 'Active' }}</span></td>
+            <td style="text-align: right;">
+              <button class="btn btn-secondary btn-sm mr-1" (click)="openEditWarehouseModal(wh)">Edit</button>
+              <button class="btn btn-danger btn-sm" (click)="deleteWarehouse(wh.id)">Delete</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </ng-container>
+  </div>
+
+  <!-- TAB 3: MULTI-TENANT TREE MAP & MASTER SETUP SUITE -->
+  <div *ngIf="activeTab === 'treeMap'" class="tree-map-container">
+    <!-- Step 3 Unlock Master Setup Suite Banner -->
+    <div class="card master-setup-unlock-card" [class.ready]="isStep3Complete">
+      <div class="setup-unlock-left">
+        <div class="setup-unlock-icon">⚙️</div>
+        <div>
+          <h3 class="setup-unlock-title">Step 3: Warehouse Master Setup & User RBAC</h3>
+          <p class="setup-unlock-desc">
+            {{ isStep3Complete 
+              ? 'Parent companies and child warehouses are configured. User management is governed via User Directory & RBAC (Module #20). The 24-screen Oracle WMS Master Setup Engine is fully unlocked.' 
+              : 'Complete Steps 1-2 to fully unlock the 24-screen Master Setup Engine for your warehouse facilities.' }}
+          </p>
+        </div>
+      </div>
+      <div class="setup-unlock-actions">
+        <button class="btn btn-primary" (click)="navigateToMasterSetup()" [disabled]="!isStep2Complete">
+          <span>⚙️ Open Warehouse Master Setup Engine (Module #23)</span>
+        </button>
+        <button class="btn btn-secondary" (click)="navigateToUserRbac()" [disabled]="!isStep2Complete">
+          <span>👤 Open User Directory & RBAC (Module #20)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Superuser Apex -->
+    <div class="card apex-card">
+      <div class="apex-header">
+        <app-icon name="users" [size]="20" color="var(--brand-red)"></app-icon>
+        <div>
+          <h3 class="apex-title">{{ rootSuperuser.fullName }} &mdash; Root Global Superuser</h3>
+          <p class="apex-subtitle">{{ rootSuperuser.email }} &bull; Singleton Root Governance (All Parent Companies & Warehouses)</p>
+        </div>
+        <span class="badge badge-green" style="margin-left: auto;">Root Apex (1 of 1)</span>
+      </div>
+    </div>
+
+    <!-- Parent Companies Tree -->
+    <div *ngFor="let comp of parentCompanies" class="card parent-tree-box">
+      <div class="parent-tree-head">
+        <app-icon name="building-2" [size]="18" color="#3B82F6"></app-icon>
+        <div>
+          <h4 class="parent-name">{{ comp.name }} ({{ comp.code }})</h4>
+          <span class="parent-sub">GSTIN: {{ comp.taxId || 'N/A' }} &bull; HQ: {{ comp.headquarters }}, {{ comp.country }}</span>
+        </div>
+        <span class="badge badge-blue" style="margin-left: auto;">Parent Company</span>
+      </div>
+
+      <!-- Child Warehouses Subgrid -->
+      <div class="tree-children-grid">
+        <div *ngFor="let wh of getWarehousesForCompany(comp.id)" class="child-facility-card">
+          <div class="child-head">
+            <app-icon name="truck" [size]="16" color="#10B981"></app-icon>
+            <strong>{{ wh.name }}</strong>
+          </div>
+          <div class="child-meta">
+            <div>Code: {{ wh.code }} &bull; Type: {{ wh.type || 'Cold Storage' }}</div>
+            <div>LPN Prefix: <code>{{ wh.lpnPrefix || 'LPN' }}</code></div>
+          </div>
+          <div class="facility-admin-tag">
+            <span class="tag-lbl">User Governance:</span>
+            <div class="tag-chips">
+              <button class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 6px;" (click)="navigateToUserRbac()">
+                👤 Manage in User Directory & RBAC (#20)
+              </button>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="getWarehousesForCompany(comp.id).length === 0" class="empty-tree-text">
+          No child facilities provisioned under this parent company.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROOT SUPERUSER EDIT MODAL -->
+  <div *ngIf="showRootSuperuserModal" class="modal-overlay" (click)="showRootSuperuserModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Singleton Governance</span>
+          <h3 class="modal-title">Edit Root Superuser Profile</h3>
+        </div>
+        <button class="close-btn" (click)="showRootSuperuserModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="notice-callout">
+          <strong>Singleton Protection:</strong> Only 1 Superuser exists in the system. You may modify contact details here.
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" class="form-input" [(ngModel)]="rootSuperuserForm.fullName" placeholder="Vikram Sharma" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Username (Read-Only)</label>
+          <input type="text" class="form-input" [(ngModel)]="rootSuperuserForm.username" readonly style="background: var(--bg-surface); opacity: 0.8;" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input type="email" class="form-input" [(ngModel)]="rootSuperuserForm.email" placeholder="superuser@cfslogistics.com" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="text" class="form-input" [(ngModel)]="rootSuperuserForm.phone" placeholder="+91 98200 88990" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Security Token ID (System-Generated)</label>
+          <input type="text" class="form-input" [(ngModel)]="rootSuperuserForm.securityTokenId" readonly style="background: var(--bg-surface); opacity: 0.8;" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary btn-sm" (click)="showRootSuperuserModal = false">Cancel</button>
+          <button class="btn btn-primary btn-sm" (click)="saveRootSuperuser()">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARENT COMPANY MODAL -->
+  <div *ngIf="showCompanyModal" class="modal-overlay" (click)="showCompanyModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Step 1: Holding Entity</span>
+          <h3 class="modal-title">{{ editingCompany ? 'Edit Parent Company' : 'Add Parent Company' }}</h3>
+        </div>
+        <button class="close-btn" (click)="showCompanyModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Company Code *</label>
+          <input type="text" class="form-input" [(ngModel)]="companyForm.code" placeholder="e.g. CFS-GLOBAL-CORP" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Brand / Display Name *</label>
+          <input type="text" class="form-input" [(ngModel)]="companyForm.name" placeholder="e.g. CFS Global Logistics" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Legal Registered Entity Name</label>
+          <input type="text" class="form-input" [(ngModel)]="companyForm.legalName" placeholder="e.g. CFS International Logistics Pvt Ltd" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Tax ID / GSTIN Number</label>
+          <input type="text" class="form-input" [(ngModel)]="companyForm.taxId" placeholder="e.g. 27AAACC1234H1Z5" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Industry Segment</label>
+          <input type="text" class="form-input" [(ngModel)]="companyForm.industry" placeholder="e.g. Cold Chain Logistics" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Headquarters Location</label>
+          <input type="text" class="form-input" [(ngModel)]="companyForm.headquarters" placeholder="e.g. BKC Financial Hub, Mumbai" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Contact Email</label>
+          <input type="email" class="form-input" [(ngModel)]="companyForm.contactEmail" placeholder="corporate@cfslogistics.com" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Contact Phone</label>
+          <input type="text" class="form-input" [(ngModel)]="companyForm.contactPhone" placeholder="+91 22 6789 0000" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary btn-sm" (click)="showCompanyModal = false">Cancel</button>
+          <button class="btn btn-primary btn-sm" (click)="saveCompany()">Save Parent Company</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHILD WAREHOUSE MODAL -->
+  <div *ngIf="showWarehouseModal" class="modal-overlay" (click)="showWarehouseModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Step 2: Facility Provisioning</span>
+          <h3 class="modal-title">{{ editingWarehouse ? 'Edit Child Warehouse' : 'Add Child Warehouse' }}</h3>
+        </div>
+        <button class="close-btn" (click)="showWarehouseModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Warehouse Code *</label>
+          <input type="text" class="form-input" [(ngModel)]="warehouseForm.code" placeholder="e.g. CFS-BHIWANDI" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Warehouse Name *</label>
+          <input type="text" class="form-input" [(ngModel)]="warehouseForm.name" placeholder="e.g. CFS Bhiwandi Cold Hub" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Parent Holding Company *</label>
+          <select class="form-input" [(ngModel)]="warehouseForm.companyId">
+            <option *ngFor="let c of parentCompanies" [value]="c.id">{{ c.name }} ({{ c.code }})</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Facility Type</label>
+          <select class="form-input" [(ngModel)]="warehouseForm.type">
+            <option value="Cold Storage">Cold Storage Facility</option>
+            <option value="Distribution Center">Distribution Center (DC)</option>
+            <option value="Cross-Dock Hub">Cross-Dock Hub</option>
+            <option value="FMCG Fulfillment">FMCG Fulfillment Center</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Locator Control</label>
+          <select class="form-input" [(ngModel)]="warehouseForm.locatorControl">
+            <option value="Prespecified">Prespecified Locators</option>
+            <option value="Dynamic">Dynamic Allocation</option>
+            <option value="None">None</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">LPN Prefix</label>
+          <input type="text" class="form-input" [(ngModel)]="warehouseForm.lpnPrefix" placeholder="e.g. LPN-BHI" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description / Address</label>
+          <input type="text" class="form-input" [(ngModel)]="warehouseForm.description" placeholder="e.g. Bhiwandi Logistics Park, Zone 4" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary btn-sm" (click)="showWarehouseModal = false">Cancel</button>
+          <button class="btn btn-primary btn-sm" (click)="saveWarehouse()">Save Warehouse</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

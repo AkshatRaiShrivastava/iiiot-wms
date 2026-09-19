@@ -1,0 +1,383 @@
+<div class="locations-master-wrapper">
+  <!-- Header Row -->
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Locations Hierarchy Master (3-Tier & 3D Coordinates)</h2>
+      <p class="page-desc">Complex → Building → Chamber/Zone → Bin addressing scheme with 3D Spatial Coordinates (X, Y, Z) and Live Stored Bin Cargo Drill-Down</p>
+    </div>
+    <div>
+      <button class="btn btn-primary" (click)="openCreateModal()">
+        <app-icon name="plus" [size]="16"></app-icon> Add New Location Zone
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Summary Bar -->
+  <div class="kpi-grid">
+    <div class="kpi-card card-navy">
+      <div class="kpi-label">Active Site Complex</div>
+      <div class="kpi-value text-navy">{{ currentSite }}</div>
+      <div class="kpi-sub">{{ siteLocations.length }} Configured Zones</div>
+    </div>
+    <div class="kpi-card card-blue">
+      <div class="kpi-label">Total Bins Defined</div>
+      <div class="kpi-value text-blue">
+        {{ totalBins }} Bins
+      </div>
+      <div class="kpi-sub">Across {{ siteLocations.length }} Chambers</div>
+    </div>
+    <div class="kpi-card card-amber">
+      <div class="kpi-label">Average Zone Utilization</div>
+      <div class="kpi-value text-amber">
+        {{ avgUtilization }}%
+      </div>
+      <div class="kpi-sub">Cold Room Capacity Utilization</div>
+    </div>
+  </div>
+
+  <!-- Grid Card of Location Zones -->
+  <div class="card">
+    <div class="complex-title">
+      <app-icon name="map-pin" [size]="18" color="var(--brand-red)"></app-icon> Active Complex Topology: {{ currentSite }}
+    </div>
+
+    <div class="location-cards-grid">
+      <div *ngFor="let loc of siteLocations" class="location-card">
+        <div class="card-top-row">
+          <span class="zone-title">{{ loc.zone }}</span>
+          <span
+            [class]="
+              'badge ' +
+              (loc.zoneType === 'Freezer'
+                ? 'badge-red'
+                : loc.zoneType === 'Cold Room'
+                ? 'badge-blue'
+                : loc.zoneType === 'Chilled'
+                ? 'badge-amber'
+                : 'badge-gray')
+            "
+          >
+            {{ loc.zoneType }}
+          </span>
+        </div>
+
+        <div class="building-info">
+          Building: <strong>{{ loc.building }}</strong> | Bins: <strong>{{ loc.binCount }} Bins</strong>
+        </div>
+
+        <div class="coords-tag">
+          📍 3D Coords: X: <strong>{{ loc.coordX || 10 }}m</strong>, Y: <strong>{{ loc.coordY || 5 }}m</strong>, Z: <strong>{{ loc.coordZ || 2 }}m</strong>
+        </div>
+
+        <!-- Individual Bin Dimensions (3D Volumetric Fit) -->
+        <div class="bin-dim-box">
+          <div class="dim-label">
+            📦 Single Bin Size (L×W×H): <strong>{{ loc.binLengthM || 1.2 }}m × {{ loc.binWidthM || 1.2 }}m × {{ loc.binHeightM || 1.8 }}m</strong>
+          </div>
+          <div class="weight-label">
+            ⚖️ Max Load: <strong>{{ loc.maxWeightKg || 1500 }} kg / bin</strong>
+          </div>
+        </div>
+
+        <div class="temp-util-box">
+          <div class="temp-label">
+            <app-icon name="check-circle" [size]="14" color="var(--brand-red)"></app-icon> Target: {{ loc.tempSetpoint }}°C
+          </div>
+          <div class="util-label">
+            Occupancy: {{ getLiveUtilizationForZone(loc) }}%
+          </div>
+        </div>
+
+        <!-- Action Buttons Bar -->
+        <div class="action-buttons-stack">
+          <!-- Button to inspect stored SKUs, Bin Numbers, PO Numbers & Item IDs -->
+          <button class="btn btn-primary btn-sm btn-full" (click)="openLocationInventoryModal(loc)">
+            🔍 View Stored Bins & Cargo SKUs ({{ getStoredItemsForZone(loc.zone).length }} Stored)
+          </button>
+          
+          <div class="action-buttons-row">
+            <button class="btn btn-secondary btn-sm" (click)="openEditModal(loc)">Edit Zone Config</button>
+            <button class="btn btn-secondary btn-sm btn-red" (click)="onDelete(loc.id)">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 1: Stored Cargo Bins & Item Inspection Drill-Down Modal -->
+  <div *ngIf="showInventoryModal && selectedLocationForInventory" class="modal-overlay" (click)="showInventoryModal = false">
+    <div class="modal-card inv-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header header-inventory">
+        <div>
+          <span class="modal-tag text-white">Stored Inventory & Bin Master Drill-Down</span>
+          <h3 class="modal-title text-white">Location Zone: {{ selectedLocationForInventory.zone }} ({{ selectedLocationForInventory.building }})</h3>
+        </div>
+        <button class="close-btn text-white" (click)="showInventoryModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Zone Metadata Bar -->
+        <div class="zone-summary-bar">
+          <div>Building Block: <strong>{{ selectedLocationForInventory.building }}</strong></div>
+          <div>Target Temp: <strong>{{ selectedLocationForInventory.tempSetpoint }}°C</strong></div>
+          <div>Occupancy: <strong>{{ getLiveUtilizationForZone(selectedLocationForInventory) }}%</strong> ({{ selectedLocationForInventory.binCount }} Total Bins)</div>
+          <div>Single Bin Dimensions: <strong>{{ selectedLocationForInventory.binLengthM || 1.2 }}m × {{ selectedLocationForInventory.binWidthM || 1.2 }}m × {{ selectedLocationForInventory.binHeightM || 1.8 }}m</strong></div>
+        </div>
+
+        <!-- Stored Items Table -->
+        <div class="section-title margin-top">
+          Active Stored SKUs, Bins, PO Numbers &amp; Pallet Item IDs
+        </div>
+
+        <div class="table-responsive-wrapper">
+          <table class="wms-table">
+            <thead>
+              <tr>
+                <th style="width: 160px; text-align: left;">Bin ID / Bin Number</th>
+                <th style="width: 140px; text-align: left;">SKU Code</th>
+                <th style="text-align: left;">Product Description</th>
+                <th style="width: 160px; text-align: left;">Item ID (Pallet FUA)</th>
+                <th style="width: 130px; text-align: left;">Linked PO #</th>
+                <th style="width: 100px; text-align: center;">Qty Stored</th>
+                <th style="width: 120px; text-align: left;">Lot / Batch #</th>
+                <th style="width: 110px; text-align: left;">Expiry Date</th>
+                <th style="width: 110px; text-align: center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of locationInventoryItems">
+                <td style="text-align: left;">
+                  <span class="badge badge-navy">📍 {{ item.binLocation }}</span>
+                </td>
+                <td class="sku-code-highlight" style="text-align: left;">{{ item.skuCode }}</td>
+                <td style="text-align: left;">{{ item.skuDescription }}</td>
+                <td class="fua-code" style="text-align: left;">{{ item.code }}</td>
+                <td style="text-align: left;">
+                  <span class="badge badge-blue">{{ item.poNumber || 'PO-2026-9001' }}</span>
+                </td>
+                <td style="text-align: center;">
+                  <strong>{{ item.qty }} {{ item.uom }}</strong>
+                </td>
+                <td style="text-align: left;">
+                  <span class="badge badge-gray">{{ item.lot }}</span>
+                </td>
+                <td style="text-align: left;">{{ item.expiry }}</td>
+                <td style="text-align: center;">
+                  <span
+                    [class]="
+                      'badge ' +
+                      (item.status === 'Available'
+                        ? 'badge-green'
+                        : item.status === 'QC Hold'
+                        ? 'badge-amber'
+                        : item.status === 'Quarantined'
+                        ? 'badge-red'
+                        : 'badge-blue')
+                    "
+                  >
+                    {{ item.status }}
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="locationInventoryItems.length === 0">
+                <td colSpan="9" class="empty-cell">
+                  No active cargo items stored in {{ selectedLocationForInventory.zone }}. All bins currently vacant.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showInventoryModal = false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Create New Location Zone Modal -->
+  <div *ngIf="showAddModal" class="modal-overlay" (click)="showAddModal = false">
+    <div class="modal-card loc-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Spatial Master Definition</span>
+          <h3 class="modal-title">Add New Location Zone (3-Tier & 3D Coordinates)</h3>
+        </div>
+        <button class="close-btn" (click)="showAddModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Zone / Chamber Name *</label>
+          <input type="text" [(ngModel)]="zone" class="form-input" placeholder="e.g. Blast Freezer B2 / Cold Room C3" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Building / Block *</label>
+          <input type="text" [(ngModel)]="building" class="form-input" placeholder="e.g. Pegasus Building Block A" required />
+        </div>
+
+        <!-- 3D Spatial Coordinates (X, Y, Z meters) -->
+        <div class="section-subtitle">1. 3D Spatial Path Coordinates (X, Y, Z)</div>
+        <div class="form-row-grid-3">
+          <div class="form-group">
+            <label class="form-label">X Coord (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="coordX" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Y Coord (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="coordY" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Z Height (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="coordZ" class="form-input" required />
+          </div>
+        </div>
+
+        <!-- 3D Volumetric Bin Size (Length, Width, Height, Weight) -->
+        <div class="section-subtitle">2. Individual Bin 3D Dimensions & Weight Limits</div>
+        <div class="form-row-grid-4">
+          <div class="form-group">
+            <label class="form-label">Length (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="binLengthM" class="form-input" placeholder="1.2" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Width (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="binWidthM" class="form-input" placeholder="1.2" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Height (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="binHeightM" class="form-input" placeholder="1.8" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Max Load (kg) *</label>
+            <input type="number" [(ngModel)]="maxWeightKg" class="form-input" placeholder="1500" required />
+          </div>
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label">Total Bin Capacity Count *</label>
+            <input type="number" [(ngModel)]="binCount" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Target Temp Setpoint (°C) *</label>
+            <input type="number" step="0.1" [(ngModel)]="tempSetpoint" class="form-input" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Zone Type</label>
+          <select [(ngModel)]="zoneType" class="form-input select-input">
+            <option value="Freezer">Freezer (-18°C to -25°C)</option>
+            <option value="Cold Room">Cold Room (2°C to 8°C)</option>
+            <option value="Chilled">Chilled (8°C to 15°C)</option>
+            <option value="Ambient">Ambient (15°C to 25°C)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showAddModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="onSaveNew()">Save New Location Master</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Edit Location Zone Modal -->
+  <div *ngIf="selectedLoc" class="modal-overlay" (click)="selectedLoc = null">
+    <div class="modal-card loc-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Spatial Hierarchy Config</span>
+          <h3 class="modal-title">Edit Location Zone: {{ selectedLoc.zone }}</h3>
+        </div>
+        <button class="close-btn" (click)="selectedLoc = null">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Zone / Chamber Name *</label>
+          <input type="text" [(ngModel)]="zone" class="form-input" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Building Block *</label>
+          <input type="text" [(ngModel)]="building" class="form-input" required />
+        </div>
+
+        <!-- 3D Spatial Coordinates (X, Y, Z meters) -->
+        <div class="section-subtitle">1. 3D Spatial Path Coordinates (X, Y, Z)</div>
+        <div class="form-row-grid-3">
+          <div class="form-group">
+            <label class="form-label">X Coord (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="coordX" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Y Coord (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="coordY" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Z Height (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="coordZ" class="form-input" required />
+          </div>
+        </div>
+
+        <!-- 3D Volumetric Bin Size (Length, Width, Height, Weight) -->
+        <div class="section-subtitle">2. Individual Bin 3D Dimensions & Weight Limits</div>
+        <div class="form-row-grid-4">
+          <div class="form-group">
+            <label class="form-label">Length (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="binLengthM" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Width (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="binWidthM" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Height (m) *</label>
+            <input type="number" step="0.1" [(ngModel)]="binHeightM" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Max Load (kg) *</label>
+            <input type="number" [(ngModel)]="maxWeightKg" class="form-input" required />
+          </div>
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label">Bin Count *</label>
+            <input type="number" [(ngModel)]="binCount" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Target Temp Setpoint (°C) *</label>
+            <input type="number" step="0.1" [(ngModel)]="tempSetpoint" class="form-input" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Zone Type</label>
+          <select [(ngModel)]="zoneType" class="form-input select-input">
+            <option value="Freezer">Freezer (-18°C to -25°C)</option>
+            <option value="Cold Room">Cold Room (2°C to 8°C)</option>
+            <option value="Chilled">Chilled (8°C to 15°C)</option>
+            <option value="Ambient">Ambient (15°C to 25°C)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="selectedLoc = null">Cancel</button>
+          <button class="btn btn-primary" (click)="onSaveEdit()">Update Zone Config</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

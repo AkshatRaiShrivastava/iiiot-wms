@@ -1,0 +1,252 @@
+<div *ngIf="isOpen" class="modal-overlay">
+  <div class="modal-card card">
+    <!-- Header -->
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title">System Settings & Theme Configuration</h2>
+        <p class="modal-subtitle">Control global theme mode, font colors, site defaults & API credentials</p>
+      </div>
+      <button class="close-btn" (click)="onClose()">
+        <app-icon name="plus" [size]="20" color="#64748B" style="transform: rotate(45deg)"></app-icon>
+      </button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-bar">
+      <button [class.active]="activeTab === 'theme'" class="tab-btn" (click)="activeTab = 'theme'">🎨 Theme & Colors</button>
+      <button [class.active]="activeTab === 'profile'" class="tab-btn" (click)="activeTab = 'profile'">Profile & Role</button>
+      <button [class.active]="activeTab === 'security'" class="tab-btn" (click)="activeTab = 'security'">Security & 2FA</button>
+      <button [class.active]="activeTab === 'sites'" class="tab-btn" (click)="activeTab = 'sites'">Site Defaults</button>
+      <button [class.active]="activeTab === 'sla'" class="tab-btn" (click)="activeTab = 'sla'">SLA & Alerts</button>
+      <button [class.active]="activeTab === 'hardware'" class="tab-btn" (click)="activeTab = 'hardware'">Hardware & APIs</button>
+    </div>
+
+    <!-- Body -->
+    <div class="modal-body">
+      <!-- THEME & COLOR CUSTOMIZER TAB -->
+      <div *ngIf="activeTab === 'theme'" class="tab-content">
+        <!-- Preset Theme Mode Selector -->
+        <div class="form-group">
+          <label class="form-label">Global Theme Mode Preset</label>
+          <div class="theme-preset-grid">
+            <button
+              class="preset-card-btn"
+              [class.active]="themeMode === 'white-black'"
+              (click)="onSelectThemeMode('white-black')"
+            >
+              <div class="preset-preview white-black-preview">
+                <span class="preview-dot"></span>
+              </div>
+              <span class="preset-name">White & Black (Light)</span>
+            </button>
+
+            <button
+              class="preset-card-btn"
+              [class.active]="themeMode === 'dark-black'"
+              (click)="onSelectThemeMode('dark-black')"
+            >
+              <div class="preset-preview dark-black-preview">
+                <span class="preview-dot"></span>
+              </div>
+              <span class="preset-name">Obsidian Black (Dark)</span>
+            </button>
+
+            <button
+              class="preset-card-btn"
+              [class.active]="themeMode === 'high-contrast'"
+              (click)="onSelectThemeMode('high-contrast')"
+            >
+              <div class="preset-preview high-contrast-preview">
+                <span class="preview-dot"></span>
+              </div>
+              <span class="preset-name">High-Contrast B&W</span>
+            </button>
+
+            <button
+              class="preset-card-btn"
+              [class.active]="themeMode === 'custom'"
+              (click)="onSelectThemeMode('custom')"
+            >
+              <div class="preset-preview custom-preview">
+                <span class="preview-dot"></span>
+              </div>
+              <span class="preset-name">Custom Palette</span>
+            </button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- Dynamic Color Control Panel -->
+        <div class="color-control-section">
+          <!-- Global Font Color -->
+          <div class="form-group">
+            <label class="form-label">1. Global Font / Text Color</label>
+            <div class="color-picker-row">
+              <input
+                type="color"
+                [(ngModel)]="fontColor"
+                (ngModelChange)="previewTheme()"
+                class="color-picker-input"
+              />
+              <input
+                type="text"
+                [(ngModel)]="fontColor"
+                (ngModelChange)="previewTheme()"
+                class="form-input color-code-input"
+              />
+              <div class="swatch-list">
+                <button
+                  *ngFor="let fc of presetFontColors"
+                  class="color-swatch-btn"
+                  [style.background-color]="fc"
+                  (click)="fontColor = fc; previewTheme()"
+                ></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary Brand / Accent Color -->
+          <div class="form-group">
+            <label class="form-label">2. Primary Brand / Accent Color</label>
+            <div class="color-picker-row">
+              <input
+                type="color"
+                [(ngModel)]="primaryColor"
+                (ngModelChange)="previewTheme()"
+                class="color-picker-input"
+              />
+              <input
+                type="text"
+                [(ngModel)]="primaryColor"
+                (ngModelChange)="previewTheme()"
+                class="form-input color-code-input"
+              />
+              <div class="swatch-list">
+                <button
+                  *ngFor="let pc of presetColors"
+                  class="color-swatch-btn"
+                  [style.background-color]="pc"
+                  (click)="primaryColor = pc; previewTheme()"
+                ></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Background Color -->
+          <div class="form-group">
+            <label class="form-label">3. Card & Topbar Background Color</label>
+            <div class="color-picker-row">
+              <input
+                type="color"
+                [(ngModel)]="cardBgColor"
+                (ngModelChange)="themeMode = 'custom'; previewTheme()"
+                class="color-picker-input"
+              />
+              <input
+                type="text"
+                [(ngModel)]="cardBgColor"
+                (ngModelChange)="themeMode = 'custom'; previewTheme()"
+                class="form-input color-code-input"
+              />
+            </div>
+          </div>
+
+          <!-- Surface Background Color -->
+          <div class="form-group">
+            <label class="form-label">4. Main Application Surface Color</label>
+            <div class="color-picker-row">
+              <input
+                type="color"
+                [(ngModel)]="surfaceBgColor"
+                (ngModelChange)="themeMode = 'custom'; previewTheme()"
+                class="color-picker-input"
+              />
+              <input
+                type="text"
+                [(ngModel)]="surfaceBgColor"
+                (ngModelChange)="themeMode = 'custom'; previewTheme()"
+                class="form-input color-code-input"
+              />
+            </div>
+          </div>
+
+          <!-- Sidebar Background Color -->
+          <div class="form-group">
+            <label class="form-label">5. Navigation Sidebar Background</label>
+            <div class="color-picker-row">
+              <input
+                type="color"
+                [(ngModel)]="sidebarBgColor"
+                (ngModelChange)="themeMode = 'custom'; previewTheme()"
+                class="color-picker-input"
+              />
+              <input
+                type="text"
+                [(ngModel)]="sidebarBgColor"
+                (ngModelChange)="themeMode = 'custom'; previewTheme()"
+                class="form-input color-code-input"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Tab -->
+      <div *ngIf="activeTab === 'profile'" class="tab-content">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" [(ngModel)]="profileName" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Work Email</label>
+          <input type="email" [(ngModel)]="profileEmail" class="form-input" />
+        </div>
+      </div>
+
+      <!-- Security Tab -->
+      <div *ngIf="activeTab === 'security'" class="tab-content">
+        <div class="security-card">
+          <div>
+            <h4 class="card-heading">Two-Factor Authentication (2FA)</h4>
+            <p class="card-desc">Require TOTP authenticator code on login</p>
+          </div>
+          <span class="badge badge-green">Enabled</span>
+        </div>
+      </div>
+
+      <!-- Sites Tab -->
+      <div *ngIf="activeTab === 'sites'" class="tab-content">
+        <div class="form-group">
+          <label class="form-label">Default Warehouse Site</label>
+          <select [(ngModel)]="defaultSite" class="form-input">
+            <option value="CFS Bhiwandi">CFS Bhiwandi</option>
+            <option value="Noida Sec-15">Noida Sec-15</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- SLA Tab -->
+      <div *ngIf="activeTab === 'sla'" class="tab-content">
+        <div class="form-group">
+          <label class="form-label">P1 Temperature Breach SLA Window (Minutes)</label>
+          <input type="number" [(ngModel)]="p1SlaWindow" class="form-input" />
+        </div>
+      </div>
+
+      <!-- Hardware Tab -->
+      <div *ngIf="activeTab === 'hardware'" class="tab-content">
+        <div class="form-group">
+          <label class="form-label">MQTT Telemetry Broker Endpoint</label>
+          <input type="text" [(ngModel)]="mqttEndpoint" class="form-input" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="onClose()">Cancel</button>
+      <button class="btn btn-primary" (click)="onSave()">Save Preferences</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,43 @@
+<div class="iot-sensor-wrapper">
+  <div>
+    <h2 class="page-title">IoT Sensor Telemetry Network</h2>
+    <p class="page-desc">Real-time MQTT stream readings for temperature, humidity & smart scales</p>
+  </div>
+
+  <div class="card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Sensor Name</th>
+          <th>Sensor Type</th>
+          <th>Chamber / Zone</th>
+          <th>Live Reading</th>
+          <th>Min / Max Threshold</th>
+          <th>Battery %</th>
+          <th>Last Updated</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let s of siteSensors">
+          <td class="sensor-name">{{ s.name }}</td>
+          <td>{{ s.type }}</td>
+          <td><span class="badge badge-gray">{{ s.zone }}</span></td>
+          <td>
+            <strong [style.color]="s.status === 'Breach' ? '#EF4444' : '#047857'">
+              {{ s.currentReading }} {{ s.unit }}
+            </strong>
+          </td>
+          <td>{{ s.minThreshold }} to {{ s.maxThreshold }} {{ s.unit }}</td>
+          <td>{{ s.batteryPct }}%</td>
+          <td>{{ s.lastUpdated }}</td>
+          <td>
+            <span [class]="'badge ' + (s.status === 'Normal' ? 'badge-green' : 'badge-red')">
+              {{ s.status }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

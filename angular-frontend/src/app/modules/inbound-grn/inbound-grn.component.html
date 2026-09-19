@@ -1,0 +1,856 @@
+<div class="inbound-grn-wrapper">
+  <!-- Header Row -->
+  <div class="header-row">
+    <div class="header-titles">
+      <h2 class="page-title">Inbound Receiving &amp; Goods Receipt Notes (GRN)</h2>
+      <p class="page-desc">6-stage vision-verified receiving pipeline with mandatory PO link, multi-sku intake &amp;
+        Quality Inspection gating</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="openPoModule()">
+        <app-icon name="file-text" [size]="16"></app-icon> Purchase Orders (PO)
+      </button>
+      <button class="btn btn-amber" (click)="openDispositionModule()">
+        <app-icon name="alert-triangle" [size]="16"></app-icon> QC Hold &amp; Disposition
+      </button>
+      <button class="btn btn-primary" (click)="openCreateGrnModal()">
+        <app-icon name="plus" [size]="16"></app-icon> Create New GRN
+      </button>
+    </div>
+  </div>
+
+  <!-- Active Inbound Receiving Gate Selector & Filter Bar -->
+  <div class="card grn-table-card"
+    style="margin-bottom: 14px; padding: 12px 16px; background-color: var(--card-bg); border: 1px solid var(--border-color);">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-weight: 800; font-size: 13px; color: var(--text-primary);">Active Inbound Receiving
+          Gate:</span>
+        <select [(ngModel)]="selectedGateNumber" (ngModelChange)="onGateChange()" class="form-input select-input"
+          style="width: 300px; font-weight: 700; font-size: 13px; padding: 6px 12px; color: #1E40AF;">
+          <option *ngFor="let gate of availableGates" [value]="gate">
+            🚪 {{ gate }}
+          </option>
+        </select>
+      </div>
+
+      <div
+        style="font-size: 12px; font-weight: 700; color: #059669; background-color: #ECFDF5; border: 1px solid #A7F3D0; padding: 6px 12px; border-radius: 6px;">
+        ✓ Gate Assigned Filter Active: Only showing POs &amp; ASNs arrived at {{ selectedGateNumber }}
+      </div>
+    </div>
+  </div>
+
+  <!-- GRN Register Table Container (Responsive Overflow Wrapper) -->
+  <div class="card grn-table-card">
+    <div class="table-responsive-wrapper">
+      <table class="wms-table grn-main-table">
+        <thead>
+          <tr>
+            <th style="width: 125px; text-align: left;">GRN Number</th>
+            <th style="width: 110px; text-align: left;">Date / Time</th>
+            <th style="width: 145px; text-align: left;">Supplier / Vendor</th>
+            <th style="width: 140px; text-align: left;">Assigned Gate &amp; Dock</th>
+            <th style="width: 100px; text-align: center;">Truck Plate</th>
+            <th style="width: 75px; text-align: center;">SKUs</th>
+            <th style="width: 95px; text-align: center;">Expected Qty</th>
+            <th style="width: 95px; text-align: center;">Received Qty</th>
+            <th style="width: 155px; text-align: left;">QC Status</th>
+            <th style="width: 80px; text-align: center;">Doc Status</th>
+            <th style="width: 95px; text-align: center;">Overall</th>
+            <th style="width: 155px; text-align: center;">QC Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let grn of siteGrns">
+            <td class="grn-code" style="text-align: left;">{{ grn.grnNumber }}</td>
+            <td style="text-align: left;">{{ grn.date }}</td>
+            <td class="supplier-name" style="text-align: left;">{{ grn.supplierName }}</td>
+            <td style="text-align: left;">
+              <div><strong>{{ grn.dock }}</strong></div>
+              <div style="font-size: 11px; font-weight: 700; color: #1E40AF;">
+                🚪 {{ grn.assignedGateNumber || selectedGateNumber }}
+              </div>
+            </td>
+            <td style="text-align: center;"><span class="plate-tag">{{ grn.truckPlate }}</span></td>
+            <td style="text-align: center;"><span class="badge badge-gray">{{ grn.skuCount }} SKUs</span></td>
+            <td style="text-align: center;">
+              <strong>{{ grn.expectedQty }}</strong>
+            </td>
+            <td style="text-align: center;">
+              <strong [class.text-red]="grn.receivedQty < grn.expectedQty"
+                [style.color]="grn.receivedQty < grn.expectedQty ? '#DC2626' : 'inherit'">
+                {{ grn.receivedQty }}
+              </strong>
+            </td>
+            <td style="text-align: left;">
+              <div class="qc-status-cell">
+                <span [class]="
+                    'badge ' +
+                    (grn.qcStatus === 'Passed'
+                      ? 'badge-green'
+                      : grn.qcStatus === 'Pending QC' || grn.qcStatus === 'Hold' || grn.qcStatus === 'Pending Manager Verification'
+                      ? 'badge-amber'
+                      : 'badge-red')
+                  ">
+                  {{ grn.qcStatus }}
+                </span>
+                <div *ngIf="grn.qcRemarks" class="qc-remark-sub">
+                  "{{ grn.qcRemarks }}"
+                </div>
+              </div>
+            </td>
+            <td style="text-align: center;">
+              <span class="badge badge-blue">{{ grn.docStatus }}</span>
+            </td>
+            <td style="text-align: center;">
+              <span [class]="
+                  'badge ' +
+                  (grn.overallStatus === 'Putaway Done'
+                    ? 'badge-green'
+                    : grn.overallStatus === 'Mismatch'
+                    ? 'badge-red'
+                    : grn.overallStatus === 'Quarantined'
+                    ? 'badge-red'
+                    : 'badge-amber')
+                ">
+                {{ grn.overallStatus }}
+              </span>
+            </td>
+            <td style="text-align: center;">
+              <div style="display: flex; gap: 4px; justify-content: center; align-items: center; flex-wrap: wrap;">
+                <div *ngIf="grn.qcStatus === 'Pending Manager Verification'">
+                  <button class="btn btn-amber btn-sm" (click)="openVarianceVerificationModal(grn)"
+                    title="Manager Authorization required for Shortage/Excess Variance">
+                    Verify Variance
+                  </button>
+                </div>
+                <div *ngIf="grn.qcStatus === 'Pending QC' || grn.qcStatus === 'Hold'">
+                  <button class="btn btn-primary btn-sm btn-qc-inspect" (click)="openQcInspectionModal(grn)"
+                    title="Inspect Quality &amp; Route Items">
+                    Inspect QC
+                  </button>
+                </div>
+                <div *ngIf="grn.qcStatus === 'Passed'">
+                  <span class="text-green-sm">✓ Putaway Ready</span>
+                </div>
+                <div *ngIf="grn.qcStatus === 'Failed'" style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+                  <span class="text-red-sm">⚠ Quarantined</span>
+                  <button class="btn btn-danger btn-xs" (click)="openDispositionModule()" title="Manage Scrap / Return to Vendor">
+                    Manage Disposition
+                  </button>
+                </div>
+                <button class="btn btn-secondary btn-sm" (click)="openGrnReportModal(grn)" title="View &amp; Print GRN Report">
+                  🖨️ GRN Report
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="siteGrns.length === 0">
+            <td colSpan="12" class="empty-cell">No Goods Receipt Notes registered for {{ currentSite }} under {{
+              selectedGateNumber }}.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Manager Shortage / Excess Variance Verification Modal -->
+  <div *ngIf="showVarianceModal && selectedGrnForVariance" class="modal-overlay" (click)="showVarianceModal = false">
+    <div class="modal-card grn-modal-card" (click)="$event.stopPropagation()" style="max-width: 620px;">
+      <div class="modal-header" style="background-color: #7C2D12;">
+        <div>
+          <span class="modal-tag" style="background-color: #FED7AA; color: #7C2D12;">Manager Authorization Gate</span>
+          <h3 class="modal-title" style="color: #FFFFFF;">Verify Shortage / Excess Variance: {{
+            selectedGrnForVariance.grnNumber }}</h3>
+        </div>
+        <button class="close-btn" style="color: #FFFFFF;" (click)="showVarianceModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div
+          style="background-color: #FEF3C7; border: 1px solid #FCD34D; padding: 12px; border-radius: 8px; font-size: 13px; color: #92400E; margin-bottom: 14px;">
+          ⚠ <strong>Variance Approval Required:</strong> Physical intake quantity differs from expected PO order
+          quantity. Manager verification is required before sending cargo to Quality Control (QC).
+        </div>
+
+        <div class="detail-grid"
+          style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px;">
+          <div><label class="form-label">GRN Code</label> <strong>{{ selectedGrnForVariance.grnNumber }}</strong></div>
+          <div><label class="form-label">Supplier Name</label> <span>{{ selectedGrnForVariance.supplierName }}</span>
+          </div>
+          <div><label class="form-label">Receiving Dock &amp; Gate</label> <strong>{{ selectedGrnForVariance.dock }} ({{
+              selectedGrnForVariance.assignedGateNumber || selectedGateNumber }})</strong></div>
+          <div><label class="form-label">Truck Vehicle ANPR</label> <span class="plate-tag">{{
+              selectedGrnForVariance.truckPlate }}</span></div>
+          <div><label class="form-label">Expected Order Qty</label> <strong>{{ selectedGrnForVariance.expectedQty }}
+              units</strong></div>
+          <div><label class="form-label">Actual Received Qty</label> <strong style="color: #DC2626;">{{
+              selectedGrnForVariance.receivedQty }} units</strong></div>
+        </div>
+
+        <div
+          style="background-color: #F8FAFC; border: 1px solid #CBD5E1; padding: 10px 12px; border-radius: 6px; font-size: 12px; color: #334155; margin-bottom: 14px;">
+          <strong>Variance Summary:</strong>
+          <span *ngIf="selectedGrnForVariance.receivedQty < selectedGrnForVariance.expectedQty"
+            style="color: #DC2626; font-weight: 700;">
+            Shortage of {{ selectedGrnForVariance.expectedQty - selectedGrnForVariance.receivedQty }} units (Supplier
+            Debit Note will be finalized).
+          </span>
+          <span *ngIf="selectedGrnForVariance.receivedQty > selectedGrnForVariance.expectedQty"
+            style="color: #D97706; font-weight: 700;">
+            Excess / Overage of {{ selectedGrnForVariance.receivedQty - selectedGrnForVariance.expectedQty }} units
+            (Purchase Order amendment required).
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Manager Authorization Remarks *</label>
+          <input type="text" [(ngModel)]="varianceManagerRemarks" class="form-input"
+            placeholder="e.g. Verified shortage with vendor driver. Approved for QC inspection." required />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary btn-red" (click)="onRejectVariance()">✕ Reject Receipt / Recount
+            Cargo</button>
+          <button class="btn btn-primary" (click)="onApproveVariance()">✓ Approve Variance &amp; Release to QC</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Goods Receipt Note (GRN) Modal -->
+  <div *ngIf="showGrnModal" class="modal-overlay" (click)="showGrnModal = false">
+    <div class="modal-card grn-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Inbound Cargo Intake</span>
+          <h3 class="modal-title">Create Inbound GRN (Sent to Quality Check)</h3>
+        </div>
+        <button class="close-btn" (click)="showGrnModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Shortage Debit Note Warning Banner -->
+        <div *ngIf="showDebitNoteBanner" class="shortage-banner">
+          <strong>⚠ Shortage Detected (Total Received {{ totalReceivedQty }} &lt; Expected {{ totalExpectedQty
+            }})</strong>
+          <div>Auto-drafting Supplier Debit Note for variance and routing to Traceability Integration Platform.</div>
+        </div>
+
+        <!-- Section 1: Purchase Order Selection & Intake Header -->
+        <div class="section-title">1. Select Purchase Order &amp; Transport Details</div>
+
+        <div
+          style="background-color: #EFF6FF; border: 1px solid #BFDBFE; padding: 10px 14px; border-radius: 6px; font-size: 13px; color: #1E40AF; margin-bottom: 12px; font-weight: 700;">
+          🚪 Inbound Receiving Gate Locked To: {{ selectedGateNumber }}
+        </div>
+
+        <div class="form-group po-select-highlight">
+          <label class="form-label po-label">Select Advance Shipping Notice (ASN) *</label>
+          <select [(ngModel)]="selectedAsnId" (ngModelChange)="onAsnSelect()" class="form-input select-input po-input">
+            <option value="">-- Select Active ASN --</option>
+            <option *ngFor="let asn of siteAsns" [value]="asn.id">
+              {{ asn.asnNumber }} — {{ asn.carrierName }} (Truck: {{ asn.truckPlateNumber }}, Gate: {{ asn.assignedGateNumber || 'Unassigned' }}, Status: {{ asn.status }})
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group po-select-highlight" style="margin-top: 8px; margin-bottom: 14px;">
+          <label class="form-label po-label">OR Select Inbound Purchase Order (PO) Manually *</label>
+          <select [(ngModel)]="selectedPoId" (ngModelChange)="onPoSelect()" class="form-input select-input po-input">
+            <option value="">-- Select Inbound Purchase Order --</option>
+            <option value="MULTIPLE" *ngIf="asnAssociatedPos.length > 1" class="text-green-600 font-bold">-- Multiple POs Linked via ASN --</option>
+            <option *ngFor="let po of availablePos" [value]="po.id">
+              {{ po.poNumber }} — {{ po.supplierName }} ({{ po.totalItems }} Items, {{ po.totalQty }} Units, Expected: {{ po.expectedDeliveryDate }})
+              <ng-container *ngIf="getLinkedAsn(po) as asn"> [ASN: {{ asn.asnNumber }} — {{ asn.status }}]</ng-container>
+            </option>
+          </select>
+        </div>
+
+        <!-- Associated POs Banner when an ASN is selected -->
+        <div *ngIf="selectedAsn" style="background-color: #F0FDF4; border: 1px solid #86EFAC; padding: 12px; border-radius: 8px; font-size: 13px; color: #166534; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <strong>📦 Selected ASN: {{ selectedAsn.asnNumber }}</strong>
+            <span class="badge badge-green">{{ selectedAsn.status }}</span>
+          </div>
+          <div style="font-size: 12px; margin-bottom: 8px;">
+            🚚 Carrier: <strong>{{ selectedAsn.carrierName }}</strong> | ANPR Truck Plate: <strong>{{ selectedAsn.truckPlateNumber }}</strong> | Gate: <strong>{{ selectedAsn.assignedGateNumber || 'Dock 01' }}</strong>
+          </div>
+
+          <!-- Associated PO List -->
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <strong style="color: #15803D;">🔗 Associated Purchase Orders ({{ asnAssociatedPos.length }} Linked):</strong>
+            
+            <button *ngIf="asnAssociatedPos.length > 1"
+              type="button"
+              class="btn btn-xs"
+              [style.background-color]="selectedPoId === 'MULTIPLE' ? '#15803D' : '#DCFCE7'"
+              [style.color]="selectedPoId === 'MULTIPLE' ? '#FFFFFF' : '#166534'"
+              [style.border]="'1px solid #86EFAC'"
+              (click)="onAsnSelect()">
+              📋 View All
+            </button>
+
+            <button *ngFor="let po of asnAssociatedPos"
+              type="button"
+              class="btn btn-xs"
+              [style.background-color]="selectedPoId === po.id || selectedPoId === 'MULTIPLE' ? '#15803D' : '#DCFCE7'"
+              [style.color]="selectedPoId === po.id || selectedPoId === 'MULTIPLE' ? '#FFFFFF' : '#166534'"
+              [style.border]="'1px solid #86EFAC'"
+              (click)="selectedPoId = po.id; onPoSelect()">
+              📋 {{ po.poNumber }} ({{ po.supplierName }} — {{ po.totalQty }} Units)
+            </button>
+          </div>
+        </div>
+
+        <div class="form-row-grid-2">
+          <div class="form-group">
+            <label class="form-label">Supplier / Client *</label>
+            <select [(ngModel)]="selectedClient" class="form-input select-input">
+              <option *ngFor="let c of clients" [value]="c.id">{{ c.name }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Dock Platform *</label>
+            <select [(ngModel)]="dock" class="form-input select-input">
+              <option value="Dock 01 (Frozen)">Dock 01 (Frozen)</option>
+              <option value="Dock 02 (Chill)">Dock 02 (Chill)</option>
+              <option value="Dock 03 (Ambient)">Dock 03 (Ambient)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-grid-3">
+          <div class="form-group">
+            <label class="form-label">Carrier Company</label>
+            <input type="text" [(ngModel)]="transportCompany" class="form-input"
+              placeholder="e.g. Apex Cold Logistics" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Truck Plate (ANPR)</label>
+            <input type="text" [(ngModel)]="truckPlate" class="form-input" placeholder="e.g. MH-04-AB-9988" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cargo Type</label>
+            <select [(ngModel)]="cargoType" class="form-input select-input">
+              <option value="Third-Party Carrier">Third-Party Carrier</option>
+              <option value="Own Fleet">Own Fleet</option>
+              <option value="Rail Freight">Rail Freight</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Section 2: Individual Item Selection & Quantities Intake -->
+        <div class="section-title margin-top flex-title">
+          <span>2. Select PO Line Items &amp; Enter Received Quantities</span>
+          <div class="bulk-select-buttons">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="selectAllItems(true)">
+              Select All PO Items
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="selectAllItems(false)">
+              Deselect All
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" (click)="onAddManualRow()">
+              <app-icon name="plus" [size]="14"></app-icon> Add Additional Line Item
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Items Table -->
+        <table class="wms-table grn-items-input-table">
+          <thead>
+            <tr>
+              <th style="width: 40px; text-align: center;">Inc</th>
+              <th style="width: 140px;">SKU Code</th>
+              <th>Product Description</th>
+              <th style="width: 70px;">UOM</th>
+              <th style="width: 90px; text-align: right;">Expected</th>
+              <th style="width: 160px; text-align: center;">Received Qty</th>
+              <th style="width: 100px; text-align: center;">Damaged</th>
+              <th style="width: 110px; text-align: center;">Variance</th>
+              <th style="width: 120px;">Lot Code</th>
+              <th style="width: 110px;">Expiry Date</th>
+              <th style="width: 40px;">Del</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of grnLineItems; let i = index" [class.row-disabled]="!row.selected">
+              <td style="text-align: center;">
+                <input type="checkbox" [(ngModel)]="row.selected" (ngModelChange)="calculateTotals()"
+                  class="item-checkbox" />
+              </td>
+              <td>
+                <select *ngIf="!selectedPo" [(ngModel)]="row.skuCode" (ngModelChange)="onSkuSelect(row)"
+                  class="form-input select-input item-select">
+                  <option *ngFor="let s of skus" [value]="s.code">{{ s.code }}</option>
+                </select>
+                <strong *ngIf="selectedPo" class="sku-code-text">{{ row.skuCode }}</strong>
+              </td>
+              <td>
+                <span class="desc-text">{{ row.description }}</span>
+              </td>
+              <td>{{ row.uom }}</td>
+              <td style="text-align: right;"><strong>{{ row.expectedQty }}</strong></td>
+              <td>
+                <div class="qty-stepper-control">
+                  <button type="button" class="step-btn" (click)="incrementQty(row, -1)"
+                    [disabled]="!row.selected">-</button>
+                  <input type="number" [(ngModel)]="row.receivedQty" (ngModelChange)="calculateTotals()" min="0"
+                    class="form-input qty-input" [disabled]="!row.selected" />
+                  <button type="button" class="step-btn" (click)="incrementQty(row, 1)"
+                    [disabled]="!row.selected">+</button>
+                  <button type="button" class="btn-xs btn-link" (click)="setFullQty(row)" [disabled]="!row.selected"
+                    title="Fill full expected qty">Full</button>
+                </div>
+              </td>
+              <td style="text-align: center;">
+                 <button type="button" class="btn btn-sm" [ngClass]="row.damagedQty && row.damagedQty > 0 ? 'btn-danger' : 'btn-outline-danger'" [disabled]="!row.selected" (click)="openDamageModal(row)">
+                   <span *ngIf="!row.damagedQty || row.damagedQty === 0">Report Damage</span>
+                   <span *ngIf="row.damagedQty && row.damagedQty > 0">{{ row.damagedQty }} Damaged</span>
+                 </button>
+              </td>
+              <td style="text-align: center;">
+                <span [class]="'badge ' + getItemVarianceBadgeClass(row)">
+                  {{ getItemVarianceText(row) }}
+                </span>
+              </td>
+              <td>
+                <input type="text" [(ngModel)]="row.lot" class="form-input table-input" [disabled]="!row.selected"
+                  placeholder="LOT-2026-001" />
+              </td>
+              <td>
+                <input type="date" [(ngModel)]="row.expiry" class="form-input table-input" [disabled]="!row.selected" />
+              </td>
+              <td>
+                <button type="button" class="btn-icon-danger" (click)="onRemoveRow(i)" title="Remove item">
+                  <app-icon name="trash" [size]="14"></app-icon>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- GRN Intake Summary Bar -->
+        <div class="grn-summary-bar">
+          <div>Selected Line SKUs: <strong>{{ grnLineItems.length }} Items</strong></div>
+          <div>Total Expected: <strong>{{ totalExpectedQty }} units</strong></div>
+          <div class="grand-received">Total Received: <span>{{ totalReceivedQty }} units</span></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showGrnModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="onCreateGrn()">✓ Submit Inbound Receipt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quality Check (QC) Line Item Inspection & Routing Modal -->
+  <div *ngIf="showQcModal && selectedGrnForQc" class="modal-overlay" (click)="showQcModal = false">
+    <div class="modal-card qc-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Quality Assurance &amp; Gate Inspection</span>
+          <h3 class="modal-title">Inspect Inbound Cargo &amp; Line-Item Disposition for {{ selectedGrnForQc.grnNumber }}
+          </h3>
+        </div>
+        <button class="close-btn" (click)="showQcModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="qc-header-info">
+          <div>Supplier: <strong>{{ selectedGrnForQc.supplierName }}</strong></div>
+          <div>Assigned Gate: <strong>{{ selectedGrnForQc.assignedGateNumber || selectedGateNumber }}</strong></div>
+          <div>Dock: <strong>{{ selectedGrnForQc.dock }}</strong></div>
+          <div>Truck ANPR: <strong>{{ selectedGrnForQc.truckPlate }}</strong></div>
+          <div>Cargo Type: <span>{{ selectedGrnForQc.cargoType }}</span></div>
+        </div>
+
+        <div class="section-title margin-top flex-title">
+          <span>Individual Line Item QC Inspection &amp; Destination Zone Routing</span>
+          <div class="bulk-select-buttons">
+            <button type="button" class="btn btn-green btn-sm" (click)="onSetAllItemQc('Passed')">Pass All SKUs</button>
+            <button type="button" class="btn btn-amber btn-sm" (click)="onSetAllItemQc('Hold')">Hold All SKUs</button>
+            <button type="button" class="btn btn-red btn-sm" (click)="onSetAllItemQc('Failed')">Fail All SKUs</button>
+          </div>
+        </div>
+
+        <table class="wms-table qc-table">
+          <thead>
+            <tr>
+              <th style="width: 35px;">#</th>
+              <th style="width: 140px;">SKU Code</th>
+              <th>Product Description</th>
+              <th style="width: 90px; text-align: center;">Intake Qty</th>
+              <th style="width: 130px;">Reported Damage</th>
+              <th style="width: 120px;">Lot Code</th>
+              <th style="width: 140px;">Line QC Disposition</th>
+              <th style="width: 220px;">Target Storage / Quarantine Destination</th>
+              <th>Inspector Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of qcLineItems; let i = index">
+              <td>{{ i + 1 }}</td>
+              <td class="sku-code-text">{{ item.skuCode }}</td>
+              <td>{{ item.description }}</td>
+              <td style="text-align: center;"><strong>{{ item.receivedQty }}</strong></td>
+              <td>
+                <div *ngIf="item.damagedQty && item.damagedQty > 0" style="font-size: 11px; line-height: 1.2;">
+                  <strong style="color: var(--color-danger);">{{ item.damagedQty }} Damaged</strong><br>
+                  <span *ngIf="item.damageType">{{ item.damageType }}</span><br>
+                  <button *ngIf="item.damageProofUrls && item.damageProofUrls.length > 0" 
+                          type="button" class="btn-link" style="padding: 0; font-size: 11px; text-decoration: underline;" 
+                          (click)="openProofModal(item)">
+                    View {{ item.damageProofUrls.length }} photo(s)
+                  </button>
+                </div>
+                <div *ngIf="!item.damagedQty || item.damagedQty === 0" style="color: var(--text-muted); font-size: 11px;">
+                  None
+                </div>
+              </td>
+              <td><span class="badge badge-gray">{{ item.lot }}</span></td>
+              <td>
+                <select [(ngModel)]="item.qcStatus" class="form-input select-input qc-select"
+                  [class.select-passed]="item.qcStatus === 'Passed'" [class.select-hold]="item.qcStatus === 'Hold'"
+                  [class.select-failed]="item.qcStatus === 'Failed'">
+                  <option value="Passed">✓ Passed</option>
+                  <option value="Hold">⚠ QC Hold</option>
+                  <option value="Failed">✕ Failed / Quarantined</option>
+                </select>
+              </td>
+              <td>
+                <span [class]="'badge ' + getRouteBadgeClass(item)">
+                  {{ getRouteDestinationText(item) }}
+                </span>
+              </td>
+              <td>
+                <input type="text" [(ngModel)]="item.qcRemarks" class="form-input table-input"
+                  placeholder="Enter line remark..." />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="form-group margin-top">
+          <label class="form-label">Overall Quality Inspector Notes &amp; COA Verification</label>
+          <textarea [(ngModel)]="qcRemarksInput" rows="2" class="form-input"
+            placeholder="Enter overall inspection notes..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showQcModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="onSubmitIndividualQc()">✓ Confirm Line-Item QC &amp; Route to
+            Bins</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Damage Report Modal -->
+  <div *ngIf="showDamageModal && damageModalRow" class="modal-overlay" (click)="closeDamageModal()">
+    <div class="modal-card" style="max-width: 500px;" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag" style="background-color: var(--color-danger); color: white;">Damage Report</span>
+          <h3 class="modal-title">Report Damage for {{ damageModalRow.skuCode }}</h3>
+        </div>
+        <button class="close-btn" (click)="closeDamageModal()">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group margin-top">
+          <label class="form-label">Damaged Quantity</label>
+          <input type="number" [(ngModel)]="damageModalQty" min="0" [max]="damageModalRow.receivedQty" class="form-input" />
+          <small class="form-hint">Cannot exceed received quantity.</small>
+        </div>
+
+        <div class="form-group margin-top">
+          <label class="form-label">Type of Damage</label>
+          <select [(ngModel)]="damageModalType" class="form-input select-input">
+            <option value="">-- Select Damage Type --</option>
+            <option *ngFor="let dt of damageTypes" [value]="dt">{{ dt }}</option>
+          </select>
+        </div>
+
+        <div class="form-group margin-top">
+          <label class="form-label">Upload Proof (Photos/Videos)</label>
+          <input type="file" (change)="onUploadDamageProof($event)" class="form-input" accept="image/*,video/*" />
+          
+          <div *ngIf="damageModalProofs.length > 0" class="margin-top" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <div *ngFor="let proof of damageModalProofs; let idx = index" style="background: var(--color-surface); padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; display: flex; align-items: center; gap: 8px; font-size: 12px;">
+              <span>{{ proof }}</span>
+              <button type="button" class="btn-icon-danger" style="padding: 2px;" (click)="removeDamageProof(idx)">
+                <app-icon name="x" [size]="12"></app-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="closeDamageModal()">Cancel</button>
+          <button class="btn btn-danger" (click)="saveDamageReport()">Save Damage Report</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QC Damage Proof Modal -->
+  <div *ngIf="showProofModal && proofModalItem" class="modal-overlay" (click)="closeProofModal()">
+    <div class="modal-card" style="max-width: 500px;" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag" style="background-color: var(--color-primary); color: white;">Attachment Viewer</span>
+          <h3 class="modal-title">Damage Proof for {{ proofModalItem.skuCode }}</h3>
+        </div>
+        <button class="close-btn" (click)="closeProofModal()">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group margin-top">
+          <label class="form-label">Reported Damage</label>
+          <p><strong>{{ proofModalItem.damagedQty }} Units</strong> - {{ proofModalItem.damageType }}</p>
+        </div>
+
+        <div class="form-group margin-top">
+          <label class="form-label">Uploaded Files ({{ proofModalItem.damageProofUrls?.length || 0 }})</label>
+          <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
+            <div *ngFor="let proof of proofModalItem.damageProofUrls" style="border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 12px; background: var(--color-surface);">
+              <div style="width: 40px; height: 40px; background: #e9ecef; border-radius: 4px; display: flex; align-items: center; justify-content: center;">
+                <app-icon name="image" [size]="20" style="color: #6c757d;"></app-icon>
+              </div>
+              <div style="flex: 1;">
+                <div style="font-weight: 500; font-size: 14px;">{{ proof }}</div>
+                <div style="font-size: 12px; color: var(--text-muted);">Uploaded during Intake</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-secondary">Download</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons" style="justify-content: flex-end;">
+          <button class="btn btn-primary" (click)="closeProofModal()">Close Viewer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRN Summary Report & Print Modal -->
+  <div *ngIf="showGrnReportModal && submittedGrnReport" class="modal-overlay" (click)="closeGrnReportModal()">
+    <div class="modal-card grn-report-modal-card printable-grn-report" (click)="$event.stopPropagation()" style="max-width: 840px; width: 92%; background: #FFFFFF; color: #0F172A; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px;">
+      <!-- Modal Header (Web view) / Document Title (Print view) -->
+      <div class="modal-header report-modal-header" style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); color: white; padding: 18px 24px; border-bottom: 3px solid #3B82F6; flex-shrink: 0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+          <div>
+            <div style="font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #60A5FA; text-transform: uppercase; margin-bottom: 2px;">
+              Cold Storage WMS — Official Goods Receipt Document
+            </div>
+            <h2 style="font-size: 20px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 10px; color: #FFFFFF;">
+              📄 Goods Receipt Note (GRN) Report
+              <span style="font-size: 14px; background: rgba(59, 130, 246, 0.25); color: #93C5FD; border: 1px solid #3B82F6; padding: 2px 10px; border-radius: 20px; font-weight: 700;">
+                {{ submittedGrnReport.grnNumber }}
+              </span>
+            </h2>
+          </div>
+          <button class="close-btn no-print" (click)="closeGrnReportModal()" style="color: white; opacity: 0.8;">
+            <app-icon name="x" [size]="20"></app-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body report-modal-body" style="padding: 24px; flex: 1; overflow-y: auto;">
+        <!-- Official Watermark / Header Metadata -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px dashed #CBD5E1; padding-bottom: 16px; margin-bottom: 20px;">
+          <div>
+            <h3 style="margin: 0 0 4px 0; font-size: 16px; font-weight: 800; color: #0F172A;">CFS BHIWANDI COLD CHAIN FACILITY</h3>
+            <p style="margin: 0; font-size: 12px; color: #64748B;">Plot 14, Cold Logistics Zone, Bhiwandi, MH | ISO 9001:2026 Certified</p>
+            <p style="margin: 4px 0 0 0; font-size: 12px; color: #64748B;"><strong>Status:</strong> 
+              <span class="badge" [ngClass]="submittedGrnReport.qcStatus === 'Passed' ? 'badge-green' : 'badge-amber'" style="margin-left: 6px;">
+                {{ submittedGrnReport.qcStatus }}
+              </span>
+            </p>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 12px; color: #64748B;">Receipt Date &amp; Time</div>
+            <div style="font-size: 14px; font-weight: 700; color: #0F172A;">{{ submittedGrnReport.date }}</div>
+            <div style="font-size: 11px; color: #2563EB; font-weight: 700; margin-top: 4px;">Intake ID: {{ submittedGrnReport.id }}</div>
+          </div>
+        </div>
+
+        <!-- 2-Column Details Summary Grid -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+          <div>
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748B; margin-bottom: 6px;">Supplier &amp; Intake Info</div>
+            <div style="font-size: 13px; margin-bottom: 4px; color: #1E293B;"><strong>Supplier / Vendor:</strong> {{ submittedGrnReport.supplierName }}</div>
+            <div style="font-size: 13px; margin-bottom: 4px; color: #1E293B;"><strong>Client Account:</strong> {{ submittedGrnReport.supplierClientId }}</div>
+            <div style="font-size: 13px; color: #1E293B;"><strong>Assigned Gate:</strong> {{ submittedGrnReport.assignedGateNumber }}</div>
+          </div>
+          <div>
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748B; margin-bottom: 6px;">Logistics &amp; Transport Info</div>
+            <div style="font-size: 13px; margin-bottom: 4px; color: #1E293B;"><strong>Transport Company:</strong> {{ submittedGrnReport.transportCompany }}</div>
+            <div style="font-size: 13px; margin-bottom: 4px; color: #1E293B;"><strong>Vehicle / Truck Plate:</strong> {{ submittedGrnReport.truckPlate }}</div>
+            <div style="font-size: 13px; color: #1E293B;"><strong>Dock Location:</strong> {{ submittedGrnReport.dock }} ({{ submittedGrnReport.cargoType }})</div>
+          </div>
+        </div>
+
+        <!-- Remarks Alert Banner (If variance or damage exists) -->
+        <div *ngIf="submittedGrnReport.qcRemarks" style="background-color: #FEF3C7; border: 1px solid #F59E0B; border-radius: 6px; padding: 10px 14px; margin-bottom: 20px; font-size: 12px; color: #92400E; display: flex; align-items: flex-start; gap: 8px;">
+          <span style="font-size: 16px;">⚠️</span>
+          <div>
+            <strong>Intake Remarks / Discrepancies:</strong>
+            <div>{{ submittedGrnReport.qcRemarks }}</div>
+          </div>
+        </div>
+
+        <!-- Line Items Table -->
+        <h4 style="font-size: 14px; font-weight: 800; color: #0F172A; margin: 0 0 10px 0;">Received Line Items Detail</h4>
+        <table class="wms-table" style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px;">
+          <thead>
+            <tr style="background-color: #F1F5F9; border-bottom: 2px solid #CBD5E1; color: #334155;">
+              <th style="padding: 10px 8px; text-align: left;">SKU Code</th>
+              <th style="padding: 10px 8px; text-align: left;">Description</th>
+              <th style="padding: 10px 8px; text-align: center;">Expected</th>
+              <th style="padding: 10px 8px; text-align: center;">Received</th>
+              <th style="padding: 10px 8px; text-align: center;">Damaged</th>
+              <th style="padding: 10px 8px; text-align: left;">Lot #</th>
+              <th style="padding: 10px 8px; text-align: left;">Expiry Date</th>
+              <th style="padding: 10px 8px; text-align: left;">Status / Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of submittedGrnReport.lineItems" style="border-bottom: 1px solid #E2E8F0; color: #1E293B;">
+              <td style="padding: 8px; font-weight: 700; color: #1E40AF;">{{ item.skuCode }}</td>
+              <td style="padding: 8px;">{{ item.description }}</td>
+              <td style="padding: 8px; text-align: center;">{{ item.expectedQty }}</td>
+              <td style="padding: 8px; text-align: center; font-weight: 700; color: #047857;">{{ item.receivedQty }}</td>
+              <td style="padding: 8px; text-align: center;">
+                <span *ngIf="item.damagedQty && item.damagedQty > 0" style="color: #DC2626; font-weight: 800; background: #FEE2E2; padding: 2px 6px; border-radius: 4px;">
+                  ⚠️ {{ item.damagedQty }} ({{ item.damageType || 'Damaged' }})
+                </span>
+                <span *ngIf="!item.damagedQty || item.damagedQty === 0" style="color: #94A3B8;">0</span>
+              </td>
+              <td style="padding: 8px;"><code>{{ item.lot }}</code></td>
+              <td style="padding: 8px;">{{ item.expiry }}</td>
+              <td style="padding: 8px;">
+                <span [class]="item.qcStatus === 'Passed' ? 'text-green-sm' : 'text-amber-sm'">{{ item.qcStatus }}</span>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr style="background-color: #F8FAFC; font-weight: 800; border-top: 2px solid #CBD5E1; color: #0F172A;">
+              <td colSpan="2" style="padding: 10px 8px; text-align: right;">Totals:</td>
+              <td style="padding: 10px 8px; text-align: center;">{{ submittedGrnReport.expectedQty }}</td>
+              <td style="padding: 10px 8px; text-align: center; color: #047857;">{{ submittedGrnReport.receivedQty }}</td>
+              <td colSpan="4" style="padding: 10px 8px; color: #475569;">
+                Total Line SKUs: {{ submittedGrnReport.skuCount }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <!-- Document Audit Compliance Checklist -->
+        <div style="margin-bottom: 24px; padding: 12px 16px; background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 6px;">
+          <div style="font-size: 12px; font-weight: 800; color: #065F46; margin-bottom: 6px;">
+            ✓ Mandatory Inbound Compliance Verification
+          </div>
+          <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: #047857;">
+            <span *ngFor="let doc of submittedGrnReport.requiredDocs">
+              ☑ {{ doc.name }} (Verified)
+            </span>
+          </div>
+        </div>
+
+        <!-- Official Sign-off & Signature Footer (Printable) -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; border-top: 2px solid #E2E8F0; padding-top: 24px; margin-top: 20px;">
+          <div style="text-align: center;">
+            <div style="height: 40px; border-bottom: 1px dashed #94A3B8; margin-bottom: 6px;"></div>
+            <div style="font-size: 12px; font-weight: 700; color: #0F172A;">Inbound Receiving Officer</div>
+            <div style="font-size: 10px; color: #64748B;">Signature &amp; Date</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="height: 40px; border-bottom: 1px dashed #94A3B8; margin-bottom: 6px;"></div>
+            <div style="font-size: 12px; font-weight: 700; color: #0F172A;">Quality Assurance Inspector</div>
+            <div style="font-size: 10px; color: #64748B;">Signature &amp; Date</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="height: 40px; border-bottom: 1px dashed #94A3B8; margin-bottom: 6px;"></div>
+            <div style="font-size: 12px; font-weight: 700; color: #0F172A;">Driver / Transporter Copy</div>
+            <div style="font-size: 10px; color: #64748B;">Signature &amp; Vehicle Verification</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer Action Buttons (Web only) -->
+      <div class="modal-footer no-print" style="padding: 16px 24px; background: #F8FAFC; border-top: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
+        <span style="font-size: 12px; color: #64748B;">Official WMS Goods Receipt Document</span>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn btn-secondary" (click)="closeGrnReportModal()">Close Window</button>
+          <button class="btn btn-primary" (click)="printGrnReport()" style="display: flex; align-items: center; gap: 6px; background-color: #2563EB;">
+            <app-icon name="printer" [size]="16"></app-icon> 🖨️ Print GRN Report
+          </button>
+          <button class="btn btn-primary" (click)="sendGrnEmailToSupplier(submittedGrnReport)" style="display: flex; align-items: center; gap: 6px; background-color: #059669; border-color: #047857;">
+            <app-icon name="mail" [size]="16"></app-icon> 📧 Send Email to Supplier
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supplier Email Dispatched Confirmation Modal -->
+  <div *ngIf="showEmailModal && sentGrnEmailDetails" class="modal-overlay" (click)="showEmailModal = false">
+    <div class="modal-card" style="max-width: 600px; background: #FFFFFF;" (click)="$event.stopPropagation()">
+      <div class="modal-header" style="background-color: #059669; color: white;">
+        <div>
+          <span class="modal-tag" style="background-color: #A7F3D0; color: #065F46;">Automated Inbound Vendor Dispatch</span>
+          <h3 class="modal-title" style="color: #FFFFFF; font-size: 18px; margin-top: 2px;">📧 GRN Report Emailed to Supplier</h3>
+        </div>
+        <button class="close-btn" style="color: #FFFFFF;" (click)="showEmailModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body" style="padding: 20px;">
+        <div style="background-color: #ECFDF5; border: 1px solid #6EE7B7; padding: 14px; border-radius: 8px; font-size: 13px; color: #065F46; margin-bottom: 16px;">
+          <div style="font-weight: 800; font-size: 14px; color: #047857; margin-bottom: 6px;">✓ Dispatch Confirmed</div>
+          <div style="margin-bottom: 4px;">GRN Document Reference: <strong>{{ sentGrnEmailDetails.grnNumber }}</strong></div>
+          <div style="margin-bottom: 4px;">Supplier Name: <strong>{{ sentGrnEmailDetails.supplierName }}</strong></div>
+          <div style="margin-bottom: 4px;">Supplier Email Address: <u style="font-weight: 700;">{{ sentGrnEmailDetails.supplierEmail }}</u></div>
+          <div style="margin-bottom: 4px;">Dispatched Timestamp: <strong>{{ sentGrnEmailDetails.sentAt }}</strong></div>
+          <div>Intake Summary: <strong>{{ sentGrnEmailDetails.skuCount }} SKUs</strong> | <strong>{{ sentGrnEmailDetails.totalReceivedQty }} Units Received</strong> <span *ngIf="sentGrnEmailDetails.damagedQty > 0" style="color: #DC2626; font-weight: 800;"> (⚠️ {{ sentGrnEmailDetails.damagedQty }} Units Damaged)</span></div>
+        </div>
+
+        <div style="border: 1px dashed #CBD5E1; background: #F8FAFC; padding: 12px; border-radius: 6px; font-size: 12px; color: #334155; line-height: 1.5;">
+          <strong>Email Copy Summary Sent to Vendor:</strong><br />
+          <em>"Dear {{ sentGrnEmailDetails.supplierName }}, Goods Receipt Note {{ sentGrnEmailDetails.grnNumber }} has been processed at CFS Bhiwandi. Received {{ sentGrnEmailDetails.totalReceivedQty }} units across {{ sentGrnEmailDetails.skuCount }} SKUs. Remarks: {{ sentGrnEmailDetails.remarks }}."</em>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="padding: 14px 20px; background: #F8FAFC; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end;">
+        <button class="btn btn-primary" style="background-color: #059669; border-color: #047857;" (click)="showEmailModal = false">
+          Close &amp; Return to GRN
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,111 @@
+<div class="control-board-wrapper">
+  <!-- Header -->
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Desktop Warehouse Control Board</h2>
+      <p class="page-desc">Unified real-time task control board monitoring workloads across Pending, Queued, Dispatched, Loaded, & Completed states for {{ currentSite }}</p>
+    </div>
+    <div class="active-counter-pills">
+      <div class="pill pill-blue">
+        <app-icon name="clock" [size]="16" color="#3B82F6"></app-icon>
+        <span>Dispatched / Active: {{ dispatchedCount }}</span>
+      </div>
+      <div class="pill pill-green">
+        <app-icon name="check-circle" [size]="16" color="#10B981"></app-icon>
+        <span>Completed: {{ completedCount }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workload State KPI Cards -->
+  <div class="kpi-grid-4">
+    <div class="card kpi-card border-gray">
+      <div class="kpi-tag text-gray">1. Pending Tasks</div>
+      <div class="kpi-val text-dark">{{ pendingCount }}</div>
+      <div class="kpi-sub">Unallocated picking & dock slots</div>
+    </div>
+
+    <div class="card kpi-card border-amber bg-amber">
+      <div class="kpi-tag text-amber">2. Queued Tasks</div>
+      <div class="kpi-val text-amber">{{ queuedCount }}</div>
+      <div class="kpi-sub text-amber">Waiting for operator sign-on</div>
+    </div>
+
+    <div class="card kpi-card border-blue bg-blue">
+      <div class="kpi-tag text-blue">3. Dispatched / Loaded</div>
+      <div class="kpi-val text-blue">{{ dispatchedCount }}</div>
+      <div class="kpi-sub text-blue">Active on mobile Telnet terminals</div>
+    </div>
+
+    <div class="card kpi-card border-green bg-green">
+      <div class="kpi-tag text-green">4. Completed Tasks</div>
+      <div class="kpi-val text-green">{{ completedCount }}</div>
+      <div class="kpi-sub text-green">Verified & balance incremented</div>
+    </div>
+  </div>
+
+  <!-- Filters Row -->
+  <div class="filter-row">
+    <div class="state-filter-chips">
+      <button
+        *ngFor="let st of ['All', 'Pending', 'Queued', 'Dispatched', 'Completed']"
+        class="chip-btn"
+        [class.active]="taskStateFilter === st"
+        (click)="setTaskState(st)"
+      >
+        {{ st }}
+      </button>
+    </div>
+
+    <div class="category-select-wrapper">
+      <label class="select-label">Task Category:</label>
+      <select [ngModel]="taskCategoryFilter" (ngModelChange)="setCategory($event)" class="form-input select-input">
+        <option value="All">All Categories</option>
+        <option value="Putaway">Putaway</option>
+        <option value="Picking">Picking</option>
+        <option value="Dock">Dock Appointments</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Unified Task Control Grid Table -->
+  <div class="card table-card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Task Code</th>
+          <th>Category</th>
+          <th>SKU / Details</th>
+          <th>Location Bin / Dock</th>
+          <th>Quantity / Window</th>
+          <th>Assigned Resource / Equipment</th>
+          <th>Execution State</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of filteredTasks">
+          <td class="task-code">{{ t.code }}</td>
+          <td>
+            <span [class]="'badge ' + (t.type.includes('Putaway') ? 'badge-blue' : t.type.includes('Picking') ? 'badge-amber' : 'badge-red')">
+              {{ t.type }}
+            </span>
+          </td>
+          <td class="sku-desc">{{ t.skuOrDesc }}</td>
+          <td><strong style="color: var(--brand-red)">{{ t.location }}</strong></td>
+          <td><strong>{{ t.qty }}</strong></td>
+          <td>
+            <div class="resource-cell">
+              <app-icon name="user" [size]="13" color="#64748B"></app-icon>
+              <span>{{ t.assignedTo }}</span>
+            </div>
+          </td>
+          <td>
+            <span [class]="'badge ' + (t.status === 'Completed' ? 'badge-green' : t.status === 'Dispatched' ? 'badge-blue' : t.status === 'Queued' ? 'badge-amber' : 'badge-gray')">
+              {{ t.status }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

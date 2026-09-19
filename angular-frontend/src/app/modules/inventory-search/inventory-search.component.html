@@ -1,0 +1,67 @@
+<div class="inventory-search-wrapper">
+  <div>
+    <h2 class="page-title">Inventory Search & Bin Visibility</h2>
+    <p class="page-desc">Instant lookup by SKU, LPN barcode, Lot number, or Bin location</p>
+  </div>
+
+  <!-- Search Input & Filter Bar -->
+  <div class="card filter-card">
+    <div class="search-input-wrapper">
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        placeholder="Search by SKU code, Lot number, LPN, or Bin location..."
+        class="search-input"
+      />
+      <app-icon name="search" [size]="18" color="#94A3B8" class="search-icon"></app-icon>
+    </div>
+    <select [(ngModel)]="statusFilter" class="status-select">
+      <option value="ALL">All Statuses</option>
+      <option value="Available">Available</option>
+      <option value="Reserved">Reserved</option>
+      <option value="QC Hold">QC Hold</option>
+    </select>
+  </div>
+
+  <!-- Results Table -->
+  <div class="card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>FUA / LPN</th>
+          <th>SKU Code & Description</th>
+          <th>Lot Number</th>
+          <th>Expiry Date</th>
+          <th>Bin Location</th>
+          <th>Chamber Zone</th>
+          <th>Quantity</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let f of filteredFuas">
+          <td class="fua-code">{{ f.code }}</td>
+          <td>
+            <div class="sku-code">{{ f.skuCode }}</div>
+            <div class="sku-desc">{{ f.skuDescription }}</div>
+          </td>
+          <td>{{ f.lot }}</td>
+          <td>{{ f.expiry }}</td>
+          <td><span class="badge badge-gray">{{ f.binLocation }}</span></td>
+          <td>{{ f.zone }}</td>
+          <td><strong>{{ f.qty }}</strong> {{ f.uom }}</td>
+          <td>
+            <span [class]="'badge ' + (f.status === 'Available' ? 'badge-green' : f.status === 'QC Hold' ? 'badge-red' : 'badge-amber')">
+              {{ f.status }}
+            </span>
+          </td>
+        </tr>
+        <tr *ngIf="filteredFuas.length === 0">
+          <td colspan="8" class="empty-cell">
+            No matching inventory items found in {{ currentSite }}.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,598 @@
+<div class="setup-module-wrapper">
+  <!-- Header -->
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Master Setup Engine (24-Screen Suite)</h2>
+      <p class="page-desc">Enterprise Oracle WMS rules engine, organization parameters, locators & labeling setup</p>
+    </div>
+    <div class="header-actions">
+      <div class="search-box">
+        <input type="text" [(ngModel)]="searchQuery" placeholder="Filter configurations..."
+          class="form-input search-input" />
+      </div>
+      <button class="btn btn-primary" (click)="openCreateModal()">
+        <app-icon name="plus" [size]="16"></app-icon> Add {{ currentScreenName }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Domain Category Tabs -->
+  <div class="domain-tabs">
+    <button *ngFor="let cat of domainCategories" [class.active]="activeCategoryKey === cat.key" class="domain-tab-btn"
+      (click)="selectCategory(cat.key)">
+      <app-icon [name]="cat.icon" [size]="16"></app-icon>
+      <span>{{ cat.title }}</span>
+    </button>
+  </div>
+
+  <div class="setup-grid">
+    <!-- Left Navigation: Screen Selector Sidebar -->
+    <div class="screen-sidebar card">
+      <h3 class="sidebar-title">{{ activeCategory?.title }} Screens</h3>
+      <div class="screen-list">
+        <button *ngFor="let scr of activeCategory?.screens" [class.active]="activeScreenId === scr.id"
+          class="screen-item-btn" (click)="selectScreen(scr.id)">
+          <app-icon name="sliders" [size]="14"></app-icon>
+          <span>{{ scr.name }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Config Area -->
+    <div class="config-main card">
+      <div class="config-header">
+        <div>
+          <h3 class="config-title">{{ currentScreenName }}</h3>
+          <p class="config-subtitle">Active configuration records for {{ activeCategory?.title }}</p>
+        </div>
+        <span class="badge badge-blue">{{ activeRecords.length }} Records</span>
+      </div>
+
+      <!-- 9-Level Multi-Segment Location Hierarchy Flowchart Banner -->
+      <div *ngIf="activeScreenId === 'locationHierarchy'"
+        style="background: #F8FAFC; border: 1px solid #CBD5E1; padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+        <div
+          style="font-weight: 700; font-size: 14px; color: #0F172A; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+          <span>📍 9-Level Master Location & Micro-Item Tracking Hierarchy</span>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 11px; font-weight: 600;">
+          <span style="background: #1E293B; color: #FFFFFF; padding: 5px 10px; border-radius: 6px;">🏢 Warehouse
+            Org</span>
+          <span style="color: #64748B;">➔</span>
+          <span style="background: #4338CA; color: #FFFFFF; padding: 5px 10px; border-radius: 6px;">📦 Subinventory /
+            Sublocation</span>
+          <span style="color: #64748B;">➔</span>
+          <span style="background: #0D9488; color: #FFFFFF; padding: 5px 10px; border-radius: 6px;">🧭 Zone / Storage
+            Line (SL)</span>
+          <span style="color: #64748B;">➔</span>
+          <span style="background: #2563EB; color: #FFFFFF; padding: 5px 10px; border-radius: 6px;">🪜 Aisle /
+            Rack</span>
+          <span style="color: #64748B;">➔</span>
+          <span style="background: #4F46E5; color: #FFFFFF; padding: 5px 10px; border-radius: 6px;">📊 Rack Level /
+            Layer</span>
+          <span style="color: #64748B;">➔</span>
+          <span style="background: #0284C7; color: #FFFFFF; padding: 5px 10px; border-radius: 6px;">📍 Stock Locator /
+            Bin Slot</span>
+          <span style="color: #64748B;">➔</span>
+          <span style="background: #D97706; color: #FFFFFF; padding: 5px 10px; border-radius: 6px;">🛍️ Outer LPN /
+            Tote</span>
+          <span style="color: #64748B;">➔</span>
+          <span style="background: #7C3AED; color: #FFFFFF; padding: 5px 10px; border-radius: 6px;">💼 Inner LPN /
+            Bag</span>
+          <span style="color: #64748B;">➔</span>
+          <span style="background: #059669; color: #FFFFFF; padding: 5px 10px; border-radius: 6px;">🏷️ Small Item /
+            Serial</span>
+        </div>
+        <div
+          style="margin-top: 10px; font-size: 11px; color: #475569; background: #FFFFFF; padding: 8px 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
+          ℹ️ <strong>Multi-Segment Code Segmenting:</strong> Locators support 6-segment delimiters (e.g.
+          <code>Aisle.Bay.SL.Rack.Layer.BinSlot</code> &rightarrow; <code>01.02.SL1.R02.L03.b</code>) with 3D
+          Coordinates $(X,Y,Z)$, enabling granular micro-level item tracking from rack structure down to individual
+          serialized items.
+        </div>
+      </div>
+
+      <!-- Config Table -->
+      <div class="table-container">
+        <table class="wms-table">
+          <thead>
+            <tr>
+              <th *ngFor="let col of RecordKeys">{{ formatHeader(col) }}</th>
+              <th style="width: 100px; text-align: right;">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let rec of activeRecords">
+              <td *ngFor="let col of RecordKeys">
+                <span *ngIf="rec[col] === 'Active' || rec[col] === 'Yes' || rec[col] === true"
+                  class="badge badge-green">
+                  {{ rec[col] === true ? 'Yes' : rec[col] }}
+                </span>
+                <span *ngIf="rec[col] === 'Inactive' || rec[col] === 'No' || rec[col] === false"
+                  class="badge badge-gray">
+                  {{ rec[col] === false ? 'No' : rec[col] }}
+                </span>
+                <span *ngIf="rec[col] === 'Blocked' || rec[col] === 'QC-HOLD'" class="badge badge-red">
+                  {{ rec[col] }}
+                </span>
+                <span
+                  *ngIf="rec[col] !== 'Active' && rec[col] !== 'Inactive' && rec[col] !== 'Blocked' && rec[col] !== 'QC-HOLD' && rec[col] !== 'Yes' && rec[col] !== 'No' && rec[col] !== true && rec[col] !== false">
+                  {{ rec[col] }}
+                </span>
+              </td>
+              <td style="text-align: right;">
+                <div class="action-btn-group">
+                  <button class="icon-btn" (click)="openEditModal(rec)" title="Edit Setup Record">
+                    <app-icon name="edit" [size]="14"></app-icon>
+                  </button>
+                  <button class="icon-btn danger" (click)="deleteRecord(rec.id)" title="Delete Setup Record">
+                    <app-icon name="trash" [size]="14"></app-icon>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="activeRecords.length === 0">
+              <td [attr.colspan]="RecordKeys.length + 1" class="empty-cell">
+                No configurations found for {{ currentScreenName }}. Click "Add {{ currentScreenName }}" to create one.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Record Modal -->
+  <div *ngIf="showCreateModal" class="modal-overlay" (click)="showCreateModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">{{ editingRecord ? 'Edit Setup Entry' : 'Create New Setup Entry' }}</span>
+          <h3 class="modal-title">{{ currentScreenName }}</h3>
+        </div>
+        <button class="close-btn" (click)="showCreateModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Dedicated Organization & Org Parameters Form -->
+        <ng-container *ngIf="activeScreenId === 'organizations'">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">WAREHOUSE CODE *</label>
+              <input type="text" [(ngModel)]="newRecord['code']" class="form-input" placeholder="e.g. WH-CFS-BHIWANDI" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">WAREHOUSE NAME *</label>
+              <input type="text" [(ngModel)]="newRecord['name']" class="form-input" placeholder="e.g. CFS Bhiwandi Cold Hub" />
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">SHORT NAME</label>
+              <input type="text" [(ngModel)]="newRecord['shortName']" class="form-input" placeholder="e.g. BHIWANDI" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">WAREHOUSE TYPE *</label>
+              <select [(ngModel)]="newRecord['type']" class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('type')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">STATUS LIFECYCLE *</label>
+              <select [(ngModel)]="newRecord['status']" class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('status')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label">FACILITY DESCRIPTION</label>
+            <input type="text" [(ngModel)]="newRecord['description']" class="form-input" placeholder="e.g. Primary cold chain distribution center" />
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">ADDRESS</label>
+              <input type="text" [(ngModel)]="newRecord['address']" class="form-input" placeholder="e.g. Bhiwandi-Kalyan Expressway, MH" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">TIMEZONE</label>
+              <select [(ngModel)]="newRecord['timezone']" class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('timezone')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">COMPANY ID</label>
+              <select [(ngModel)]="newRecord['companyId']" class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('companyid')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">BUSINESS UNIT ID</label>
+              <select [(ngModel)]="newRecord['businessUnitId']" class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('businessunitid')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">PARENT WAREHOUSE</label>
+              <select [(ngModel)]="newRecord['parentWarehouseId']" class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('parentwarehouseid')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">WAREHOUSE GROUP</label>
+              <select [(ngModel)]="newRecord['warehouseGroupId']" class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('warehousegroupid')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">DEFAULT COST GROUP</label>
+              <input type="text" [(ngModel)]="newRecord['defaultCostGroup']" class="form-input" placeholder="e.g. COLD-STD" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">LPN PREFIX</label>
+              <input type="text" [(ngModel)]="newRecord['lpnPrefix']" class="form-input" placeholder="e.g. LPN-BHW" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">LOCATOR CONTROL</label>
+              <select [(ngModel)]="newRecord['locatorControl']" class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('locatorcontrol')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">WMS ENABLED</label>
+              <select [(ngModel)]="newRecord['wmsEnabled']" class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('wmsenabled')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- Dedicated 9-Level Location Hierarchy & Micro-Item Tracking Form -->
+        <ng-container *ngIf="activeScreenId === 'locationHierarchy'">
+          <!-- Level 1 & Level 2: Org & Subinventory -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">1. WAREHOUSE ORGANIZATION</label>
+              <select [(ngModel)]="newRecord['organization']" (change)="onMasterSelectionChange()"
+                class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('organization')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">2. SUBINVENTORY / SUBLOCATION</label>
+              <select [(ngModel)]="newRecord['subinventory']" (change)="onMasterSelectionChange()"
+                class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('subinventory')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Level 3, 4 & 5: Zone/Line, Aisle/Rack, Level/Layer -->
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">3. ZONE / STORAGE LINE (SL)</label>
+              <select [(ngModel)]="newRecord['zoneStorageLine']" (change)="onMasterSelectionChange()"
+                class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('zonestorageline')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">4. AISLE / RACK</label>
+              <select [(ngModel)]="newRecord['aisleRack']" (change)="onMasterSelectionChange()"
+                class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('aislerack')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">5. RACK LEVEL / LAYER</label>
+              <select [(ngModel)]="newRecord['rackLevelLayer']" (change)="onMasterSelectionChange()"
+                class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('racklevellayer')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Level 6: Stock Locator (Multi-Segment Code Builder: Aisle.Bay.SL.Rack.Layer.Bin) -->
+          <div
+            style="background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <label class="form-label" style="margin: 0; color: #0F172A; font-weight: 700;">
+                6. STOCK LOCATOR (6-SEGMENT DELIMITER CODE)
+              </label>
+              <span
+                style="font-size: 11px; background: #0284C7; color: white; padding: 3px 8px; border-radius: 4px; font-weight: 700;">
+                Preview: {{ segmentAisle || '00' }}.{{ segmentBay || '00' }}.{{ segmentStorageLine || 'SL1' }}.{{
+                segmentRack || 'R01' }}.{{ segmentLayer || 'L01' }}.{{ segmentBin || 'a' }}
+              </span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;">
+              <div>
+                <label style="font-size: 9px; font-weight: 700; color: #475569;">AISLE</label>
+                <input type="text" [(ngModel)]="segmentAisle" (input)="updateHierarchyLocatorCode()" class="form-input"
+                  placeholder="01" />
+              </div>
+              <div>
+                <label style="font-size: 9px; font-weight: 700; color: #475569;">BAY</label>
+                <input type="text" [(ngModel)]="segmentBay" (input)="updateHierarchyLocatorCode()" class="form-input"
+                  placeholder="02" />
+              </div>
+              <div>
+                <label style="font-size: 9px; font-weight: 700; color: #475569;">LINE (SL)</label>
+                <input type="text" [(ngModel)]="segmentStorageLine" (input)="updateHierarchyLocatorCode()"
+                  class="form-input" placeholder="SL1" />
+              </div>
+              <div>
+                <label style="font-size: 9px; font-weight: 700; color: #475569;">RACK</label>
+                <input type="text" [(ngModel)]="segmentRack" (input)="updateHierarchyLocatorCode()" class="form-input"
+                  placeholder="R02" />
+              </div>
+              <div>
+                <label style="font-size: 9px; font-weight: 700; color: #475569;">LAYER</label>
+                <input type="text" [(ngModel)]="segmentLayer" (input)="updateHierarchyLocatorCode()" class="form-input"
+                  placeholder="L03" />
+              </div>
+              <div>
+                <label style="font-size: 9px; font-weight: 700; color: #475569;">BIN SLOT</label>
+                <input type="text" [(ngModel)]="segmentBin" (input)="updateHierarchyLocatorCode()" class="form-input"
+                  placeholder="b" />
+              </div>
+            </div>
+
+            <!-- 3D Spatial Coordinates -->
+            <div style="margin-top: 10px; border-top: 1px dashed #CBD5E1; padding-top: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <label style="font-size: 11px; font-weight: 700; color: #334155;">3D SPATIAL COORDINATES (X, Y,
+                  Z)</label>
+                <span style="font-size: 11px; font-weight: 600; color: #0284C7;">
+                  X: {{ coordX }}m, Y: {{ coordY }}m, Z: {{ coordZ }}m
+                </span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+                <div>
+                  <label style="font-size: 10px; color: #64748B;">X (Meters)</label>
+                  <input type="text" [(ngModel)]="coordX" (input)="updateHierarchyCoordXYZ()" class="form-input"
+                    placeholder="10.5" />
+                </div>
+                <div>
+                  <label style="font-size: 10px; color: #64748B;">Y (Meters)</label>
+                  <input type="text" [(ngModel)]="coordY" (input)="updateHierarchyCoordXYZ()" class="form-input"
+                    placeholder="4.2" />
+                </div>
+                <div>
+                  <label style="font-size: 10px; color: #64748B;">Z (Meters)</label>
+                  <input type="text" [(ngModel)]="coordZ" (input)="updateHierarchyCoordXYZ()" class="form-input"
+                    placeholder="1.8" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Level 7 & Level 8: Outer Tote & Inner Bag -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">7. OUTER LPN / TOTE CONTAINER</label>
+              <input type="text" [(ngModel)]="newRecord['outerLpn']" class="form-input" placeholder="e.g. TOTE-9901" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">8. NESTED INNER LPN / BAG</label>
+              <input type="text" [(ngModel)]="newRecord['innerLpn']" class="form-input" placeholder="e.g. BAG-0042" />
+            </div>
+          </div>
+
+          <!-- Level 9: Small Item & Serial -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">9. SMALL ITEM / SKU</label>
+              <input type="text" [(ngModel)]="newRecord['itemSku']" class="form-input"
+                placeholder="e.g. VIAL-101 (Vaccine 5ml)" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">SERIAL NUMBER</label>
+              <input type="text" [(ngModel)]="newRecord['serialNumber']" class="form-input"
+                placeholder="e.g. SN-88219" />
+            </div>
+          </div>
+
+          <!-- Status -->
+          <div class="form-group">
+            <label class="form-label">STATUS</label>
+            <select [(ngModel)]="newRecord['status']" class="form-input select-input">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+              <option value="Blocked">Blocked</option>
+            </select>
+          </div>
+        </ng-container>
+
+        <!-- Dedicated Subinventories / Sublocations Form -->
+        <ng-container *ngIf="activeScreenId === 'subinventories'">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">SUBINVENTORY CODE *</label>
+              <input type="text" [(ngModel)]="newRecord['code']" class="form-input" placeholder="e.g. COLD_ZONE" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">SUBINVENTORY TYPE *</label>
+              <select [(ngModel)]="newRecord['type']" class="form-input select-input">
+                <option value="Storage">Storage</option>
+                <option value="Receiving">Receiving</option>
+                <option value="Staging">Staging</option>
+                <option value="Shipping">Shipping</option>
+                <option value="Quarantine">Quarantine</option>
+                <option value="Inspection">Inspection</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label">DESCRIPTION *</label>
+            <input type="text" [(ngModel)]="newRecord['description']" class="form-input" placeholder="e.g. Chilled Storage (+2°C to +8°C)" />
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">DEFAULT COST GROUP</label>
+              <input type="text" [(ngModel)]="newRecord['defaultCostGroup']" class="form-input" placeholder="e.g. COLD-STD" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">LOCATOR CONTROLLED *</label>
+              <select [(ngModel)]="newRecord['locatorControlled']" class="form-input select-input">
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- Dedicated Zones & Storage Lines Form -->
+        <ng-container *ngIf="activeScreenId === 'zones'">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">ZONE CODE *</label>
+              <input type="text" [(ngModel)]="newRecord['zoneCode']" class="form-input" placeholder="e.g. ZONE-A" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">STORAGE LINE (SL) *</label>
+              <input type="text" [(ngModel)]="newRecord['storageLine']" class="form-input" placeholder="e.g. LINE-01" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label">ZONE DESCRIPTION</label>
+            <input type="text" [(ngModel)]="newRecord['description']" class="form-input" placeholder="e.g. Fast Pick Conveyor Line A" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">STATUS</label>
+            <select [(ngModel)]="newRecord['status']" class="form-input select-input">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </ng-container>
+
+        <!-- Dedicated Aisles & Racks Form -->
+        <ng-container *ngIf="activeScreenId === 'aisleRacks'">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">AISLE CODE *</label>
+              <input type="text" [(ngModel)]="newRecord['aisleCode']" class="form-input" placeholder="e.g. AISLE-01" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">RACK CODE *</label>
+              <input type="text" [(ngModel)]="newRecord['rackCode']" class="form-input" placeholder="e.g. RACK-02" />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">MAX WEIGHT CAPACITY</label>
+              <input type="text" [(ngModel)]="newRecord['maxWeightKg']" class="form-input" placeholder="e.g. 5000 kg" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">STATUS</label>
+              <select [(ngModel)]="newRecord['status']" class="form-input select-input">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- Dedicated Rack Levels & Layers Form -->
+        <ng-container *ngIf="activeScreenId === 'rackLayers'">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">LAYER CODE *</label>
+              <input type="text" [(ngModel)]="newRecord['layerCode']" class="form-input" placeholder="e.g. LAYER-01" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">LAYER TYPE</label>
+              <input type="text" [(ngModel)]="newRecord['type']" class="form-input" placeholder="e.g. Ground Pallet Tier" />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">HEIGHT (METERS)</label>
+              <input type="text" [(ngModel)]="newRecord['heightMeters']" class="form-input" placeholder="e.g. 1.2m" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">STATUS</label>
+              <select [(ngModel)]="newRecord['status']" class="form-input select-input">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- Dedicated Stock Locators Form -->
+        <ng-container *ngIf="activeScreenId === 'locators'">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">LOCATOR CODE *</label>
+              <input type="text" [(ngModel)]="newRecord['code']" class="form-input" placeholder="e.g. BIN-CHAMBER-01-A01" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">SUBINVENTORY *</label>
+              <select [(ngModel)]="newRecord['subinventory']" class="form-input select-input">
+                <option *ngFor="let opt of getOptionsForKey('subinventory')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="form-group">
+              <label class="form-label">CAPACITY UNITS</label>
+              <input type="text" [(ngModel)]="newRecord['capacityUnits']" class="form-input" placeholder="e.g. 2" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">STATUS</label>
+              <select [(ngModel)]="newRecord['status']" class="form-input select-input">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- Generic Form Fallback for all other screens -->
+        <ng-container *ngIf="activeScreenId !== 'organizations' && activeScreenId !== 'locationHierarchy' && activeScreenId !== 'subinventories' && activeScreenId !== 'zones' && activeScreenId !== 'aisleRacks' && activeScreenId !== 'rackLayers' && activeScreenId !== 'locators'">
+          <div *ngFor="let key of RecordKeys" class="form-group">
+            <label class="form-label">{{ key | uppercase }}</label>
+
+            <!-- Select Dropdown for status, wmsEnabled, etc. -->
+            <select *ngIf="isDropdownKey(key)" [(ngModel)]="newRecord[key]" class="form-input select-input">
+              <option *ngFor="let opt of getOptionsForKey(key)" [value]="opt">
+                {{ opt }}
+              </option>
+            </select>
+
+            <!-- Text Input for other fields -->
+            <input *ngIf="!isDropdownKey(key)" type="text" [(ngModel)]="newRecord[key]" class="form-input"
+              [placeholder]="'Enter ' + key" />
+          </div>
+        </ng-container>
+      </div>
+
+      <div class="modal-footer">
+        <button *ngIf="editingRecord" class="btn-danger-link"
+          (click)="deleteRecord(editingRecord.id); showCreateModal = false">
+          <app-icon name="trash" [size]="14"></app-icon> Delete Record
+        </button>
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showCreateModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="saveRecord()">
+            {{ editingRecord ? 'Save Changes' : 'Save Setup Record' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

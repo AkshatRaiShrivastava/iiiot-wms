@@ -1,0 +1,180 @@
+<div class="order-wave-wrapper">
+  <!-- Header -->
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Order & Wave Planning Engine</h2>
+      <p class="page-desc">Automated wave building by carrier cutoff, SLA & live RTLS labor occupancy tracking for {{ currentSite }}</p>
+    </div>
+    <button class="btn btn-primary" (click)="showBuildModal = true">
+      <app-icon name="plus" [size]="16"></app-icon> Build Pick Wave
+    </button>
+  </div>
+
+  <div class="grid-3-2">
+    <!-- Active Waves List -->
+    <div class="card">
+      <div class="card-header-title">
+        <app-icon name="layers" [size]="18" color="var(--brand-red)"></app-icon> Active Pick Waves
+      </div>
+
+      <div class="wave-list">
+        <div *ngFor="let w of siteWaves" class="wave-card">
+          <div class="wave-card-header">
+            <div class="wave-code-row">
+              <span class="wave-code">{{ w.waveCode }}</span>
+              <span [class]="'badge ' + (w.priority === 'Urgent' ? 'badge-red' : 'badge-blue')">{{ w.priority }}</span>
+              <span [class]="'badge ' + (w.status === 'Complete' ? 'badge-green' : w.status === 'In Progress' ? 'badge-blue' : 'badge-amber')">
+                {{ w.status }}
+              </span>
+            </div>
+
+            <div class="wave-actions">
+              <button *ngIf="w.status === 'Unallocated' || w.status === 'Allocated'" class="btn btn-secondary btn-sm" (click)="onReleaseWave(w.id)">
+                Release Wave
+              </button>
+              <button *ngIf="w.status === 'Released'" class="btn btn-primary btn-sm" (click)="onStartWave(w.id)">
+                Start Pick Wave
+              </button>
+              <button *ngIf="w.status === 'In Progress'" class="btn btn-secondary btn-sm" (click)="onCompleteWave(w.id)">
+                Complete Wave
+              </button>
+            </div>
+          </div>
+
+          <div class="wave-meta">
+            Carrier: <strong>{{ w.carrier }}</strong> | Cutoff: <strong style="color: var(--brand-red)">{{ w.cutoffTime }}</strong> | Auto-Release: <strong>{{ w.autoReleaseTime }}</strong>
+          </div>
+
+          <div class="progress-bar-row">
+            <div class="progress-track">
+              <div class="progress-fill" [style.width.%]="getWaveProgress(w)"></div>
+            </div>
+            <span class="progress-pct">{{ getWaveProgress(w) }}%</span>
+          </div>
+
+          <div class="wave-sub-stats">
+            <span>Picks: {{ w.picksDone }} / {{ w.totalPicks }}</span>
+            <span>Operators: {{ w.operatorCount }}</span>
+            <span>ETA: {{ w.eta }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Labor (RTLS) Panel -->
+    <div class="card">
+      <div class="card-header-title">
+        <app-icon name="user" [size]="18" color="#10B981"></app-icon> Live Labor (RTLS)
+      </div>
+
+      <div class="rtls-list">
+        <div class="rtls-item">
+          <div>
+            <div class="operator-name">Ravi Shankar</div>
+            <div class="sub-text">Zone: Blast A1 | Task 8/12</div>
+          </div>
+          <span class="badge badge-green">Active</span>
+        </div>
+        <div class="rtls-item">
+          <div>
+            <div class="operator-name">Sunil Kumar</div>
+            <div class="sub-text">Zone: Cold A2 | Task 3/10</div>
+          </div>
+          <span class="badge badge-green">Active</span>
+        </div>
+        <div class="rtls-item">
+          <div>
+            <div class="operator-name">Anil Gupta</div>
+            <div class="sub-text">Zone: Pack Station 01</div>
+          </div>
+          <span class="badge badge-blue">Packing</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Register Table -->
+  <div class="card table-card">
+    <div class="card-header-title p-16">Order Register</div>
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Client Company</th>
+          <th>Lines</th>
+          <th>Priority</th>
+          <th>Cutoff Time</th>
+          <th>Assigned Wave</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let o of siteOrders">
+          <td class="order-id">{{ o.orderId }}</td>
+          <td>{{ o.clientName }}</td>
+          <td>{{ o.lineCount }} lines</td>
+          <td>
+            <span [class]="'badge ' + (o.priority === 'Urgent' ? 'badge-red' : 'badge-blue')">{{ o.priority }}</span>
+          </td>
+          <td style="color: var(--brand-red); font-weight: 600;">{{ o.cutoffTime }}</td>
+          <td>{{ o.waveId || 'Unassigned' }}</td>
+          <td>
+            <span [class]="'badge ' + (o.status === 'Complete' ? 'badge-green' : o.status === 'In Progress' ? 'badge-blue' : 'badge-amber')">
+              {{ o.status }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Build Pick Wave Modal -->
+  <div *ngIf="showBuildModal" class="modal-overlay" (click)="showBuildModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Wave Building Engine</span>
+          <h3 class="modal-title">Build New Pick Wave</h3>
+        </div>
+        <button class="close-btn" (click)="showBuildModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Logistics Carrier *</label>
+          <input type="text" [(ngModel)]="carrier" class="form-input" required />
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label">Priority Level *</label>
+            <select [(ngModel)]="priority" class="form-input select-input">
+              <option value="Standard">Standard</option>
+              <option value="High">High Priority</option>
+              <option value="Urgent">Urgent Priority</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Assigned Pick Operators</label>
+            <input type="number" [(ngModel)]="operatorCount" min="1" max="10" class="form-input" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Dispatch Cutoff Time *</label>
+          <input type="time" [(ngModel)]="cutoffTime" class="form-input" required />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showBuildModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="onConfirmBuild()">Confirm Build</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

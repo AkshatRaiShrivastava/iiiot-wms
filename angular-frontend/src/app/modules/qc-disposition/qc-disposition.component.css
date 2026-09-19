@@ -1,0 +1,280 @@
+.qc-disposition-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.page-desc {
+  font-size: 13px;
+  color: #64748B;
+  margin: 0;
+}
+
+/* KPI Cards Bar */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 14px;
+}
+
+.kpi-card {
+  background-color: #FFFFFF;
+  border-radius: 10px;
+  padding: 14px 18px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card-amber {
+  border-left: 4px solid #F59E0B;
+}
+
+.card-red {
+  border-left: 4px solid #EF4444;
+}
+
+.card-gray {
+  border-left: 4px solid #64748B;
+}
+
+.card-blue {
+  border-left: 4px solid #3B82F6;
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #64748B;
+  letter-spacing: 0.04em;
+}
+
+.kpi-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0F172A;
+  line-height: 1;
+}
+
+.kpi-sub {
+  font-size: 11px;
+  color: #94A3B8;
+}
+
+.text-amber {
+  color: #D97706 !important;
+}
+
+.text-red {
+  color: #DC2626 !important;
+}
+
+.text-blue {
+  color: #2563EB !important;
+}
+
+/* Main Card & Toolbar */
+.disposition-main-card {
+  padding: 0 !important;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background-color: #FFFFFF;
+  overflow: hidden;
+}
+
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background-color: #F8FAFC;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tab-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.tab-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748B;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tab-btn:hover {
+  background-color: #E2E8F0;
+  color: #1E293B;
+}
+
+.tab-btn.active {
+  background-color: #2563EB;
+  color: #FFFFFF;
+  font-weight: 800;
+}
+
+.search-box {
+  width: 280px;
+}
+
+.search-input {
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  border-radius: 6px !important;
+}
+
+.table-responsive-wrapper {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.fua-code {
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.sku-code-highlight {
+  font-weight: 700;
+  color: #1D4ED8;
+}
+
+.bin-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sub-bin {
+  font-size: 11px;
+  color: #64748B;
+}
+
+.action-btn-group {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.btn-xs {
+  font-size: 11px !important;
+  padding: 4px 8px !important;
+  border-radius: 5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+.btn-green {
+  background-color: #10B981 !important;
+  color: #FFFFFF !important;
+}
+
+.btn-green:hover {
+  background-color: #059669 !important;
+}
+
+.btn-amber {
+  background-color: #F59E0B !important;
+  color: #FFFFFF !important;
+}
+
+.btn-amber:hover {
+  background-color: #D97706 !important;
+}
+
+.failed-qc-row {
+  background-color: #FEF2F2 !important;
+}
+
+.hold-qc-row {
+  background-color: #FFFBEB !important;
+}
+
+.empty-cell {
+  text-align: center;
+  padding: 40px !important;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.plate-tag {
+  background-color: #F1F5F9;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-weight: 700;
+  font-size: 12px;
+  color: #334155;
+  border: 1px solid #E2E8F0;
+}
+
+/* Modals */
+.disp-modal-card {
+  max-width: 620px !important;
+}
+
+.header-scrap {
+  background-color: #DC2626 !important;
+}
+
+.header-rtv {
+  background-color: #D97706 !important;
+}
+
+.header-release {
+  background-color: #059669 !important;
+}
+
+.text-white {
+  color: #FFFFFF !important;
+}
+
+.item-summary-box {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.card-red-bg {
+  background-color: #FEF2F2;
+  border: 1px solid #FCA5A5;
+  color: #991B1B;
+}
+
+.card-amber-bg {
+  background-color: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #92400E;
+}
+
+.card-green-bg {
+  background-color: #ECFDF5;
+  border: 1px solid #A7F3D0;
+  color: #065F46;
+}

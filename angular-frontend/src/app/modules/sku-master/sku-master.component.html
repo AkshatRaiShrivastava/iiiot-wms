@@ -1,0 +1,113 @@
+<div class="sku-master-wrapper">
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Products / SKU Master Registry</h2>
+      <p class="page-desc">Temperature requirements, weight criteria, UOM presentations & FEFO allocation flags</p>
+    </div>
+    <button class="btn btn-primary" (click)="showModal = true">
+      <app-icon name="plus" [size]="16"></app-icon> Add New SKU
+    </button>
+  </div>
+
+  <div class="card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>SKU Code</th>
+          <th>Description</th>
+          <th>Client Owner</th>
+          <th>Presentation & UOM</th>
+          <th>Weight Criteria (Net / Gross)</th>
+          <th>Tolerance</th>
+          <th>Temperature Zone</th>
+          <th>FEFO Allocation</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let s of skus">
+          <td class="sku-code">{{ s.code }}</td>
+          <td>{{ s.description }}</td>
+          <td>{{ s.clientName }}</td>
+          <td>{{ s.presentation }} ({{ s.uom }})</td>
+          <td>
+            <strong>{{ s.weightKg ?? 10 }} kg</strong>
+            <span class="sub-text"> Gross: {{ s.grossWeightKg ?? (s.weightKg ? s.weightKg * 1.05 : 10.5) | number:'1.1-2' }} kg (Tare: {{ s.tareWeightKg ?? 0.5 }}kg)</span>
+          </td>
+          <td><span class="badge badge-gray">±{{ s.weightTolerancePct ?? 2.0 }}%</span></td>
+          <td><span class="badge badge-blue">{{ s.tempRequirement }}</span></td>
+          <td><span [class]="'badge ' + (s.fefoEnabled ? 'badge-green' : 'badge-gray')">{{ s.fefoEnabled ? 'FEFO Active' : 'Velocity' }}</span></td>
+          <td><span [class]="'badge ' + (s.status === 'Active' ? 'badge-green' : 'badge-red')">{{ s.status }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Add Modal -->
+  <div *ngIf="showModal" class="modal-overlay" (click)="showModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Material Master Setup</span>
+          <h3 class="modal-title">Add New SKU Product with Weight Criteria</h3>
+        </div>
+        <button class="close-btn" (click)="showModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">SKU Code *</label>
+          <input type="text" [(ngModel)]="newSku.code" class="form-input" placeholder="e.g. SKU-FZN-PEAS-10K" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Product Description *</label>
+          <input type="text" [(ngModel)]="newSku.description" class="form-input" placeholder="e.g. Frozen Green Peas 10kg" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Presentation / Pack Size</label>
+          <input type="text" [(ngModel)]="newSku.presentation" class="form-input" placeholder="e.g. Box of 10kg" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Unit of Measurement (UOM) *</label>
+          <select [(ngModel)]="newSku.uom" class="form-input select-input">
+            <option *ngFor="let uom of uomOptions" [value]="uom">
+              {{ uom }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Weight Criteria Section -->
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label">Net Weight (kg) *</label>
+            <input type="number" [(ngModel)]="newSku.weightKg" class="form-input" placeholder="e.g. 10.0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Gross Weight (kg)</label>
+            <input type="number" [(ngModel)]="newSku.grossWeightKg" class="form-input" placeholder="e.g. 10.8" />
+          </div>
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label">Tare Weight (kg)</label>
+            <input type="number" [(ngModel)]="newSku.tareWeightKg" class="form-input" placeholder="e.g. 0.8" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Scale Tolerance (%)</label>
+            <input type="number" [(ngModel)]="newSku.weightTolerancePct" class="form-input" placeholder="e.g. 2.0" />
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="onAdd()">Save SKU Product</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

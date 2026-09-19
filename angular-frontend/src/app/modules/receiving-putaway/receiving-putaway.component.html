@@ -1,0 +1,304 @@
+<div class="receiving-putaway-wrapper">
+  <!-- Header Bar & Mode Toggle -->
+  <div class="header-banner">
+    <div>
+      <div class="title-row">
+        <h2 class="page-title">Receiving Inspection & Directed Putaway</h2>
+        <span class="badge badge-blue site-pill">📍 {{ currentSite }}</span>
+      </div>
+      <p class="page-desc">RF Scanner Terminal Feed for Forklift Drivers & Directed Chamber Putaway Execution</p>
+    </div>
+
+    <!-- Mode Switcher & Task Metrics -->
+    <div class="top-controls">
+      <div class="metrics-pills">
+        <span class="pill pill-amber">⏳ Pending: {{ pendingCount }}</span>
+        <span class="pill pill-green">✓ Confirmed: {{ confirmedCount }}</span>
+      </div>
+      <div class="mode-toggle">
+        <button
+          [class.active]="viewMode === 'dual'"
+          class="toggle-btn"
+          (click)="viewMode = 'dual'"
+        >
+          🌟 Combined View
+        </button>
+        <button
+          [class.active]="viewMode === 'scanner'"
+          class="toggle-btn"
+          (click)="viewMode = 'scanner'"
+        >
+          📱 RF Scanner Feed
+        </button>
+        <button
+          [class.active]="viewMode === 'table'"
+          class="toggle-btn"
+          (click)="viewMode = 'table'"
+        >
+          📋 Task Registry Table
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: RF SCANNER GUN TERMINAL FEED (Visible in 'dual' and 'scanner' modes) -->
+  <div *ngIf="viewMode === 'dual' || viewMode === 'scanner'" class="rf-terminal-container">
+    
+    <!-- Top Task Queue Selector Bar -->
+    <div class="card queue-selector-card">
+      <div class="queue-header">
+        <div class="queue-title">
+          <span>📱 FORKLIFT DRIVER TERMINAL FEED</span>
+          <span class="pulse-indicator">● LIVE SITE QUEUE</span>
+        </div>
+        <div class="scan-input-group">
+          <label class="scan-label">Scan Pallet LPN Barcode:</label>
+          <input
+            type="text"
+            [(ngModel)]="scannedPalletLpn"
+            (input)="onPalletLpnInput()"
+            placeholder="Scan LPN or type FUA barcode..."
+            class="form-input scan-input"
+          />
+        </div>
+      </div>
+
+      <!-- Quick Pallet Task Chips -->
+      <div class="task-chips-row">
+        <span class="chips-label">Active Pallets:</span>
+        <button
+          *ngFor="let t of siteTasks"
+          [class.chip-active]="activeTask?.id === t.id"
+          [class.chip-confirmed]="t.status === 'Confirmed'"
+          class="task-chip"
+          (click)="selectTaskForScan(t)"
+        >
+          <span class="chip-lpn">{{ t.fuaCode }}</span>
+          <span *ngIf="t.palletNo" class="chip-pallet">P{{ t.palletNo }}/{{ t.totalPallets }}</span>
+          <span *ngIf="t.status === 'Confirmed'" class="chip-check">✓</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Task Execution Card -->
+    <div *ngIf="activeTask; else noTaskTemplate" class="card active-task-card">
+      <div class="task-card-header">
+        <div class="pallet-title-group">
+          <span class="badge badge-purple lpn-large-badge">📦 {{ activeTask.fuaCode }}</span>
+          <span *ngIf="activeTask.palletNo" class="badge badge-blue pallet-seq-badge">
+            Pallet {{ activeTask.palletNo }} of {{ activeTask.totalPallets }}
+          </span>
+          <span [class]="'badge ' + (activeTask.status === 'Confirmed' ? 'badge-green' : 'badge-amber')">
+            {{ activeTask.status }}
+          </span>
+        </div>
+        <div class="allocation-rule-tag">
+          Rule: <strong>{{ activeTask.allocationRule }} Strategy</strong>
+        </div>
+      </div>
+
+      <div class="task-card-body">
+        <!-- Left: Item & Load Info -->
+        <div class="info-section">
+          <div class="info-group">
+            <span class="info-label">SKU CODE & DESCRIPTION</span>
+            <div class="sku-code-lg">{{ activeTask.skuCode }}</div>
+            <div class="sku-desc-lg">{{ activeTask.skuDescription }}</div>
+          </div>
+
+          <div class="info-row-grid">
+            <div class="info-box">
+              <span class="info-label">LOAD QUANTITY</span>
+              <div class="info-value-highlight">{{ activeTask.qty }} {{ activeTask.uom }}</div>
+            </div>
+            <div class="info-box">
+              <span class="info-label">TARGET ZONE</span>
+              <div class="info-value">{{ activeTask.zone }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Directed Destination & Bin Barcode Scanner Feed -->
+        <div class="scanner-section">
+          <div class="directed-location-box">
+            <span class="location-box-label">🎯 SYSTEM DIRECTED BIN LOCATION</span>
+            <div class="location-box-value">{{ activeTask.directedBin }}</div>
+          </div>
+
+          <!-- Barcode Scanner Input Panel -->
+          <div *ngIf="activeTask.status !== 'Confirmed'" class="barcode-scanner-panel">
+            <label class="form-label font-bold">
+              📷 Scan or Enter Target Bin Barcode:
+            </label>
+            <div class="scan-action-row">
+              <input
+                type="text"
+                [(ngModel)]="scannedBinBarcode"
+                (keyup.enter)="verifyAndConfirmBinScan()"
+                placeholder="Scan bin label or type code..."
+                class="form-input scan-bin-input"
+              />
+              <button
+                class="btn btn-secondary btn-sm sim-btn"
+                (click)="onSimulateScanDirectedBin()"
+                title="Auto-fill directed bin barcode for quick demo"
+              >
+                ⚡ Auto-Scan
+              </button>
+            </div>
+
+            <!-- Verification Action Buttons -->
+            <div class="scan-button-group">
+              <button class="btn btn-primary btn-lg full-btn" (click)="verifyAndConfirmBinScan()">
+                ✓ Verify Barcode & Confirm Putaway
+              </button>
+              <button class="btn btn-secondary btn-sm full-btn margin-top-xs" (click)="openScanOverrideModal()">
+                ⚠️ Bin Blocked? Override Location
+              </button>
+            </div>
+          </div>
+
+          <!-- Confirmed Message -->
+          <div *ngIf="activeTask.status === 'Confirmed'" class="confirmed-box">
+            <div class="confirmed-icon">✓</div>
+            <div class="confirmed-text">PUTAWAY CONFIRMED & STORED</div>
+            <div class="confirmed-sub">Stock allocated to {{ activeTask.directedBin }}</div>
+          </div>
+
+          <!-- Feedback Alert Message -->
+          <div *ngIf="scanFeedback.type !== 'none'" [class]="'scan-feedback-alert feedback-' + scanFeedback.type">
+            {{ scanFeedback.message }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty Queue State -->
+    <ng-template #noTaskTemplate>
+      <div class="card empty-card">
+        <div class="empty-icon">📦</div>
+        <h3>No Pending Putaway Tasks for {{ currentSite }}</h3>
+        <p>All inbound pallets have been verified and placed into chamber storage bins.</p>
+      </div>
+    </ng-template>
+  </div>
+
+  <!-- SECTION 2: FULL DIRECTED PUTAWAY TASK REGISTRY TABLE (Visible in 'dual' and 'table' modes) -->
+  <div *ngIf="viewMode === 'dual' || viewMode === 'table'" class="card margin-top-md">
+    <div class="table-header-row">
+      <h3 class="table-title">📋 Directed Putaway Task Registry</h3>
+      <span class="table-sub">Click any row to load into RF Scanner feed above</span>
+    </div>
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Task Code</th>
+          <th>LPN Barcode</th>
+          <th>Pallet #</th>
+          <th>SKU Code & Description</th>
+          <th>Quantity</th>
+          <th>Suggested Bin Location</th>
+          <th>Target Chamber Zone</th>
+          <th>Allocation Rule</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let p of siteTasks"
+          [class.active-row]="activeTask?.id === p.id"
+          (click)="selectTaskForScan(p)"
+          class="clickable-row"
+        >
+          <td class="task-code">{{ p.id }}</td>
+          <td><span class="badge badge-gray">{{ p.fuaCode }}</span></td>
+          <td>
+            <span *ngIf="p.palletNo" class="badge badge-blue">Pallet {{ p.palletNo }}/{{ p.totalPallets }}</span>
+            <span *ngIf="!p.palletNo" class="text-muted-sm">-</span>
+          </td>
+          <td>
+            <div class="sku-code">{{ p.skuCode }}</div>
+            <div class="sku-desc">{{ p.skuDescription }}</div>
+          </td>
+          <td>{{ p.qty }} {{ p.uom }}</td>
+          <td><span class="badge badge-blue">{{ p.directedBin }}</span></td>
+          <td>{{ p.zone }}</td>
+          <td><span class="badge badge-gray">{{ p.allocationRule }}</span></td>
+          <td>
+            <span [class]="'badge ' + (p.status === 'Confirmed' ? 'badge-green' : 'badge-amber')">
+              {{ p.status }}
+            </span>
+          </td>
+          <td (click)="$event.stopPropagation()">
+            <div class="action-buttons">
+              <button
+                *ngIf="p.status !== 'Confirmed'"
+                class="btn btn-primary btn-sm"
+                (click)="onConfirmPutaway(p.id)"
+              >
+                Confirm
+              </button>
+              <button
+                *ngIf="p.status !== 'Confirmed'"
+                class="btn btn-secondary btn-sm"
+                (click)="onOpenOverrideModal(p.id)"
+              >
+                Override
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Modal 1: Table Location Override Modal -->
+  <div *ngIf="showOverrideModal" class="modal-overlay">
+    <div class="card modal-card">
+      <h3 class="modal-title-sm">Override Putaway Location</h3>
+      <div>
+        <label class="form-label">New Bin Location</label>
+        <input type="text" [(ngModel)]="newLocation" placeholder="e.g. Blast A1 - Bin 15" class="form-input" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showOverrideModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="onConfirmOverride()">Confirm Override</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Scanner Location Override Modal -->
+  <div *ngIf="showScanOverrideModal" class="modal-overlay">
+    <div class="card modal-card">
+      <h3 class="modal-title-sm">⚠️ Override Location for {{ activeTask?.fuaCode }}</h3>
+      <p class="modal-desc-sm">Enter the actual physical bin where the forklift driver deposited the pallet.</p>
+      
+      <div class="modal-field">
+        <label class="form-label">Actual Scanned / Deposited Bin:</label>
+        <input
+          type="text"
+          [(ngModel)]="scannedBinBarcode"
+          placeholder="e.g. Blast A1 - Bin 15"
+          class="form-input"
+        />
+      </div>
+
+      <div class="modal-field margin-top-sm">
+        <label class="form-label">Override Reason:</label>
+        <select [(ngModel)]="overrideReason" class="form-input">
+          <option value="Chamber Full / Bin Occupied">Chamber Full / Bin Occupied</option>
+          <option value="Aisle Blocked by Forklift">Aisle Blocked by Maintenance</option>
+          <option value="Temperature Zone Re-routed">Temperature Zone Re-routed</option>
+          <option value="Supervisor Manual Directive">Supervisor Manual Directive</option>
+        </select>
+      </div>
+
+      <div class="modal-footer margin-top-md">
+        <button class="btn btn-secondary" (click)="showScanOverrideModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="confirmScanOverride()">Confirm Override</button>
+      </div>
+    </div>
+  </div>
+</div>
+

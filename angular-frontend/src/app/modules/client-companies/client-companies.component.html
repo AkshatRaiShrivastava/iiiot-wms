@@ -1,0 +1,141 @@
+<div class="client-companies-wrapper">
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Client Companies Master Data</h2>
+      <p class="page-desc">Multi-tenant client company accounts & logistics providers with GSTIN verification</p>
+    </div>
+    <button class="btn btn-primary" (click)="showAddModal = true">
+      <app-icon name="plus" [size]="16"></app-icon> Add Company
+    </button>
+  </div>
+
+  <div class="card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Company ID</th>
+          <th>Company Name</th>
+          <th>GSTIN</th>
+          <th>Role Type</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of clients">
+          <td class="company-id">{{ c.id }}</td>
+          <td class="company-name">{{ c.name }}</td>
+          <td class="gstin-code">{{ c.gstin }}</td>
+          <td>
+            <div class="role-tags">
+              <span *ngIf="c.isClient" class="badge badge-blue">Client</span>
+              <span *ngIf="c.isProvider" class="badge badge-amber">Logistics Provider</span>
+            </div>
+          </td>
+          <td>
+            <span [class]="'badge ' + (c.status === 'Active' ? 'badge-green' : 'badge-gray')">{{ c.status }}</span>
+          </td>
+          <td>
+            <button class="btn btn-secondary btn-sm" (click)="onOpenEdit(c)">Edit</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Add Company Modal -->
+  <div *ngIf="showAddModal" class="modal-overlay" (click)="showAddModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Master Data</span>
+          <h3 class="modal-title">Add Client Company</h3>
+        </div>
+        <button class="close-btn" (click)="showAddModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Company Name *</label>
+          <input type="text" [(ngModel)]="newClient.name" class="form-input" placeholder="e.g. Annapurna Frozen Foods" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">GSTIN Number *</label>
+          <input type="text" [(ngModel)]="newClient.gstin" class="form-input" placeholder="e.g. 27AAAAA9999A1Z5" />
+        </div>
+        <div class="checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="newClient.isClient" /> Client Company
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="newClient.isProvider" /> Logistics Provider
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showAddModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="onAdd()">Save Company</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Company Modal -->
+  <div *ngIf="editingClient" class="modal-overlay" (click)="editingClient = null">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Master Data</span>
+          <h3 class="modal-title">Edit Client Company — {{ editingClient.name }}</h3>
+        </div>
+        <button class="close-btn" (click)="editingClient = null">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Company ID</label>
+          <input type="text" [value]="editingClient.id" readonly class="form-input readonly-input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Company Name *</label>
+          <input type="text" [(ngModel)]="editClientData.name" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">GSTIN Number *</label>
+          <input type="text" [(ngModel)]="editClientData.gstin" class="form-input" />
+        </div>
+        <div class="checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="editClientData.isClient" /> Client Company
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="editClientData.isProvider" /> Logistics Provider
+          </label>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select [(ngModel)]="editClientData.status" class="form-input select-input">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-danger-link" (click)="onDelete(editingClient.id)">
+          <app-icon name="trash" [size]="14"></app-icon> Delete Company
+        </button>
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="editingClient = null">Cancel</button>
+          <button class="btn btn-primary" (click)="onSaveEdit()">Update Company</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

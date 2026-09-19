@@ -1,0 +1,192 @@
+<div class="calendar-dock-wrapper">
+  <!-- Header -->
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Dock & Appointment Schedule</h2>
+      <p class="page-desc">Manage dock slots, prevent overlapping bookings, and coordinate inbound/outbound windows for {{ currentSite }}</p>
+    </div>
+    <button class="btn btn-primary" (click)="showBookingModal = true">
+      <app-icon name="plus" [size]="16"></app-icon> Book Dock Task
+    </button>
+  </div>
+
+  <!-- Dock Schedule Table -->
+  <div class="card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Task Code</th>
+          <th>Task Type</th>
+          <th>Date & Slot Time</th>
+          <th>Dock / Platform</th>
+          <th>Client & Branch</th>
+          <th>Person In-Charge</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let task of siteTasks">
+          <td class="code-cell">{{ task.code }}</td>
+          <td>
+            <span [class]="'badge ' + (task.taskType === 'Inbound Receipt' ? 'badge-blue' : task.taskType === 'Dispatch' ? 'badge-amber' : 'badge-gray')">
+              {{ task.taskType }}
+            </span>
+          </td>
+          <td>{{ task.date }} ({{ task.startTime }} - {{ task.endTime }})</td>
+          <td><span class="badge badge-gray">{{ task.dock }}</span></td>
+          <td>
+            <strong>{{ task.clientName }}</strong>
+            <span class="sub-text">{{ task.branch }}</span>
+          </td>
+          <td>{{ task.personInCharge }}</td>
+          <td>
+            <select
+              [ngModel]="task.status"
+              (ngModelChange)="handleStatusChange(task, $event)"
+              class="status-select"
+              [class.status-green]="task.status === 'Completed'"
+              [class.status-blue]="task.status === 'In Progress'"
+              [class.status-amber]="task.status === 'Scheduled'"
+              [class.status-red]="task.status === 'Cancelled'"
+            >
+              <option value="Scheduled">Scheduled</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </td>
+          <td>
+            <button class="btn btn-secondary btn-sm" (click)="selectedTask = task">
+              Details
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Task Details Inspector Modal -->
+  <div *ngIf="selectedTask" class="modal-overlay" (click)="selectedTask = null">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Dock Appointment Details</span>
+          <h3 class="modal-title">{{ selectedTask.code }}</h3>
+        </div>
+        <button class="close-btn" (click)="selectedTask = null">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div *ngIf="statusSuccessMessage" class="success-banner">
+          {{ statusSuccessMessage }}
+        </div>
+
+        <div class="detail-grid">
+          <div><label class="form-label">Task Type</label> <strong>{{ selectedTask.taskType }}</strong></div>
+          <div><label class="form-label">Dock / Platform</label> <strong style="color: var(--brand-red)">{{ selectedTask.dock }}</strong></div>
+          <div><label class="form-label">Date & Time</label> <span>{{ selectedTask.date }} ({{ selectedTask.startTime }} - {{ selectedTask.endTime }})</span></div>
+          <div><label class="form-label">Client & Branch</label> <span>{{ selectedTask.clientName }} ({{ selectedTask.branch }})</span></div>
+          <div><label class="form-label">Receptionist</label> <span>{{ selectedTask.receptionistName }}</span></div>
+          <div><label class="form-label">Person In-Charge</label> <span>{{ selectedTask.personInCharge }}</span></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notes / Instructions</label>
+          <div class="notes-box">{{ selectedTask.notes || 'No extra notes specified.' }}</div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-danger-link" (click)="handleDeleteTask(selectedTask.id)">
+          <app-icon name="trash" [size]="14"></app-icon> Delete Task
+        </button>
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="selectedTask = null">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Book Dock Appointment Modal -->
+  <div *ngIf="showBookingModal" class="modal-overlay" (click)="showBookingModal = false">
+    <div class="modal-card dock-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Dock Booking Engine</span>
+          <h3 class="modal-title">Schedule Dock Appointment Task</h3>
+        </div>
+        <button class="close-btn" (click)="showBookingModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div *ngIf="errorMessage" class="error-banner">
+          {{ errorMessage }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Task Type *</label>
+          <select [(ngModel)]="taskType" class="form-input select-input">
+            <option *ngFor="let tt of taskTypes" [value]="tt">{{ tt }}</option>
+          </select>
+        </div>
+
+        <div class="form-row-grid-3">
+          <div class="form-group">
+            <label class="form-label">Date *</label>
+            <input type="date" [(ngModel)]="date" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Start Time *</label>
+            <input type="time" [(ngModel)]="startTime" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">End Time *</label>
+            <input type="time" [(ngModel)]="endTime" class="form-input" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Dock / Platform *</label>
+          <select [(ngModel)]="dock" class="form-input select-input">
+            <option *ngFor="let db of dockBays" [value]="db">{{ db }}</option>
+          </select>
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label">Client Company *</label>
+            <select [(ngModel)]="clientId" class="form-input select-input">
+              <option *ngFor="let c of clients" [value]="c.id">{{ c.name }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Branch / Hub</label>
+            <input type="text" [(ngModel)]="branch" class="form-input" placeholder="e.g. Bhiwandi Main Hub" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Person In-Charge</label>
+          <input type="text" [(ngModel)]="personInCharge" class="form-input" placeholder="e.g. Vikram Sharma" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notes / Instructions</label>
+          <textarea [(ngModel)]="notes" rows="2" class="form-input" placeholder="Enter special handling instructions..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showBookingModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="onCreateBooking()">Schedule Task</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

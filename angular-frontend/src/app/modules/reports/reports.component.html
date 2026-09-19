@@ -1,0 +1,78 @@
+<div class="reports-wrapper">
+  <!-- Header -->
+  <div>
+    <h2 class="page-title">System Reports & Compliance Exports</h2>
+    <p class="page-desc">Standard operational reports & mandatory FSSAI food safety cold-chain regulatory PDF exports</p>
+  </div>
+
+  <!-- Reports Table -->
+  <div class="card table-card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Report Name</th>
+          <th>Functional Module</th>
+          <th>Generation Frequency</th>
+          <th>Supported Formats</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of reports">
+          <td class="report-name">{{ r.name }}</td>
+          <td>{{ r.module }}</td>
+          <td><span class="badge badge-blue">{{ r.frequency }}</span></td>
+          <td>
+            <span [class]="'badge ' + (r.format.includes('PDF') ? 'badge-red' : 'badge-green')">{{ r.format }}</span>
+          </td>
+          <td>
+            <button class="btn btn-primary btn-sm" (click)="handleExport(r)">
+              <app-icon name="download" [size]="14"></app-icon> Export Report
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- FSSAI PDF Regulatory Preview Modal -->
+  <div *ngIf="showPdfModal" class="modal-overlay" (click)="showPdfModal = false">
+    <div class="modal-card pdf-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Regulatory Certificate</span>
+          <h3 class="modal-title">FSSAI Official Cold Chain Compliance Certificate Export (PDF)</h3>
+        </div>
+        <button class="close-btn" (click)="showPdfModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="fssai-cert-box">
+          <div class="cert-header">
+            <h3>FOOD SAFETY AND STANDARDS AUTHORITY OF INDIA (FSSAI)</h3>
+            <div class="cert-sub">Schedule 4 Cold Chain Storage Verification Log</div>
+            <div class="cert-meta">Site: {{ currentSite }} | Period: August 2026</div>
+          </div>
+
+          <div class="cert-body">
+            <div><strong>Facility License #:</strong> FSSAI-1272699900018</div>
+            <div><strong>Cold Chamber Audit Result:</strong> 100% Temperature Compliance Sustained (-21.4°C to 4.2°C)</div>
+            <div><strong>Undetected Breaches:</strong> 0 Events</div>
+            <div><strong>Datalogger Certification:</strong> Automated IoT Sensor Stream Hash Verified</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showPdfModal = false">Close</button>
+          <button class="btn btn-primary" (click)="downloadPdf()">
+            <app-icon name="download" [size]="16"></app-icon> Download Regulatory PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

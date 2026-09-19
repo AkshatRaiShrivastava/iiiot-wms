@@ -1,0 +1,89 @@
+<div class="alerts-escalation-wrapper">
+  <!-- Header -->
+  <div>
+    <h2 class="page-title">Alert Center & SLA Escalation Matrix</h2>
+    <p class="page-desc">SLA-bound priority queue governance — unacknowledged alerts re-escalate automatically up the RBAC hierarchy</p>
+  </div>
+
+  <!-- Priority Tiers KPI Cards -->
+  <div class="kpi-grid">
+    <div class="card kpi-card border-p1">
+      <div class="kpi-tag text-p1">P1 CRITICAL</div>
+      <div class="kpi-value">{{ p1Count }} Active</div>
+      <div class="kpi-sub">30 Min SLA | Warehouse Manager</div>
+    </div>
+
+    <div class="card kpi-card border-p2">
+      <div class="kpi-tag text-p2">P2 HIGH</div>
+      <div class="kpi-value">{{ p2Count }} Active</div>
+      <div class="kpi-sub">60 Min SLA | Supervisor / Safety</div>
+    </div>
+
+    <div class="card kpi-card border-p3">
+      <div class="kpi-tag text-p3">P3 MEDIUM</div>
+      <div class="kpi-value">{{ p3Count }} Active</div>
+      <div class="kpi-sub">120 Min SLA | Operations</div>
+    </div>
+
+    <div class="card kpi-card border-p4">
+      <div class="kpi-tag text-p4">P4 LOW</div>
+      <div class="kpi-value">{{ p4Count }} Active</div>
+      <div class="kpi-sub">240 Min SLA | Admin</div>
+    </div>
+  </div>
+
+  <!-- Alerts Register Table -->
+  <div class="card table-card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Priority</th>
+          <th>Alert Type</th>
+          <th>Description & Location</th>
+          <th>Raised At</th>
+          <th>Assigned Role</th>
+          <th>SLA Timer</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of siteAlerts">
+          <td>
+            <span [class]="'badge ' + (a.priority === 'P1' ? 'badge-red' : a.priority === 'P2' ? 'badge-amber' : 'badge-blue')">
+              {{ a.priority }}
+            </span>
+          </td>
+          <td class="alert-type">{{ a.type }}</td>
+          <td>
+            <div class="alert-desc">{{ a.description }}</div>
+            <div class="sub-text">{{ a.location }}</div>
+          </td>
+          <td>{{ a.raisedAt }}</td>
+          <td><span class="badge badge-gray">{{ a.assignedRole }}</span></td>
+          <td>
+            <div [class]="'sla-timer ' + (a.status === 'Open' ? 'sla-active' : 'sla-done')">
+              <app-icon name="clock" [size]="14"></app-icon>
+              <span>{{ a.status === 'Open' ? a.slaMinutes + 'm countdown' : 'Actioned' }}</span>
+            </div>
+          </td>
+          <td>
+            <span [class]="'badge ' + (a.status === 'Resolved' ? 'badge-green' : a.status === 'In Progress' ? 'badge-amber' : 'badge-red')">
+              {{ a.status }}
+            </span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button *ngIf="a.status === 'Open'" class="btn btn-primary btn-sm" (click)="onAck(a.id)">
+                Acknowledge
+              </button>
+              <button *ngIf="a.status !== 'Resolved'" class="btn btn-secondary btn-sm" (click)="onResolve(a.id)">
+                Resolve
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,158 @@
+<div class="picking-packing-wrapper">
+  <!-- Sub-Tab Header -->
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Picking & Vision-Guided Packing</h2>
+      <p class="page-desc">Vision-verified pick execution & dual IoT weight scale packing validation</p>
+    </div>
+
+    <div class="tab-switcher">
+      <button
+        class="tab-btn"
+        [class.active]="activeSubTab === 'PickTasks'"
+        (click)="activeSubTab = 'PickTasks'"
+      >
+        Active Pick Register
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeSubTab === 'MobilePick'"
+        (click)="activeSubTab = 'MobilePick'"
+      >
+        <app-icon name="smartphone" [size]="14"></app-icon> Mobile Pick Scanner
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeSubTab === 'PackStation'"
+        (click)="activeSubTab = 'PackStation'"
+      >
+        <app-icon name="package" [size]="14"></app-icon> Pack Station Console
+      </button>
+    </div>
+  </div>
+
+  <!-- Pick Register View -->
+  <div *ngIf="activeSubTab === 'PickTasks'" class="card table-card">
+    <div class="filter-bar">
+      <div class="filter-buttons">
+        <button
+          class="filter-chip"
+          [class.active]="filter === 'All'"
+          (click)="applyFilter('All')"
+        >
+          All
+        </button>
+        <button
+          class="filter-chip"
+          [class.active]="filter === 'Short-Picks'"
+          (click)="applyFilter('Short-Picks')"
+        >
+          Short-Picks
+        </button>
+        <button
+          class="filter-chip"
+          [class.active]="filter === 'Exceptions'"
+          (click)="applyFilter('Exceptions')"
+        >
+          Exceptions
+        </button>
+      </div>
+    </div>
+
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Task ID</th>
+          <th>Wave Code</th>
+          <th>SKU Code & Description</th>
+          <th>Pick Qty</th>
+          <th>From Location</th>
+          <th>Operator</th>
+          <th>Vision Status</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let pt of filteredPicks">
+          <td class="task-id">{{ pt.taskId }}</td>
+          <td>{{ pt.waveId }}</td>
+          <td>
+            <div class="sku-code">{{ pt.skuCode }}</div>
+            <div class="sku-desc">{{ pt.skuDescription }}</div>
+          </td>
+          <td><strong>{{ pt.qty }} units</strong></td>
+          <td><strong style="color: var(--brand-red)">{{ pt.fromLocation }}</strong></td>
+          <td>{{ pt.operatorName }}</td>
+          <td>
+            <span [class]="'badge ' + (pt.visionStatus === 'Matched' ? 'badge-green' : pt.visionStatus === 'Short' ? 'badge-red' : 'badge-amber')">
+              {{ pt.visionStatus }}
+            </span>
+          </td>
+          <td>
+            <span [class]="'badge ' + (pt.status === 'Complete' ? 'badge-green' : pt.status === 'In Progress' ? 'badge-blue' : 'badge-gray')">
+              {{ pt.status }}
+            </span>
+          </td>
+          <td>
+            <button *ngIf="pt.status !== 'Complete'" class="btn btn-primary btn-sm" (click)="onConfirmPick(pt.id)">
+              Confirm Pick
+            </button>
+            <span *ngIf="pt.status === 'Complete'" class="badge badge-green">Complete ✓</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Mobile Pick View -->
+  <div *ngIf="activeSubTab === 'MobilePick'" class="card p-20">
+    <h3 class="modal-title-sm">Mobile Pick Scanner Interface</h3>
+    <p class="sub-text">Simulating handheld RF scanner pick execution & barcode verification...</p>
+    <div class="scanner-box">
+      <div class="scan-status">Ready to scan bin barcode...</div>
+      <button class="btn btn-primary margin-top" (click)="activeSubTab = 'PickTasks'">Return to Register</button>
+    </div>
+  </div>
+
+  <!-- Pack Station View -->
+  <div *ngIf="activeSubTab === 'PackStation'" class="card table-card">
+    <div class="card-header-row">
+      <div class="card-header-title">
+        <app-icon name="package" [size]="18" color="var(--brand-red)"></app-icon> Pack Station Console & Dual Weight Validation
+      </div>
+    </div>
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Carton ID</th>
+          <th>Order ID</th>
+          <th>Client Name</th>
+          <th>Carton Type</th>
+          <th>Expected vs Actual Weight</th>
+          <th>Weight Variance</th>
+          <th>Vision Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of cartons">
+          <td class="carton-id">{{ c.cartonId }}</td>
+          <td>{{ c.orderId }}</td>
+          <td class="client-name">{{ c.clientName }}</td>
+          <td>{{ c.cartonType }}</td>
+          <td>{{ c.expectedWeightKg }} kg / {{ c.actualWeightKg }} kg</td>
+          <td><span [class]="'badge ' + (c.weightVariancePct < 2.0 ? 'badge-green' : 'badge-red')">{{ c.weightVariancePct }}%</span></td>
+          <td>
+            <span [class]="'badge ' + (c.visionStatus === 'Verified' ? 'badge-green' : 'badge-red')">
+              {{ c.visionStatus }}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-secondary btn-sm" (click)="onWeighCarton(c.id)">Re-Weigh</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

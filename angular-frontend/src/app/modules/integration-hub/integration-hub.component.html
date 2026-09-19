@@ -1,0 +1,71 @@
+<div class="integration-hub-wrapper">
+  <!-- Header -->
+  <div>
+    <h2 class="page-title">Integration Hub & Platform Adapters</h2>
+    <p class="page-desc">Bi-directional connectors to IIoT sensor platform, Video Analytics, MES, ERP, GST E-Way Bill & FSSAI portals</p>
+  </div>
+
+  <div class="grid-2col">
+    <!-- IIoT Product Suite Connectors -->
+    <div class="card table-card">
+      <div class="card-header-row">
+        <app-icon name="activity" [size]="18" color="var(--brand-red)"></app-icon> IIoT Product Suite Connectors
+      </div>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>System</th>
+            <th>Direction</th>
+            <th>Protocol</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of iiotList">
+            <td>
+              <div class="system-name">{{ i.systemName }}</div>
+              <div class="sub-text">{{ i.description }}</div>
+            </td>
+            <td><span class="badge badge-blue">{{ i.direction }}</span></td>
+            <td class="protocol-code">{{ i.protocol }}</td>
+            <td>
+              <span [class]="'badge ' + (i.status === 'Connected' ? 'badge-green' : 'badge-amber')">{{ i.status }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Enterprise & Regulatory Portals -->
+    <div class="card table-card">
+      <div class="card-header-row">
+        <app-icon name="layers" [size]="18" color="#3B82F6"></app-icon> Enterprise & Regulatory Portals
+      </div>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>System</th>
+            <th>Direction</th>
+            <th>Protocol</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of enterpriseList">
+            <td>
+              <div class="system-name">{{ i.systemName }}</div>
+              <div class="sub-text">{{ i.description }}</div>
+            </td>
+            <td><span class="badge badge-blue">{{ i.direction }}</span></td>
+            <td class="protocol-code">{{ i.protocol }}</td>
+            <td>
+              <span [class]="'badge ' + (i.status === 'Connected' ? 'badge-green' : i.status === 'Planned' ? 'badge-gray' : 'badge-amber')">
+                {{ i.status }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

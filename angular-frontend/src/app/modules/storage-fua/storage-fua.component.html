@@ -1,0 +1,74 @@
+<div class="storage-fua-wrapper">
+  <div>
+    <h2 class="page-title">Storage Units & Functional Units of Allocation (FUA)</h2>
+    <p class="page-desc">LPN breakdown, lot number tracking & FEFO allocation reservation management</p>
+  </div>
+
+  <div class="card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>FUA Code / LPN</th>
+          <th>SKU Code & Description</th>
+          <th>Lot Number</th>
+          <th>Expiry Date</th>
+          <th>Current Bin Location</th>
+          <th>Zone</th>
+          <th>Quantity</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let f of siteFuas">
+          <td class="fua-code">{{ f.code }}</td>
+          <td>
+            <div class="sku-code">{{ f.skuCode }}</div>
+            <div class="sku-desc">{{ f.skuDescription }}</div>
+          </td>
+          <td>{{ f.lot }}</td>
+          <td>{{ f.expiry }}</td>
+          <td><span class="badge badge-gray">{{ f.binLocation }}</span></td>
+          <td>{{ f.zone }}</td>
+          <td><strong>{{ f.qty }}</strong> {{ f.uom }}</td>
+          <td>
+            <span [class]="'badge ' + (f.status === 'Available' ? 'badge-green' : f.status === 'QC Hold' ? 'badge-red' : 'badge-amber')">
+              {{ f.status }}
+            </span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button
+                class="btn btn-secondary btn-sm"
+                (click)="onToggleQcHold(f.id)"
+              >
+                {{ f.status === 'QC Hold' ? 'Release Hold' : 'Place QC Hold' }}
+              </button>
+              <button
+                class="btn btn-primary btn-sm"
+                (click)="onOpenSplitModal(f.id)"
+              >
+                Split LPN
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Split LPN Modal -->
+  <div *ngIf="showSplitModal" class="modal-overlay">
+    <div class="card modal-card">
+      <h3 class="modal-title-sm">Split LPN Pallet / Carton</h3>
+      <div>
+        <label class="form-label">Quantity to Split into New LPN</label>
+        <input type="number" [(ngModel)]="splitQty" class="form-input" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showSplitModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="onConfirmSplit()">Confirm Split</button>
+      </div>
+    </div>
+  </div>
+</div>

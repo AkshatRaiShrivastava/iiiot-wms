@@ -1,0 +1,970 @@
+<div class="po-creation-wrapper">
+  <!-- RBAC Security Alert Banner for Restricted Roles -->
+  <div *ngIf="!canCreatePo" class="card rbac-restriction-banner">
+    <div class="banner-icon">🔒</div>
+    <div>
+      <strong class="banner-title">Role-Based Access Enforcement (RBAC Active)</strong>
+      <div class="banner-desc">
+        You are currently logged in as <strong>{{ currentUser?.name }}</strong> with role <strong>[{{ currentUserRole }}]</strong> (User: <code>{{ currentUser?.username }}</code>).
+        Purchase Order Creation & Manager Approvals are locked for your role. You have <strong>Read-Only Inspection Access</strong> on this screen.
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header Row -->
+  <div class="header-row">
+    <div>
+      <h2 class="page-title">Purchase Orders & Item Procurement</h2>
+      <p class="page-desc">Create inbound POs with Product Master SKUs or Custom Manual items for {{ currentSite }}</p>
+    </div>
+    <button
+      [class.btn-disabled]="!canCreatePo"
+      class="btn btn-primary"
+      (click)="openCreateModal()"
+    >
+      <app-icon name="plus" [size]="16"></app-icon>
+      <span *ngIf="canCreatePo">Create New Purchase Order</span>
+      <span *ngIf="!canCreatePo">🔒 Create Restricted ({{ currentUserRole }})</span>
+    </button>
+  </div>
+
+  <!-- Summary KPI Cards -->
+  <div class="kpi-grid-4">
+    <div class="card kpi-card border-blue">
+      <div class="kpi-title">Total Procured Value</div>
+      <div class="kpi-value text-blue">₹{{ totalPoValue | number:'1.0-0' }}</div>
+      <div class="kpi-sub">Across all active purchase orders</div>
+    </div>
+    <div class="card kpi-card border-navy">
+      <div class="kpi-title">Total Items Ordered</div>
+      <div class="kpi-value text-navy">{{ totalItemsCount }} units</div>
+      <div class="kpi-sub">Inbound SKU stock pipeline</div>
+    </div>
+    <div class="card kpi-card border-amber">
+      <div class="kpi-title">Pending Deliveries</div>
+      <div class="kpi-value text-amber">{{ pendingDeliveriesCount }} POs</div>
+      <div class="kpi-sub">Awaiting dock receipt</div>
+    </div>
+    <div class="card kpi-card border-green">
+      <div class="kpi-title">Total Site Orders</div>
+      <div class="kpi-value text-green">{{ siteOrders.length }} POs</div>
+      <div class="kpi-sub">{{ currentSite }} PO register</div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="card filter-card">
+    <div class="toolbar-row">
+      <div class="search-box">
+        <app-icon name="search" [size]="16" color="#64748B"></app-icon>
+        <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="applyFilters()"
+          placeholder="Search by PO number, supplier, or SKU..." class="search-input" />
+      </div>
+
+      <div class="status-tabs">
+        <button *ngFor="let st of ['All', 'New Stage', 'Open Stage', 'Closed Stage', 'Pending Approval', 'Revision Requested', 'Approved', 'Partially Received', 'Completed', 'Cancelled']"
+          class="status-tab-btn" [class.active]="statusFilter === st" (click)="statusFilter = st; applyFilters()">
+          {{ st }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Purchase Orders Register Table -->
+  <div class="card table-card">
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>PO Code</th>
+          <th>Order Date</th>
+          <th>Supplier / Client Name</th>
+          <th>Added Line Items On Screen</th>
+          <th>Total Qty</th>
+          <th>Total Value (₹)</th>
+          <th>Expected Delivery</th>
+          <th>Lifecycle Stage &amp; Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let po of filteredOrders">
+          <tr>
+            <td class="po-code">
+              <strong>{{ po.poNumber }}</strong>
+              <span *ngIf="po.revisionCount && po.revisionCount > 0" class="badge badge-purple" style="font-size: 10px; margin-left: 4px;" title="Total Revisions Requested">
+                🔄 Rev #{{ po.revisionCount }}
+              </span>
+              <div *ngIf="po.managerRejectionComment" style="font-size: 10px; color: #D97706; margin-top: 4px; font-weight: 600;">
+                ⚠️ Note: {{ po.managerRejectionComment }}
+              </div>
+            </td>
+            <td>{{ po.orderDate }}</td>
+            <td class="supplier-name">
+              <div>{{ po.supplierName }}</div>
+              <div *ngIf="po.emailSent" class="text-sub" style="color: #059669;">
+                📧 Email Sent: {{ po.supplierEmail }}
+              </div>
+            </td>
+            <td>
+              <div class="line-items-chips-wrapper">
+                <span class="badge badge-navy-outline">{{ po.totalItems }} Items Added:</span>
+                <div class="sku-chip-list">
+                  <span *ngFor="let li of po.lineItems" class="sku-chip">
+                    <strong>{{ li.skuCode }}</strong> — {{ li.skuDescription }} ({{ li.orderedQty }} {{ li.uom }})
+                  </span>
+                </div>
+                <button class="expand-link-btn" (click)="toggleExpandPo(po.id)">
+                  {{ expandedPoId === po.id ? '▼ Hide Items Table' : '▶ View Full Items Table On Screen' }}
+                </button>
+              </div>
+            </td>
+            <td><strong>{{ po.totalQty }}</strong> units</td>
+            <td class="amount-cell">₹{{ po.totalAmount | number:'1.0-0' }}</td>
+            <td class="delivery-date">{{ po.expectedDeliveryDate }}</td>
+            <td>
+              <!-- Macro Stage Tag -->
+              <div style="margin-bottom: 4px;">
+                <span *ngIf="getPoMacroStage(po) === 'New'" class="badge" style="background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #93C5FD; font-size: 10px;">
+                  🆕 NEW STAGE
+                </span>
+                <span *ngIf="getPoMacroStage(po) === 'Open'" class="badge" style="background-color: #FEF3C7; color: #B45309; border: 1px solid #FCD34D; font-size: 10px;">
+                  📂 OPEN STAGE (Receiving/QC)
+                </span>
+                <span *ngIf="getPoMacroStage(po) === 'Closed'" class="badge" style="background-color: #ECFDF5; color: #047857; border: 1px solid #6EE7B7; font-size: 10px;">
+                  🔒 CLOSED STAGE (Putaway Done)
+                </span>
+                <span *ngIf="getPoMacroStage(po) === 'Cancelled'" class="badge" style="background-color: #F3F4F6; color: #4B5563; border: 1px solid #D1D5DB; font-size: 10px;">
+                  ❌ CANCELLED
+                </span>
+              </div>
+
+              <!-- Detailed Status Badge -->
+              <span [class]="
+                  'badge ' +
+                  (po.status === 'Completed' || po.status === 'Approved'
+                    ? 'badge-green'
+                    : po.status === 'Issued'
+                    ? 'badge-blue'
+                    : po.status === 'Pending Approval'
+                    ? 'badge-purple'
+                    : po.status === 'Revision Requested'
+                    ? 'badge-amber'
+                    : po.status === 'Rejected'
+                    ? 'badge-red'
+                    : po.status === 'Partially Received'
+                    ? 'badge-amber'
+                    : 'badge-gray')
+                ">
+                {{ po.status === 'Pending Approval' ? '⚡ Pending Approval' : (po.status === 'Revision Requested' ? '⚠️ Revision Requested' : po.status) }}
+              </span>
+            </td>
+            <td>
+              <div class="action-buttons">
+                <!-- Manager Approval Button -->
+                <button *ngIf="po.status === 'Pending Approval' || po.status === 'Draft'" class="btn btn-primary btn-sm" (click)="openApprovalModal(po)">
+                  Approval
+                </button>
+                <!-- Creator Edit & Resubmit Button -->
+                <button *ngIf="po.status === 'Revision Requested'" class="btn btn-primary btn-sm" style="background-color: #D97706; border-color: #B45309;" (click)="openCreatorEditModal(po)">
+                  ✏️ Edit &amp; Resubmit
+                </button>
+                <button class="btn btn-secondary btn-sm" (click)="selectedPoDetails = po">Inspect</button>
+                <button class="btn btn-secondary btn-sm btn-red" title="Click to delete PO (Checks stage authorization)" (click)="onDeletePo(po.id)">Delete</button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Expanded Line Items Accordion Row On Screen -->
+          <tr *ngIf="expandedPoId === po.id" class="expanded-row">
+            <td colspan="9">
+              <div class="expanded-container">
+                <div class="expanded-title" style="display: flex; justify-content: space-between;">
+                  <span>Line Items Table On Screen for {{ po.poNumber }} ({{ po.supplierName }})</span>
+                  <span *ngIf="po.emailSent" style="color: #059669; font-weight: 700;">
+                    ✓ Supplier Email Dispatch Confirmed to {{ po.supplierEmail }} ({{ po.emailSentAt }})
+                  </span>
+                </div>
+                <table class="wms-table sub-items-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>SKU Code</th>
+                      <th>Description</th>
+                      <th>Ordered Qty</th>
+                      <th>UOM</th>
+                      <th>Unit Price (₹)</th>
+                      <th>Line Total (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let li of po.lineItems; let idx = index">
+                      <td>{{ idx + 1 }}</td>
+                      <td class="sku-code-highlight">{{ li.skuCode }}</td>
+                      <td>{{ li.skuDescription }}</td>
+                      <td><strong>{{ li.orderedQty }}</strong></td>
+                      <td>{{ li.uom }}</td>
+                      <td>₹{{ li.unitPrice | number:'1.0-0' }}</td>
+                      <td class="amount-cell">₹{{ li.totalAmount | number:'1.0-0' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
+
+        <tr *ngIf="filteredOrders.length === 0">
+          <td colSpan="9" class="empty-cell">
+            No purchase orders matching the selected search criteria.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Manager Approval & Edit Modal -->
+  <div *ngIf="showApprovalModal && editingPo" class="modal-overlay" (click)="showApprovalModal = false">
+    <div class="modal-card po-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Manager Authorization Gate</span>
+          <h3 class="modal-title">Edit &amp; Approve PO: {{ editingPo.poNumber }}</h3>
+        </div>
+        <button class="close-btn" (click)="showApprovalModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="section-title">1. PO Details &amp; Delivery Information</div>
+        <div class="form-row-grid-3">
+          <div class="form-group">
+            <label class="form-label">PO Code</label>
+            <input type="text" [(ngModel)]="editingPo.poNumber" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Supplier / Vendor</label>
+            <input type="text" [(ngModel)]="editingPo.supplierName" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Expected Delivery Date</label>
+            <input type="date" [(ngModel)]="editingPo.expectedDeliveryDate" class="form-input" />
+          </div>
+        </div>
+
+        <div class="section-title margin-top flex-title">
+          <span>2. Edit Line Items (Modify Qty, Price, or Add Items)</span>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="onAddEditLineItem()">+ Add SKU Row</button>
+        </div>
+
+        <table class="wms-table items-table">
+          <thead>
+            <tr>
+              <th style="width: 35px">#</th>
+              <th style="width: 180px">SKU Code</th>
+              <th>Description</th>
+              <th style="width: 100px">Ordered Qty</th>
+              <th style="width: 80px">UOM</th>
+              <th style="width: 110px">Unit Price (₹)</th>
+              <th style="width: 120px">Total Value (₹)</th>
+              <th style="width: 40px">Del</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of editingPo.lineItems; let i = index">
+              <td>{{ i + 1 }}</td>
+              <td>
+                <input type="text" [(ngModel)]="item.skuCode" class="form-input table-input" />
+              </td>
+              <td>
+                <input type="text" [(ngModel)]="item.skuDescription" class="form-input table-input" />
+              </td>
+              <td>
+                <input type="number" [(ngModel)]="item.orderedQty" (ngModelChange)="onCalculateEditLine(item)" min="1" class="form-input table-input highlight-qty" />
+              </td>
+              <td>
+                <input type="text" [(ngModel)]="item.uom" class="form-input table-input" />
+              </td>
+              <td>
+                <input type="number" [(ngModel)]="item.unitPrice" (ngModelChange)="onCalculateEditLine(item)" min="0" class="form-input table-input" />
+              </td>
+              <td>
+                <strong>₹{{ item.totalAmount | number:'1.0-0' }}</strong>
+              </td>
+              <td>
+                <button type="button" class="btn-icon-danger" (click)="onRemoveEditLineItem(i)">
+                  <app-icon name="trash" [size]="14"></app-icon>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="po-summary-bar margin-top">
+          <div>Total Items: <strong>{{ editingPo.lineItems.length }} Line Items</strong></div>
+          <div>Total Quantity: <strong>{{ getEditPoTotalQty() }} units</strong></div>
+          <div class="grand-total">Total PO Amount: <span>₹{{ getEditPoTotalAmount() | number:'1.0-0' }}</span></div>
+        </div>
+
+        <div class="form-group margin-top">
+          <label class="form-label">Manager Approval Remarks</label>
+          <input type="text" [(ngModel)]="approvalRemarks" class="form-input" placeholder="e.g. Approved after price verification" />
+        </div>
+
+        <div class="form-group margin-top-sm">
+          <label class="form-label">Rejection Reason (If Rejecting)</label>
+          <input type="text" [(ngModel)]="rejectionReason" class="form-input" placeholder="e.g. Budget limit exceeded" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary btn-red" (click)="onRejectEditedPo()">✕ Reject PO</button>
+          <button class="btn btn-primary" (click)="onApproveEditedPo()">✓ Approve PO &amp; Trigger Supplier Email</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Automated Supplier Email Dispatch Modal -->
+  <div *ngIf="showEmailNotificationModal && sentEmailDetails" class="modal-overlay" (click)="showEmailNotificationModal = false">
+    <div class="modal-card po-modal-card" (click)="$event.stopPropagation()" style="max-width: 650px;">
+      <div class="modal-header" style="background-color: #065F46;">
+        <div>
+          <span class="modal-tag" style="background-color: #A7F3D0; color: #065F46;">Automated Supplier Dispatch Engine</span>
+          <h3 class="modal-title" style="color: #FFFFFF;">📧 Supplier Email Triggered Successfully!</h3>
+        </div>
+        <button class="close-btn" style="color: #FFFFFF;" (click)="showEmailNotificationModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div style="background-color: #ECFDF5; border: 1px solid #A7F3D0; padding: 12px; border-radius: 8px; font-size: 13px; color: #065F46; margin-bottom: 14px;">
+          ✓ An official Purchase Order document email has been generated and dispatched to the supplier's procurement desk.
+        </div>
+
+        <div class="detail-grid">
+          <div><label class="form-label">PO Code</label> <strong>{{ sentEmailDetails.poNumber }}</strong></div>
+          <div><label class="form-label">Supplier Name</label> <strong>{{ sentEmailDetails.supplierName }}</strong></div>
+          <div><label class="form-label">Recipient Email</label> <strong style="color: #2563EB;">{{ sentEmailDetails.supplierEmail }}</strong></div>
+          <div><label class="form-label">Dispatch Timestamp</label> <span>{{ sentEmailDetails.sentAt }}</span></div>
+          <div><label class="form-label">Total Amount</label> <strong style="color: #059669;">₹{{ sentEmailDetails.totalAmount | number:'1.0-0' }}</strong></div>
+          <div><label class="form-label">Total Items</label> <span>{{ sentEmailDetails.lineItems.length }} Line SKUs</span></div>
+        </div>
+
+        <div class="section-title margin-top">E-Mail Content Body Preview</div>
+        <div style="background-color: #F8FAFC; border: 1px solid #CBD5E1; padding: 12px; border-radius: 6px; font-size: 12px; color: #334155; font-family: monospace; white-space: pre-wrap;">
+Subject: [PO CONFIRMATION] Purchase Order {{ sentEmailDetails.poNumber }} Approved by ColdStorage WMS
+
+Dear {{ sentEmailDetails.supplierName }} Procurement Team,
+
+Your Purchase Order {{ sentEmailDetails.poNumber }} has been officially APPROVED and AUTHORIZED for fulfillment.
+
+Order Summary:
+- Site: {{ currentSite }}
+- Total Amount: ₹{{ sentEmailDetails.totalAmount | number:'1.0-0' }}
+
+Items Ordered:
+<ng-container *ngFor="let line of sentEmailDetails.lineItems; let idx = index">
+  {{ idx + 1 }}. {{ line.skuCode }} - {{ line.skuDescription }}: {{ line.orderedQty }} {{ line.uom }} at ₹{{ line.unitPrice }}/unit (Total: ₹{{ line.totalAmount | number:'1.0-0' }})
+</ng-container>
+
+Please prepare reefer transit conditions as per cold-chain guidelines.
+Best regards,
+Warehouse Procurement Desk (ColdStorage WMS)
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-primary" (click)="showEmailNotificationModal = false">Close &amp; Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create New Purchase Order Modal -->
+  <div *ngIf="showCreateModal" class="modal-overlay" (click)="showCreateModal = false">
+    <div class="modal-card po-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Procurement &amp; Order Entry</span>
+          <h3 class="modal-title">Create Purchase Order (Product Master or Manual Entry)</h3>
+        </div>
+        <button class="close-btn" (click)="showCreateModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Header Info Section -->
+        <div class="section-title">1. Header &amp; Supplier Information</div>
+        <div class="form-row-grid-3">
+          <div class="form-group">
+            <label class="form-label">PO Reference Code *</label>
+            <input type="text" [(ngModel)]="poNumber" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Supplier / Vendor Client *</label>
+            <select [(ngModel)]="selectedSupplierId" class="form-input select-input">
+              <option *ngFor="let c of clients" [value]="c.id">{{ c.name }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Order Date *</label>
+            <input type="date" [(ngModel)]="orderDate" class="form-input" required />
+          </div>
+        </div>
+
+        <div class="form-row-grid-3">
+          <div class="form-group">
+            <label class="form-label">Expected Delivery Date *</label>
+            <input type="date" [(ngModel)]="expectedDeliveryDate" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment / Credit Terms</label>
+            <input type="text" [(ngModel)]="paymentTerms" class="form-input" placeholder="e.g. Net 30 Days" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Receiving Warehouse Site</label>
+            <input type="text" [value]="currentSite" readonly class="form-input readonly-input" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Special Delivery / Temperature Instructions</label>
+          <textarea [(ngModel)]="notes" rows="2" class="form-input"
+            placeholder="Enter special reefer transit conditions..."></textarea>
+        </div>
+
+        <!-- Section 2: Form & Buttons to Add Line Items -->
+        <div class="section-title margin-top flex-title">
+          <span>2. Add &amp; Configure Line Items (Product Master or Manual Entry)</span>
+          <div class="add-mode-buttons">
+            <button type="button" class="btn btn-primary btn-sm" (click)="resetQuickAddControls('master')">
+              Product Master Mode
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm btn-manual" (click)="resetQuickAddControls('manual')">
+              Manual Custom Mode
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Item Entry Form Box -->
+        <div class="quick-add-card" [class.manual-border]="quickAddMode === 'manual'">
+          <div class="quick-card-header">
+            <strong>Add New Line Item:</strong>
+            <span class="mode-tag" [class.tag-manual]="quickAddMode === 'manual'">
+              {{ quickAddMode === 'master' ? 'Product Master Selection' : 'Manual Free-Text Entry' }}
+            </span>
+          </div>
+
+          <div class="form-row-grid-4 margin-top-sm">
+            <!-- Product Master Select vs Manual Input -->
+            <div class="form-group grid-span-2" *ngIf="quickAddMode === 'master'">
+              <label class="form-label">Select SKU from Product Master *</label>
+              <select [(ngModel)]="quickSkuCode" (ngModelChange)="onQuickSkuSelect()"
+                class="form-input select-input modal-select-highlight">
+                <option *ngFor="let s of skus" [value]="s.code">
+                  {{ s.code }} — {{ s.description }} ({{ s.uom }})
+                </option>
+              </select>
+            </div>
+
+            <div class="form-group" *ngIf="quickAddMode === 'manual'">
+              <label class="form-label">Custom SKU Code *</label>
+              <input type="text" [(ngModel)]="quickSkuCode" class="form-input manual-input-highlight"
+                placeholder="e.g. CUSTOM-SKU-01" />
+            </div>
+
+            <div class="form-group" *ngIf="quickAddMode === 'manual'">
+              <label class="form-label">Product Description *</label>
+              <input type="text" [(ngModel)]="quickDescription" class="form-input"
+                placeholder="Product description..." />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Ordered Qty *</label>
+              <input type="number" [(ngModel)]="quickQty" min="1" class="form-input highlight-qty" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">UOM *</label>
+              <input type="text" [(ngModel)]="quickUom" class="form-input" placeholder="e.g. Boxes" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Unit Price (₹) *</label>
+              <input type="number" [(ngModel)]="quickUnitPrice" min="0" class="form-input" />
+            </div>
+
+            <div class="form-group button-align">
+              <button type="button" class="btn btn-primary btn-add-confirm" (click)="onConfirmQuickAddItem()">
+                <app-icon name="plus" [size]="16"></app-icon> Confirm &amp; Append Item to PO
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Banner for Configured Items Count -->
+        <div class="items-count-banner">
+          <div>Currently Added Items on Screen: <strong style="color: #1E40AF">{{ lineItems.length }} Line Item
+              Rows</strong></div>
+          <div class="banner-sub">Edit quantities or prices below, or add more items above.</div>
+        </div>
+
+        <!-- Line Items Table with Guaranteed Height & Scroll -->
+        <div class="items-table-wrapper">
+          <table class="wms-table items-table">
+            <thead>
+              <tr>
+                <th style="width: 35px">#</th>
+                <th style="width: 110px">Type</th>
+                <th style="width: 200px">SKU Code</th>
+                <th>Product Description</th>
+                <th style="width: 90px">Ordered Qty</th>
+                <th style="width: 80px">UOM</th>
+                <th style="width: 100px">Unit Price (₹)</th>
+                <th style="width: 110px">Total Value (₹)</th>
+                <th style="width: 40px">Del</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of lineItems; let i = index" class="modal-item-row">
+                <td class="row-num">{{ i + 1 }}</td>
+                <td>
+                  <span [class]="item.entryMode === 'master' ? 'badge badge-blue' : 'badge badge-amber'">
+                    {{ item.entryMode === 'master' ? 'Master' : 'Manual' }}
+                  </span>
+                </td>
+
+                <!-- SKU Code (Master vs Manual) -->
+                <td>
+                  <select *ngIf="item.entryMode === 'master'" [(ngModel)]="item.skuCode"
+                    (ngModelChange)="onSkuSelect(item)"
+                    class="form-input select-input table-select modal-select-highlight">
+                    <option *ngFor="let s of skus" [value]="s.code">
+                      {{ s.code }}
+                    </option>
+                  </select>
+
+                  <input *ngIf="item.entryMode === 'manual'" type="text" [(ngModel)]="item.skuCode"
+                    class="form-input table-input manual-input-highlight" />
+                </td>
+
+                <!-- Description -->
+                <td>
+                  <input type="text" [(ngModel)]="item.skuDescription" class="form-input table-input" />
+                </td>
+
+                <!-- Ordered Qty -->
+                <td>
+                  <input type="number" [(ngModel)]="item.orderedQty" (ngModelChange)="onCalculateLine(item)" min="1"
+                    class="form-input table-input highlight-qty" />
+                </td>
+
+                <!-- UOM -->
+                <td>
+                  <input type="text" [(ngModel)]="item.uom" class="form-input table-input" />
+                </td>
+
+                <!-- Unit Price -->
+                <td>
+                  <input type="number" [(ngModel)]="item.unitPrice" (ngModelChange)="onCalculateLine(item)" min="0"
+                    class="form-input table-input" />
+                </td>
+
+                <!-- Line Total -->
+                <td>
+                  <strong class="line-total-text">₹{{ item.totalAmount | number:'1.0-0' }}</strong>
+                </td>
+
+                <!-- Delete Action -->
+                <td>
+                  <button type="button" class="btn-icon-danger" (click)="onRemoveLineItem(i)" title="Remove item row">
+                    <app-icon name="trash" [size]="14"></app-icon>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Live Visual Cards Grid of Added Items -->
+        <div class="added-items-cards-grid">
+          <div *ngFor="let item of lineItems; let i = index" class="added-item-card">
+            <div class="added-item-header">
+              <span class="item-num">#{{ i + 1 }}</span>
+              <strong class="item-sku">{{ item.skuCode }}</strong>
+              <span [class]="item.entryMode === 'master' ? 'badge badge-blue' : 'badge badge-amber'">{{ item.entryMode
+                }}</span>
+            </div>
+            <div class="item-desc">{{ item.skuDescription }}</div>
+            <div class="item-meta">
+              <span>Qty: <strong>{{ item.orderedQty }} {{ item.uom }}</strong></span>
+              <span>Rate: <strong>₹{{ item.unitPrice }}</strong></span>
+              <span class="item-total">Total: <strong>₹{{ item.totalAmount | number:'1.0-0' }}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Totals Footer Bar -->
+        <div class="po-summary-bar">
+          <div>Total Line Items: <strong>{{ lineItems.length }}</strong></div>
+          <div>Total Ordered Quantity: <strong>{{ getCalculatedPoQty() }} units</strong></div>
+          <div class="grand-total">
+            Grand Total Value: <span>₹{{ getCalculatedPoAmount() | number:'1.0-0' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showCreateModal = false">Cancel</button>
+          <button class="btn btn-secondary" (click)="onCreatePo('Draft')">Save as Draft</button>
+          <button class="btn btn-primary" (click)="onCreatePo('Issued')">Create &amp; Issue PO</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Purchase Order Details Inspector Modal -->
+  <div *ngIf="selectedPoDetails" class="modal-overlay" (click)="selectedPoDetails = null">
+    <div class="modal-card po-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Purchase Order Document</span>
+          <h3 class="modal-title">{{ selectedPoDetails.poNumber }}</h3>
+        </div>
+        <button class="close-btn" (click)="selectedPoDetails = null">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div><label class="form-label">Supplier / Vendor</label> <strong>{{ selectedPoDetails.supplierName }}</strong></div>
+          <div><label class="form-label">Order Date</label> <span>{{ selectedPoDetails.orderDate }}</span></div>
+          <div><label class="form-label">Expected Delivery Date</label> <strong style="color: var(--brand-red)">{{
+              selectedPoDetails.expectedDeliveryDate }}</strong></div>
+          <div><label class="form-label">Payment Terms</label> <span>{{ selectedPoDetails.paymentTerms }}</span></div>
+          <div><label class="form-label">Receiving Site</label> <span>{{ selectedPoDetails.site }}</span></div>
+          <div>
+            <label class="form-label">Status</label>
+            <span class="badge badge-green">{{ selectedPoDetails.status }}</span>
+          </div>
+        </div>
+
+        <div *ngIf="selectedPoDetails.emailSent" class="form-group margin-top" style="background-color: #ECFDF5; border: 1px solid #A7F3D0; padding: 10px; border-radius: 6px; font-size: 12px; color: #065F46;">
+          📧 <strong>Automated Supplier Email Dispatched:</strong> Sent to <u>{{ selectedPoDetails.supplierEmail }}</u> at {{ selectedPoDetails.emailSentAt }}.
+        </div>
+
+        <div *ngIf="selectedPoDetails.notes" class="form-group margin-top">
+          <label class="form-label">Notes &amp; Transit Instructions</label>
+          <div class="notes-box">{{ selectedPoDetails.notes }}</div>
+        </div>
+
+        <!-- Full Governance & Revision Audit Trail Timeline -->
+        <div *ngIf="selectedPoDetails.revisionHistory && selectedPoDetails.revisionHistory.length > 0" class="margin-top" style="background-color: #F8FAFC; border: 1px solid #CBD5E1; padding: 12px 14px; border-radius: 8px;">
+          <div style="font-weight: 800; font-size: 12px; color: #1E293B; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+            <span>📜 Full Governance &amp; Revision Audit Trail Timeline</span>
+            <span class="badge badge-purple" style="font-size: 11px;">Total Entries: {{ selectedPoDetails.revisionHistory.length }}</span>
+          </div>
+          
+          <div style="display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; padding-right: 4px;">
+            <div *ngFor="let rev of selectedPoDetails.revisionHistory; let idx = index" style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 8px 12px; font-size: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <span style="font-weight: 800; color: #0F172A;">
+                  <ng-container *ngIf="rev.revisionNumber === 0">📝 Initial Draft Submission</ng-container>
+                  <ng-container *ngIf="rev.revisionNumber > 0">🔄 Audit Event #{{ rev.revisionNumber }}</ng-container>
+                </span>
+                <span style="font-size: 11px; font-weight: 600; color: #64748B;">🕒 {{ rev.requestedAt }}</span>
+              </div>
+              
+              <div style="color: #334155; line-height: 1.4;">
+                {{ rev.managerComment }}
+              </div>
+
+              <div *ngIf="rev.resubmittedAt" style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #E2E8F0; font-size: 11px; color: #059669; font-weight: 700;">
+                ✓ Creator Resubmitted at {{ rev.resubmittedAt }}
+                <span *ngIf="rev.resubmittedNotes" style="color: #475569; font-weight: 400;"> — Notes: "{{ rev.resubmittedNotes }}"</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title margin-top">Line Items Breakdown ({{ selectedPoDetails.lineItems.length }} Products)
+        </div>
+        <table class="wms-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>SKU Code</th>
+              <th>Description</th>
+              <th>Ordered Qty</th>
+              <th>UOM</th>
+              <th>Unit Price (₹)</th>
+              <th>Total Amount (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let li of selectedPoDetails.lineItems; let i = index">
+              <td>{{ i + 1 }}</td>
+              <td class="sku-code">{{ li.skuCode }}</td>
+              <td>{{ li.skuDescription }}</td>
+              <td><strong>{{ li.orderedQty }}</strong></td>
+              <td>{{ li.uom }}</td>
+              <td>₹{{ li.unitPrice | number:'1.0-0' }}</td>
+              <td class="amount-cell">₹{{ li.totalAmount | number:'1.0-0' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-danger-link" title="Click to delete PO (Checks stage authorization)" (click)="onDeletePo(selectedPoDetails.id)">
+          <app-icon name="trash" [size]="14"></app-icon> Delete Purchase Order
+        </button>
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="selectedPoDetails = null">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manager PO Authorization & Interactive Edit Modal -->
+  <div *ngIf="showApprovalModal && editingPo" class="modal-overlay" (click)="showApprovalModal = false">
+    <div class="modal-card po-modal-card" (click)="$event.stopPropagation()" style="max-width: 750px;">
+      <div class="modal-header" style="background-color: #5B21B6;">
+        <div>
+          <span class="modal-tag" style="background-color: #DDD6FE; color: #5B21B6;">Manager Procurement Authorization</span>
+          <h3 class="modal-title" style="color: #FFFFFF;">Review &amp; Authorize Purchase Order ({{ editingPo.poNumber }})</h3>
+        </div>
+        <button class="close-btn" style="color: #FFFFFF;" (click)="showApprovalModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body" style="max-height: 78vh; overflow-y: auto; padding: 16px;">
+        <!-- Compact Summary Header -->
+        <div style="background-color: #F3E8FF; border: 1px solid #D8B4FE; padding: 10px 14px; border-radius: 8px; font-size: 13px; color: #5B21B6; margin-bottom: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <div>PO Ref: <strong style="color: #4C1D95;">{{ editingPo.poNumber }}</strong> | Vendor: <strong>{{ editingPo.supplierName }}</strong></div>
+          <div>Expected Delivery: <strong>{{ editingPo.expectedDeliveryDate }}</strong> | Site: <strong>{{ editingPo.site }}</strong></div>
+        </div>
+
+        <!-- 1. LINE ITEMS TABLE FIRST -->
+        <div class="section-title" style="margin-bottom: 8px; font-weight: 800; color: #0F172A;">
+          Modify &amp; Verify Line Items ({{ editingPo.lineItems.length }} Products)
+        </div>
+        <div style="max-height: 220px; overflow-y: auto; margin-bottom: 12px; border: 1px solid #CBD5E1; border-radius: 6px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);">
+          <table class="wms-table sub-items-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>SKU Code</th>
+                <th>Description</th>
+                <th style="width: 90px;">Ordered Qty</th>
+                <th style="width: 70px;">UOM</th>
+                <th style="width: 100px;">Unit Price (₹)</th>
+                <th style="width: 110px;">Total (₹)</th>
+                <th style="width: 40px;">Del</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of editingPo.lineItems; let i = index">
+                <td>{{ i + 1 }}</td>
+                <td>
+                  <div style="font-weight: 800; color: #1E40AF; font-size: 13px; margin-bottom: 3px;">
+                    {{ item.skuCode }}
+                  </div>
+                  <select [(ngModel)]="item.skuCode" (ngModelChange)="onEditSkuChange(item)" class="form-input select-input table-select" style="font-size: 11px; padding: 2px 4px; min-width: 140px; background-color: #F8FAFC;">
+                    <option *ngFor="let s of skus" [value]="s.code">
+                      Change to: {{ s.code }}
+                    </option>
+                  </select>
+                </td>
+                <td>
+                  <input type="text" [(ngModel)]="item.skuDescription" class="form-input table-input" style="font-weight: 600; color: #0F172A;" />
+                </td>
+                <td><input type="number" [(ngModel)]="item.orderedQty" (ngModelChange)="onCalculateEditLine(item)" min="1" class="form-input table-input highlight-qty" /></td>
+                <td><strong style="color: #475569;">{{ item.uom }}</strong></td>
+                <td><input type="number" [(ngModel)]="item.unitPrice" (ngModelChange)="onCalculateEditLine(item)" min="0" class="form-input table-input" /></td>
+                <td><strong style="color: #059669;">₹{{ item.totalAmount | number:'1.0-0' }}</strong></td>
+                <td><button type="button" class="btn-icon-danger" (click)="onRemoveEditLineItem(i)"><app-icon name="trash" [size]="14"></app-icon></button></td>
+              </tr>
+              <tr *ngIf="!editingPo.lineItems || editingPo.lineItems.length === 0">
+                <td colspan="8" style="text-align: center; color: #64748B; padding: 14px; font-weight: 600;">
+                  ⚠️ No products attached. Click "+ Add SKU Line Item" below to add a product.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="onAddEditLineItem()">+ Add SKU Line Item</button>
+          <div style="font-size: 14px; font-weight: 800; color: #0F172A;">
+            Grand Total Value: <span style="color: #2563EB; font-size: 16px;">₹{{ getEditPoTotalAmount() | number:'1.0-0' }}</span>
+          </div>
+        </div>
+
+        <!-- 2. REVISION AUDIT LOG SECOND (Compact Scrollable Box) -->
+        <div *ngIf="editingPo.revisionHistory &amp;&amp; editingPo.revisionHistory.length &gt; 0" style="background-color: #F8FAFC; border: 1px solid #CBD5E1; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; max-height: 110px; overflow-y: auto;">
+          <div style="font-weight: 800; font-size: 11px; color: #475569; margin-bottom: 4px;">🔄 PO Revision Audit History ({{ editingPo.revisionCount || editingPo.revisionHistory.length }} Revisions)</div>
+          <div *ngFor="let rev of editingPo.revisionHistory" style="font-size: 11px; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px dashed #CBD5E1;">
+            <div style="display: flex; justify-content: space-between; font-weight: 700; color: #0F172A;">
+              <span>Revision #{{ rev.revisionNumber }} — Requested by Manager</span>
+              <span style="color: #64748B;">{{ rev.requestedAt }}</span>
+            </div>
+            <div style="color: #D97706; font-weight: 600;">Manager Feedback: "{{ rev.managerComment }}"</div>
+            <div *ngIf="rev.resubmittedAt" style="color: #059669; font-size: 10px; margin-top: 2px;">
+              ✓ Creator Resubmitted at {{ rev.resubmittedAt }} <span *ngIf="rev.resubmittedNotes">({{ rev.resubmittedNotes }})</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" style="font-weight: 800; color: #0F172A;">Manager Authorization / Revision Remarks *</label>
+          <textarea [(ngModel)]="approvalRemarks" rows="2" class="form-input" style="font-weight: 600; color: #0F172A;" placeholder="Enter notes or revision instructions for PO creator..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" style="color: #DC2626; border-color: #FCA5A5;" (click)="onRejectEditedPo()">
+            ❌ Reject PO
+          </button>
+          <button class="btn btn-secondary" style="color: #D97706; border-color: #FCD34D; background-color: #FFFBEB;" (click)="onRequestPoRevision()">
+            ⚠️ Request Revision / Item Changes
+          </button>
+          <button class="btn btn-primary" style="background-color: #10B981; border-color: #059669;" (click)="onApproveEditedPo()">
+            ✓ Approve &amp; Send PO Email to Supplier
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Creator Edit & Resubmit PO Modal -->
+  <div *ngIf="showCreatorEditModal && creatorEditingPo" class="modal-overlay" (click)="showCreatorEditModal = false">
+    <div class="modal-card po-modal-card" (click)="$event.stopPropagation()" style="max-width: 750px;">
+      <div class="modal-header" style="background-color: #D97706;">
+        <div>
+          <span class="modal-tag" style="background-color: #FEF3C7; color: #B45309;">Purchase Order Revision &amp; Resubmission</span>
+          <h3 class="modal-title" style="color: #FFFFFF;">Resubmit PO ({{ creatorEditingPo.poNumber }})</h3>
+        </div>
+        <button class="close-btn" style="color: #FFFFFF;" (click)="showCreatorEditModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body" style="max-height: 78vh; overflow-y: auto; padding: 16px;">
+        <div *ngIf="creatorEditingPo.managerRejectionComment" style="background-color: #FEF3C7; border: 1px solid #FCD34D; padding: 12px; border-radius: 8px; font-size: 13px; color: #92400E; margin-bottom: 14px;">
+          <div style="font-weight: 800; text-transform: uppercase; font-size: 11px; margin-bottom: 2px;">⚠️ Manager Revision Request &amp; Feedback:</div>
+          <div style="font-weight: 600; color: #78350F;">"{{ creatorEditingPo.managerRejectionComment }}"</div>
+        </div>
+
+        <div class="section-title">Modify Products, Quantities &amp; Prices</div>
+        <div style="max-height: 180px; overflow-y: auto; margin-bottom: 14px; border: 1px solid #CBD5E1; border-radius: 6px;">
+          <table class="wms-table sub-items-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>SKU Code</th>
+                <th>Description</th>
+                <th style="width: 90px;">Ordered Qty</th>
+                <th style="width: 70px;">UOM</th>
+                <th style="width: 100px;">Unit Price (₹)</th>
+                <th style="width: 110px;">Total (₹)</th>
+                <th style="width: 40px;">Del</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of creatorEditingPo.lineItems; let i = index">
+                <td>{{ i + 1 }}</td>
+                <td>
+                  <div style="font-weight: 800; color: #1E40AF; font-size: 13px; margin-bottom: 3px;">
+                    {{ item.skuCode }}
+                  </div>
+                  <select [(ngModel)]="item.skuCode" (ngModelChange)="onEditSkuChange(item)" class="form-input select-input table-select" style="font-size: 11px; padding: 2px 4px; min-width: 140px; background-color: #F8FAFC;">
+                    <option *ngFor="let s of skus" [value]="s.code">
+                      Change to: {{ s.code }}
+                    </option>
+                  </select>
+                </td>
+                <td>
+                  <input type="text" [(ngModel)]="item.skuDescription" class="form-input table-input" style="font-weight: 600; color: #0F172A;" />
+                </td>
+                <td><input type="number" [(ngModel)]="item.orderedQty" (ngModelChange)="onCalculateCreatorLine(item)" min="1" class="form-input table-input highlight-qty" /></td>
+                <td><strong style="color: #475569;">{{ item.uom }}</strong></td>
+                <td><input type="number" [(ngModel)]="item.unitPrice" (ngModelChange)="onCalculateCreatorLine(item)" min="0" class="form-input table-input" /></td>
+                <td><strong style="color: #059669;">₹{{ item.totalAmount | number:'1.0-0' }}</strong></td>
+                <td><button type="button" class="btn-icon-danger" (click)="onRemoveCreatorLineItem(i)"><app-icon name="trash" [size]="14"></app-icon></button></td>
+              </tr>
+              <tr *ngIf="!creatorEditingPo.lineItems || creatorEditingPo.lineItems.length === 0">
+                <td colspan="8" style="text-align: center; color: #64748B; padding: 14px; font-weight: 600;">
+                  ⚠️ No products attached. Click "+ Add SKU Line Item" below to add a product.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="onAddCreatorLineItem()">+ Add SKU Line Item</button>
+          <div style="font-size: 14px; font-weight: 800; color: #0F172A;">
+            Updated Total Value: <span style="color: #2563EB; font-size: 16px;">₹{{ getCreatorPoTotalAmount() | number:'1.0-0' }}</span>
+          </div>
+        </div>
+
+        <div class="form-group margin-top-sm">
+          <label class="form-label">Creator Revision Notes</label>
+          <textarea [(ngModel)]="creatorNotes" rows="2" class="form-input" placeholder="Explain changes made per manager request..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showCreatorEditModal = false">Cancel</button>
+          <button class="btn btn-primary" style="background-color: #2563EB; border-color: #1D4ED8;" (click)="onResubmitPo()">
+            ✓ Resubmit PO for Manager Approval
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Automated Supplier Email Dispatch Modal -->
+  <div *ngIf="showEmailNotificationModal && sentEmailDetails" class="modal-overlay" (click)="showEmailNotificationModal = false">
+    <div class="modal-card po-modal-card" (click)="$event.stopPropagation()" style="max-width: 600px;">
+      <div class="modal-header" style="background-color: #059669;">
+        <div>
+          <span class="modal-tag" style="background-color: #A7F3D0; color: #065F46;">Automated Supplier Dispatch</span>
+          <h3 class="modal-title" style="color: #FFFFFF;">📧 Supplier Email Sent Successfully</h3>
+        </div>
+        <button class="close-btn" style="color: #FFFFFF;" (click)="showEmailNotificationModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div style="background-color: #ECFDF5; border: 1px solid #6EE7B7; padding: 12px; border-radius: 8px; font-size: 13px; color: #065F46; margin-bottom: 14px;">
+          <div>PO Reference: <strong style="color: #047857;">{{ sentEmailDetails.poNumber }}</strong></div>
+          <div>Supplier Email: <strong>{{ sentEmailDetails.supplierEmail }}</strong></div>
+          <div>Dispatched At: <strong>{{ sentEmailDetails.sentAt }}</strong> | Value: <strong>₹{{ sentEmailDetails.totalAmount | number:'1.0-0' }}</strong></div>
+        </div>
+
+        <div style="font-size: 12px; color: #475569; font-style: italic; text-align: center;">
+          The purchase order has been approved and emailed to the supplier. Supplier can now generate the Advance Shipping Notice (ASN).
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-primary" style="background-color: #059669; border-color: #047857;" (click)="showEmailNotificationModal = false">
+            Close &amp; Finish
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

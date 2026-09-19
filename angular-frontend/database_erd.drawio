@@ -1,0 +1,148 @@
+<mxfile host="Electron" modified="2026-08-27T10:00:00.000Z" agent="5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.6.8 Chrome/114.0.5735.289 Electron/25.8.3 Safari/537.36" version="21.6.8" type="device">
+  <diagram id="WMS-ERD" name="WMS Complete Masters ERD">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- Title Header -->
+        <mxCell id="title" value="Cold Storage WMS: Complete Master &amp; Transactional ERD Diagram (8 Masters + 6 Transactional Tables)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="100" y="15" width="960" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- MASTER 1: USERS -->
+        <mxCell id="tbl_users" value="[M1] users (RBAC Master)&#10;---------------------&#10;user_id (PK)&#10;username (UK)&#10;full_name, email&#10;role, assigned_site" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#0F172A;fontColor=#0F172A;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="60" width="170" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- MASTER 2: CLIENTS -->
+        <mxCell id="tbl_clients" value="[M2] clients (3PL Accounts)&#10;---------------------&#10;client_id (PK)&#10;client_code (UK)&#10;name, contact_email" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#1E40AF;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="180" width="170" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- MASTER 3: SUPPLIERS -->
+        <mxCell id="tbl_suppliers" value="[M3] suppliers (Vendors)&#10;---------------------&#10;supplier_id (PK)&#10;supplier_code (UK)&#10;name, contact_email" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="290" width="170" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- MASTER 4: CARRIERS -->
+        <mxCell id="tbl_carriers" value="[M4] carriers (Reefer Fleet)&#10;---------------------&#10;carrier_id (PK)&#10;carrier_code (UK)&#10;name, fleet_type" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#C2410C;fontColor=#9A3412;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="400" width="170" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- MASTER 5: EQUIPMENTS (MHE) -->
+        <mxCell id="tbl_equipments" value="[M5] equipments (MHE)&#10;---------------------&#10;equipment_id (PK)&#10;equipment_code (UK)&#10;name, equipment_type&#10;operating_temp_min/max&#10;status" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#FDF4FF;strokeColor=#A21CAF;fontColor=#701A75;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="510" width="170" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- MASTER 6: DOCK_DOORS -->
+        <mxCell id="tbl_docks" value="[M6] dock_doors (Loading Bays)&#10;---------------------&#10;dock_id (PK)&#10;dock_number (UK)&#10;site_complex, dock_type&#10;temperature_seal, status" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;fontColor=#166534;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="640" width="170" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- MASTER 7: SKUS -->
+        <mxCell id="tbl_skus" value="[M7] skus (Product Catalog)&#10;---------------------&#10;sku_id (PK), sku_code (UK)&#10;description, target_temp_setpoint&#10;temp_class, fefo_enabled&#10;length_m, width_m, height_m, weight_kg" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#92400E;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="230" y="510" width="220" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- MASTER 8: LOCATION_NODES -->
+        <mxCell id="tbl_locations" value="[M8] location_nodes (Spatial Bins)&#10;---------------------&#10;location_id (PK), complex, building&#10;zone_name, zone_type, target_temp&#10;coord_x, coord_y, coord_z (3D)&#10;bin_length_m, bin_width_m, bin_height_m&#10;max_weight_kg" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#14532D;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="770" y="60" width="240" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- TRANSACTIONAL 1: PURCHASE_ORDERS -->
+        <mxCell id="tbl_pos" value="purchase_orders&#10;---------------------&#10;po_id (PK), po_number (UK)&#10;supplier_id (FK), client_id (FK)&#10;order_date, status" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#1E40AF;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="250" y="240" width="180" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- TRANSACTIONAL 2: PO_LINE_ITEMS -->
+        <mxCell id="tbl_po_items" value="po_line_items&#10;---------------------&#10;po_line_id (PK)&#10;po_id (FK), sku_id (FK)&#10;ordered_qty, received_qty, unit_price" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#1E40AF;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="250" y="370" width="180" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- TRANSACTIONAL 3: GOODS_RECEIPTS -->
+        <mxCell id="tbl_grn" value="goods_receipts (GRN)&#10;---------------------&#10;grn_id (PK), grn_number (UK)&#10;po_id (FK), carrier_id (FK), dock_id (FK)&#10;truck_temp_reading, received_by_user_id (FK)" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="480" y="230" width="240" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- TRANSACTIONAL 4: GRN_LINE_ITEMS -->
+        <mxCell id="tbl_grn_items" value="grn_line_items&#10;---------------------&#10;grn_line_id (PK), grn_id (FK), sku_id (FK)&#10;lot_number, expiry_date&#10;passed_qty / hold_qty / failed_qty&#10;qc_status, qc_inspected_by_user_id (FK)" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#92400E;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="480" y="420" width="240" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- TRANSACTIONAL 5: FUA_STORAGE_UNITS -->
+        <mxCell id="tbl_fuas" value="fua_storage_units (Pallet LPN)&#10;---------------------&#10;fua_id (PK), pallet_lpn_code (UK)&#10;grn_line_id (FK), client_id (FK), sku_id (FK)&#10;location_id (FK), assigned_equipment_id (FK)&#10;bin_address, status" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#1E40AF;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="770" y="240" width="260" height="160" as="geometry" />
+        </mxCell>
+
+        <!-- TRANSACTIONAL 6: QC_DISPOSITION_RECORDS -->
+        <mxCell id="tbl_dispositions" value="qc_disposition_records (Module 26)&#10;---------------------&#10;disposition_id (PK), fua_id (FK)&#10;disposition_action (Scrapped / RTV / Release)&#10;reason, cert_or_rma_number&#10;disposition_by_user_id (FK)" style="shape=table;startSize=24;boxStyle=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#7F1D1D;fontStyle=1;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="770" y="450" width="260" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- FOREIGN KEY CONNECTORS -->
+        <mxCell id="fk_1" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#2563EB;fontColor=#2563EB;fontSize=10;" edge="1" parent="1" source="tbl_clients" target="tbl_pos">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_2" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#475569;fontColor=#475569;fontSize=10;" edge="1" parent="1" source="tbl_suppliers" target="tbl_pos">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_3" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#2563EB;fontColor=#2563EB;fontSize=10;" edge="1" parent="1" source="tbl_pos" target="tbl_po_items">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_4" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#D97706;fontColor=#D97706;fontSize=10;" edge="1" parent="1" source="tbl_skus" target="tbl_po_items">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_5" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#2563EB;fontColor=#2563EB;fontSize=10;" edge="1" parent="1" source="tbl_pos" target="tbl_grn">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_6" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#C2410C;fontColor=#C2410C;fontSize=10;" edge="1" parent="1" source="tbl_carriers" target="tbl_grn">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_7" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#15803D;fontColor=#15803D;fontSize=10;" edge="1" parent="1" source="tbl_docks" target="tbl_grn">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_8" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#475569;fontColor=#475569;fontSize=10;" edge="1" parent="1" source="tbl_grn" target="tbl_grn_items">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_9" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#D97706;fontColor=#D97706;fontSize=10;" edge="1" parent="1" source="tbl_skus" target="tbl_grn_items">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_10" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#16A34A;fontColor=#16A34A;fontSize=10;" edge="1" parent="1" source="tbl_locations" target="tbl_fuas">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_11" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#A21CAF;fontColor=#A21CAF;fontSize=10;" edge="1" parent="1" source="tbl_equipments" target="tbl_fuas">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_12" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#DC2626;fontColor=#DC2626;fontSize=10;" edge="1" parent="1" source="tbl_fuas" target="tbl_dispositions">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_13" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#0F172A;fontColor=#0F172A;fontSize=10;" edge="1" parent="1" source="tbl_users" target="tbl_grn">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fk_14" value="1 : N" style="endArrow=ERoneToMany;html=1;rounded=0;strokeColor=#0F172A;fontColor=#0F172A;fontSize=10;" edge="1" parent="1" source="tbl_users" target="tbl_dispositions">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="110" y="740" />
+              <mxPoint x="900" y="740" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

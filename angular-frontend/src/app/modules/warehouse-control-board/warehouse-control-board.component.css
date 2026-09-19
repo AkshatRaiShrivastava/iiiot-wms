@@ -1,0 +1,151 @@
+.control-board-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.page-desc {
+  font-size: 13px;
+  color: #64748B;
+  margin: 0;
+}
+
+.active-counter-pills {
+  display: flex;
+  gap: 10px;
+}
+
+.pill {
+  padding: 8px 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-color);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pill-blue { border-left: 4px solid #3B82F6; }
+.pill-green { border-left: 4px solid #10B981; }
+
+.kpi-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.kpi-card {
+  padding: 16px;
+}
+
+.border-gray { border-left: 4px solid #94A3B8; }
+.border-amber { border-left: 4px solid #F59E0B; }
+.border-blue { border-left: 4px solid #3B82F6; }
+.border-green { border-left: 4px solid #10B981; }
+
+.bg-amber { background-color: #FEF3C7 !important; }
+.bg-blue { background-color: #EFF6FF !important; }
+.bg-green { background-color: #ECFDF5 !important; }
+
+.text-gray { color: #64748B; }
+.text-amber { color: #B45309; }
+.text-blue { color: #1D4ED8; }
+.text-green { color: #047857; }
+.text-dark { color: #0F172A; }
+
+.kpi-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kpi-val {
+  font-size: 24px;
+  font-weight: 800;
+  margin-top: 4px;
+}
+
+.kpi-sub {
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.state-filter-chips {
+  display: flex;
+  gap: 6px;
+  background-color: #FFFFFF;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+}
+
+.chip-btn {
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  background-color: transparent;
+  color: #64748B;
+}
+
+.chip-btn.active {
+  background-color: var(--brand-navy);
+  color: #FFFFFF;
+}
+
+.category-select-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.select-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.table-card {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.task-code {
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.sku-desc {
+  font-weight: 600;
+}
+
+.resource-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}

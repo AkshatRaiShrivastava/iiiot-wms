@@ -1,0 +1,32 @@
+# ---- Angular / Node ----
+angular-frontend/node_modules/
+angular-frontend/dist/
+angular-frontend/.angular/
+angular-frontend/.angular/cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---- .NET ----
+dotent_backend/**/bin/
+dotent_backend/**/obj/
+dotent_backend/**/*.user
+dotent_backend/**/.vs/
+
+# ---- IDE / editor ----
+.vscode/
+.idea/
+*.swp
+
+# ---- Gemini / Antigravity IDE scratch ----
+.gemini/
+scratch/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Env / secrets ----
+*.env
+.env.local
+appsettings.Development.json

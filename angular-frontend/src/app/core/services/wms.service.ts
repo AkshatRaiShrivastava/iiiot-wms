@@ -41,6 +41,36 @@ import type {
   UserGroup,
 } from '../models/wms.types';
 import {
+  INITIAL_PURCHASE_ORDERS,
+  INITIAL_ASNS,
+  INITIAL_CLIENTS,
+  INITIAL_SKUS,
+  INITIAL_FUAS,
+  INITIAL_GRNS,
+  INITIAL_PUTAWAY_TASKS,
+  INITIAL_DISPATCHES,
+  INITIAL_CALENDAR_TASKS,
+  INITIAL_WAVES,
+  INITIAL_ORDERS,
+  INITIAL_PICK_TASKS,
+  INITIAL_CARTONS,
+  INITIAL_CYCLE_VARIANCES,
+  INITIAL_SENSORS,
+  INITIAL_RFID_EVENTS,
+  INITIAL_CAMERAS,
+  INITIAL_ANPR_LOGS,
+  INITIAL_ALERTS,
+  INITIAL_PREDICTIVE_INSIGHTS,
+  INITIAL_LOCATIONS,
+  INITIAL_EQUIPMENTS,
+  INITIAL_TRANSPORTS,
+  INITIAL_DRIVERS,
+  INITIAL_REGIONS,
+  INITIAL_RECEPTION_DOCS,
+  INITIAL_CARGO_TYPES,
+  INITIAL_INTEGRATIONS,
+  INITIAL_USERS,
+  INITIAL_USER_GROUPS,
   ROLE_PERMISSIONS_CONFIG,
 } from '../mock-data/seed-data';
 
@@ -97,46 +127,46 @@ export class WmsService implements OnDestroy {
   public liveSimulation$: Observable<boolean> = this.liveSimulationSubject.asObservable();
 
   // Domain state subjects
-  private clientsSubject = new BehaviorSubject<ClientCompany[]>([]);
+  private clientsSubject = new BehaviorSubject<ClientCompany[]>(INITIAL_CLIENTS);
   public clients$: Observable<ClientCompany[]> = this.clientsSubject.asObservable();
 
-  private skusSubject = new BehaviorSubject<SkuItem[]>([]);
+  private skusSubject = new BehaviorSubject<SkuItem[]>(INITIAL_SKUS);
   public skus$: Observable<SkuItem[]> = this.skusSubject.asObservable();
 
-  private fuasSubject = new BehaviorSubject<FuaItem[]>([]);
+  private fuasSubject = new BehaviorSubject<FuaItem[]>(INITIAL_FUAS);
   public fuas$: Observable<FuaItem[]> = this.fuasSubject.asObservable();
 
-  private grnsSubject = new BehaviorSubject<GrnItem[]>([]);
+  private grnsSubject = new BehaviorSubject<GrnItem[]>(INITIAL_GRNS);
   public grns$: Observable<GrnItem[]> = this.grnsSubject.asObservable();
 
-  private putawayTasksSubject = new BehaviorSubject<PutawayTask[]>([]);
+  private putawayTasksSubject = new BehaviorSubject<PutawayTask[]>(INITIAL_PUTAWAY_TASKS);
   public putawayTasks$: Observable<PutawayTask[]> = this.putawayTasksSubject.asObservable();
 
-  private dispatchesSubject = new BehaviorSubject<DispatchItem[]>([]);
+  private dispatchesSubject = new BehaviorSubject<DispatchItem[]>(INITIAL_DISPATCHES);
   public dispatches$: Observable<DispatchItem[]> = this.dispatchesSubject.asObservable();
 
-  private asnsSubject = new BehaviorSubject<AsnNotice[]>([]);
+  private asnsSubject = new BehaviorSubject<AsnNotice[]>(INITIAL_ASNS);
   public asns$: Observable<AsnNotice[]> = this.asnsSubject.asObservable();
 
-  private calendarTasksSubject = new BehaviorSubject<CalendarTask[]>([]);
+  private calendarTasksSubject = new BehaviorSubject<CalendarTask[]>(INITIAL_CALENDAR_TASKS);
   public calendarTasks$: Observable<CalendarTask[]> = this.calendarTasksSubject.asObservable();
 
-  private wavesSubject = new BehaviorSubject<WaveItem[]>([]);
+  private wavesSubject = new BehaviorSubject<WaveItem[]>(INITIAL_WAVES);
   public waves$: Observable<WaveItem[]> = this.wavesSubject.asObservable();
 
-  private ordersSubject = new BehaviorSubject<OrderItem[]>([]);
+  private ordersSubject = new BehaviorSubject<OrderItem[]>(INITIAL_ORDERS);
   public orders$: Observable<OrderItem[]> = this.ordersSubject.asObservable();
 
-  private pickTasksSubject = new BehaviorSubject<PickTask[]>([]);
+  private pickTasksSubject = new BehaviorSubject<PickTask[]>(INITIAL_PICK_TASKS);
   public pickTasks$: Observable<PickTask[]> = this.pickTasksSubject.asObservable();
 
-  private cartonsSubject = new BehaviorSubject<CartonItem[]>([]);
+  private cartonsSubject = new BehaviorSubject<CartonItem[]>(INITIAL_CARTONS);
   public cartons$: Observable<CartonItem[]> = this.cartonsSubject.asObservable();
 
-  private cycleVariancesSubject = new BehaviorSubject<CycleCountVariance[]>([]);
+  private cycleVariancesSubject = new BehaviorSubject<CycleCountVariance[]>(INITIAL_CYCLE_VARIANCES);
   public cycleVariances$: Observable<CycleCountVariance[]> = this.cycleVariancesSubject.asObservable();
 
-  private locationsSubject = new BehaviorSubject<LocationNode[]>([]);
+  private locationsSubject = new BehaviorSubject<LocationNode[]>(INITIAL_LOCATIONS);
   public locations$: Observable<LocationNode[]> = this.locationsSubject.asObservable();
 
   async addLocation(payload: Omit<LocationNode, 'id'>): Promise<void> {
@@ -158,22 +188,22 @@ export class WmsService implements OnDestroy {
     await this.apiService.deleteApiRecord('locations', locId);
   }
 
-  private sensorsSubject = new BehaviorSubject<SensorItem[]>([]);
+  private sensorsSubject = new BehaviorSubject<SensorItem[]>(INITIAL_SENSORS);
   public sensors$: Observable<SensorItem[]> = this.sensorsSubject.asObservable();
 
-  private rfidEventsSubject = new BehaviorSubject<RfidEvent[]>([]);
+  private rfidEventsSubject = new BehaviorSubject<RfidEvent[]>(INITIAL_RFID_EVENTS);
   public rfidEvents$: Observable<RfidEvent[]> = this.rfidEventsSubject.asObservable();
 
-  private camerasSubject = new BehaviorSubject<CameraItem[]>([]);
+  private camerasSubject = new BehaviorSubject<CameraItem[]>(INITIAL_CAMERAS);
   public cameras$: Observable<CameraItem[]> = this.camerasSubject.asObservable();
 
-  private anprLogsSubject = new BehaviorSubject<AnprEvent[]>([]);
+  private anprLogsSubject = new BehaviorSubject<AnprEvent[]>(INITIAL_ANPR_LOGS);
   public anprLogs$: Observable<AnprEvent[]> = this.anprLogsSubject.asObservable();
 
-  private alertsSubject = new BehaviorSubject<AlertItem[]>([]);
+  private alertsSubject = new BehaviorSubject<AlertItem[]>(INITIAL_ALERTS);
   public alerts$: Observable<AlertItem[]> = this.alertsSubject.asObservable();
 
-  private insightsSubject = new BehaviorSubject<PredictiveInsight[]>([]);
+  private insightsSubject = new BehaviorSubject<PredictiveInsight[]>(INITIAL_PREDICTIVE_INSIGHTS);
   public insights$: Observable<PredictiveInsight[]> = this.insightsSubject.asObservable();
 
   private masterSetupRecordsSubject = new BehaviorSubject<Record<string, any[]>>({});
@@ -418,19 +448,19 @@ export class WmsService implements OnDestroy {
     return this.masterSetupRecordsSubject.value;
   }
 
-  private equipmentsSubject = new BehaviorSubject<EquipmentItem[]>([]);
+  private equipmentsSubject = new BehaviorSubject<EquipmentItem[]>(INITIAL_EQUIPMENTS);
   public equipments$: Observable<EquipmentItem[]> = this.equipmentsSubject.asObservable();
 
-  private transportsSubject = new BehaviorSubject<TransportCompany[]>([]);
+  private transportsSubject = new BehaviorSubject<TransportCompany[]>(INITIAL_TRANSPORTS);
   public transports$: Observable<TransportCompany[]> = this.transportsSubject.asObservable();
 
-  private driversSubject = new BehaviorSubject<DriverItem[]>([]);
+  private driversSubject = new BehaviorSubject<DriverItem[]>(INITIAL_DRIVERS);
   public drivers$: Observable<DriverItem[]> = this.driversSubject.asObservable();
 
-  private usersSubject = new BehaviorSubject<UserProfile[]>([]);
+  private usersSubject = new BehaviorSubject<UserProfile[]>(INITIAL_USERS);
   public users$: Observable<UserProfile[]> = this.usersSubject.asObservable();
 
-  private userGroupsSubject = new BehaviorSubject<UserGroup[]>([]);
+  private userGroupsSubject = new BehaviorSubject<UserGroup[]>(INITIAL_USER_GROUPS);
   public userGroups$: Observable<UserGroup[]> = this.userGroupsSubject.asObservable();
 
   private rbacActiveTabSubject = new BehaviorSubject<'directory' | 'groups' | 'matrix' | 'skills'>('directory');
@@ -454,19 +484,19 @@ export class WmsService implements OnDestroy {
     this.selectedQcGrnIdSubject.next(grnId);
   }
 
-  private regionsSubject = new BehaviorSubject<RegionConfig[]>([]);
+  private regionsSubject = new BehaviorSubject<RegionConfig[]>(INITIAL_REGIONS);
   public regions$: Observable<RegionConfig[]> = this.regionsSubject.asObservable();
 
-  private receptionDocsSubject = new BehaviorSubject<ReceptionDocumentConfig[]>([]);
+  private receptionDocsSubject = new BehaviorSubject<ReceptionDocumentConfig[]>(INITIAL_RECEPTION_DOCS);
   public receptionDocs$: Observable<ReceptionDocumentConfig[]> = this.receptionDocsSubject.asObservable();
 
-  private cargoTypesSubject = new BehaviorSubject<CargoTransportTypeConfig[]>([]);
+  private cargoTypesSubject = new BehaviorSubject<CargoTransportTypeConfig[]>(INITIAL_CARGO_TYPES);
   public cargoTypes$: Observable<CargoTransportTypeConfig[]> = this.cargoTypesSubject.asObservable();
 
-  private integrationsSubject = new BehaviorSubject<IntegrationConnection[]>([]);
+  private integrationsSubject = new BehaviorSubject<IntegrationConnection[]>(INITIAL_INTEGRATIONS);
   public integrations$: Observable<IntegrationConnection[]> = this.integrationsSubject.asObservable();
 
-  private purchaseOrdersSubject = new BehaviorSubject<PurchaseOrder[]>([]);
+  private purchaseOrdersSubject = new BehaviorSubject<PurchaseOrder[]>(INITIAL_PURCHASE_ORDERS);
   public purchaseOrders$: Observable<PurchaseOrder[]> = this.purchaseOrdersSubject.asObservable();
 
   private simulationInterval: any;
@@ -837,74 +867,74 @@ export class WmsService implements OnDestroy {
   private async loadJsonServerData(): Promise<void> {
     try {
       const usersData = await this.apiService.fetchApiData<any[]>('users', []);
-      this.usersSubject.next(usersData || []);
+      if (usersData) this.usersSubject.next(usersData);
 
       const userGroupsData = await this.apiService.fetchApiData<any[]>('userGroups', []);
-      this.userGroupsSubject.next(userGroupsData || []);
+      if (userGroupsData) this.userGroupsSubject.next(userGroupsData);
 
       const clientsData = await this.apiService.fetchApiData<any[]>('clients', []);
-      this.clientsSubject.next(clientsData || []);
+      if (clientsData) this.clientsSubject.next(clientsData);
 
       const skusData = await this.apiService.fetchApiData<any[]>('skus', []);
-      this.skusSubject.next(skusData || []);
+      if (skusData) this.skusSubject.next(skusData);
 
       const fuasData = await this.apiService.fetchApiData<any[]>('fuas', []);
-      this.fuasSubject.next(fuasData || []);
+      if (fuasData) this.fuasSubject.next(fuasData);
 
       const grnsData = await this.apiService.fetchApiData<any[]>('grns', []);
-      this.grnsSubject.next(grnsData || []);
+      if (grnsData) this.grnsSubject.next(grnsData);
 
       const putawaysData = await this.apiService.fetchApiData<any[]>('putawayTasks', []);
-      this.putawayTasksSubject.next(putawaysData || []);
+      if (putawaysData) this.putawayTasksSubject.next(putawaysData);
 
       const dispatchesData = await this.apiService.fetchApiData<any[]>('dispatches', []);
-      this.dispatchesSubject.next(dispatchesData || []);
+      if (dispatchesData) this.dispatchesSubject.next(dispatchesData);
 
       const calendarData = await this.apiService.fetchApiData<any[]>('calendarTasks', []);
-      this.calendarTasksSubject.next(calendarData || []);
+      if (calendarData) this.calendarTasksSubject.next(calendarData);
 
       const wavesData = await this.apiService.fetchApiData<any[]>('waves', []);
-      this.wavesSubject.next(wavesData || []);
+      if (wavesData) this.wavesSubject.next(wavesData);
 
       const purchaseOrdersData = await this.apiService.fetchApiData<any[]>('purchaseOrders', []);
-      this.purchaseOrdersSubject.next(purchaseOrdersData || []);
+      if (purchaseOrdersData && purchaseOrdersData.length > 0) this.purchaseOrdersSubject.next(purchaseOrdersData);
 
       const asnsData = await this.apiService.fetchApiData<any[]>('asnNotices', []);
-      this.asnsSubject.next(asnsData || []);
+      if (asnsData && asnsData.length > 0) this.asnsSubject.next(asnsData);
 
       const ordersData = await this.apiService.fetchApiData<any[]>('orders', []);
-      this.ordersSubject.next(ordersData || []);
+      if (ordersData) this.ordersSubject.next(ordersData);
 
       const picksData = await this.apiService.fetchApiData<any[]>('pickTasks', []);
-      this.pickTasksSubject.next(picksData || []);
+      if (picksData) this.pickTasksSubject.next(picksData);
 
       const cartonsData = await this.apiService.fetchApiData<any[]>('cartons', []);
-      this.cartonsSubject.next(cartonsData || []);
+      if (cartonsData) this.cartonsSubject.next(cartonsData);
 
       const cycleData = await this.apiService.fetchApiData<any[]>('cycleVariances', []);
-      this.cycleVariancesSubject.next(cycleData || []);
+      if (cycleData) this.cycleVariancesSubject.next(cycleData);
 
       const alertsData = await this.apiService.fetchApiData<any[]>('alerts', []);
-      this.alertsSubject.next(alertsData || []);
+      if (alertsData) this.alertsSubject.next(alertsData);
 
       const equipmentData = await this.apiService.fetchApiData<any[]>('equipments', []);
-      this.equipmentsSubject.next(equipmentData || []);
+      if (equipmentData) this.equipmentsSubject.next(equipmentData);
 
       // Load Telemetry & Sensors from Backend API
       const sensorsData = await this.apiService.fetchApiData<any[]>('sensors', []);
-      this.sensorsSubject.next(sensorsData || []);
+      if (sensorsData) this.sensorsSubject.next(sensorsData);
 
       const camerasData = await this.apiService.fetchApiData<any[]>('cameras', []);
-      this.camerasSubject.next(camerasData || []);
+      if (camerasData) this.camerasSubject.next(camerasData);
 
       const rfidData = await this.apiService.fetchApiData<any[]>('rfidEvents', []);
-      this.rfidEventsSubject.next(rfidData || []);
+      if (rfidData) this.rfidEventsSubject.next(rfidData);
 
       const anprData = await this.apiService.fetchApiData<any[]>('anprEvents', []);
-      this.anprLogsSubject.next(anprData || []);
+      if (anprData) this.anprLogsSubject.next(anprData);
 
       const insightsData = await this.apiService.fetchApiData<any[]>('predictiveInsights', []);
-      this.insightsSubject.next(insightsData || []);
+      if (insightsData) this.insightsSubject.next(insightsData);
 
       // Load Location Master Setup endpoints (1-7) from Backend API
       const orgsData = await this.apiService.fetchApiData<any[]>('location-master/organizations', []);
@@ -952,7 +982,7 @@ export class WmsService implements OnDestroy {
       const adminScopesData = await this.apiService.fetchApiData<any[]>('superuser/admin-scopes', []);
       this.adminScopesSubject.next(adminScopesData || []);
     } catch (err) {
-      console.warn('Error loading live data from backend API.', err);
+      console.warn('Using local fallback seed data.', err);
     }
   }
 

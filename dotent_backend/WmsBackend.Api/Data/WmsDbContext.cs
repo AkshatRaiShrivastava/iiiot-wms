@@ -181,9 +181,8 @@ public class WmsDbContext : DbContext
             }
         }
 
-        // 3. Fallback to first active user in database (e.g., usr-01) if unauthenticated
-        var defaultUser = Users.Select(u => u.Id).FirstOrDefault();
-        return defaultUser ?? "usr-01";
+        // 3. Fallback to Singleton Root Superuser ONLY if unauthenticated or running system background task
+        return "usr-00";
     }
 
     public override int SaveChanges()

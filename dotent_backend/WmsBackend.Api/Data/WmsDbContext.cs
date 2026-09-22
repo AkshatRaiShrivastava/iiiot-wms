@@ -171,16 +171,19 @@ public class WmsDbContext : DbContext
             // 2. Try HTTP Request Headers (X-User-Id or Current-User-Id)
             if (httpContext.Request.Headers.TryGetValue("X-User-Id", out var headerUserId) && !string.IsNullOrEmpty(headerUserId))
             {
-                return headerUserId.ToString();
+                var candidate = headerUserId.ToString();
+                if (Users.Any(u => u.Id == candidate)) return candidate;
             }
             if (httpContext.Request.Headers.TryGetValue("Current-User-Id", out var currentHeaderId) && !string.IsNullOrEmpty(currentHeaderId))
             {
-                return currentHeaderId.ToString();
+                var candidate = currentHeaderId.ToString();
+                if (Users.Any(u => u.Id == candidate)) return candidate;
             }
         }
 
-        // 3. Fallback to Singleton Root Superuser ONLY if unauthenticated or running system background task
-        return "usr-00";
+        // 3. Fallback to first active user in database (e.g., usr-01) if unauthenticated
+        var defaultUser = Users.Select(u => u.Id).FirstOrDefault();
+        return defaultUser ?? "usr-01";
     }
 
     public override int SaveChanges()

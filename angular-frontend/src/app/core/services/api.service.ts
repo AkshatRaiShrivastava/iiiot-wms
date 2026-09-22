@@ -4,35 +4,27 @@ import { Injectable } from '@angular/core';
   providedIn: 'root',
 })
 export class ApiService {
-  private readonly springBootUrl = 'http://localhost:8082/api/v1';
-  private readonly jsonServerUrl = 'http://localhost:3000';
+  private readonly apiUrl = 'http://localhost:8082/api/v1';
 
   async fetchApiData<T>(endpoint: string, fallbackData: T): Promise<T> {
     try {
-      const springResponse = await fetch(`${this.springBootUrl}/${endpoint}`, {
+      const response = await fetch(`${this.apiUrl}/${endpoint}`, {
         headers: { 'Content-Type': 'application/json' },
       });
-      if (springResponse.ok) {
-        const result = await springResponse.json();
+      if (response.ok) {
+        const result = await response.json();
         return (result.data !== undefined ? result.data : result) as T;
       }
-      const jsonResponse = await fetch(`${this.jsonServerUrl}/${endpoint}`, {
-        headers: { 'Content-Type': 'application/json' },
-      });
-      if (jsonResponse.ok) {
-        const data = await jsonResponse.json();
-        return data as T;
-      }
-      throw new Error('API server returned error');
+      return fallbackData;
     } catch (error) {
-      console.warn(`REST Backend unreachable at ${endpoint}. Using seed memory state.`, error);
+      console.warn(`Backend API unreachable at ${endpoint}.`, error);
       return fallbackData;
     }
   }
 
   async createApiRecord<T>(endpoint: string, payload: any): Promise<T | null> {
     try {
-      const response = await fetch(`${this.springBootUrl}/${endpoint}`, {
+      const response = await fetch(`${this.apiUrl}/${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -41,14 +33,14 @@ export class ApiService {
       const result = await response.json();
       return (result.data !== undefined ? result.data : result) as T;
     } catch (error) {
-      console.warn(`POST to ${this.springBootUrl}/${endpoint} failed. Updated in memory.`, error);
+      console.warn(`POST to ${this.apiUrl}/${endpoint} failed.`, error);
       return null;
     }
   }
 
   async updateApiRecord<T>(endpoint: string, id: string | number, payload: any): Promise<T | null> {
     try {
-      const response = await fetch(`${this.springBootUrl}/${endpoint}/${id}`, {
+      const response = await fetch(`${this.apiUrl}/${endpoint}/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -57,19 +49,19 @@ export class ApiService {
       const result = await response.json();
       return (result.data !== undefined ? result.data : result) as T;
     } catch (error) {
-      console.warn(`PUT to ${this.springBootUrl}/${endpoint}/${id} failed. Updated in memory.`, error);
+      console.warn(`PUT to ${this.apiUrl}/${endpoint}/${id} failed.`, error);
       return null;
     }
   }
 
   async deleteApiRecord(endpoint: string, id: string | number): Promise<boolean> {
     try {
-      const response = await fetch(`${this.springBootUrl}/${endpoint}/${id}`, {
+      const response = await fetch(`${this.apiUrl}/${endpoint}/${id}`, {
         method: 'DELETE',
       });
       return response.ok;
     } catch (error) {
-      console.warn(`DELETE to ${this.springBootUrl}/${endpoint}/${id} failed. Removed in memory.`, error);
+      console.warn(`DELETE to ${this.apiUrl}/${endpoint}/${id} failed.`, error);
       return false;
     }
   }

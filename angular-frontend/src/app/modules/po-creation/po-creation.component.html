@@ -161,7 +161,7 @@
             <td>
               <div class="action-buttons">
                 <!-- Manager Approval Button -->
-                <button *ngIf="po.status === 'Pending Approval' || po.status === 'Draft'" class="btn btn-primary btn-sm" (click)="openApprovalModal(po)">
+                <button *ngIf="po.status === 'Pending Approval' || po.status === 'Draft' || po.status === 'Issued'" class="btn btn-primary btn-sm" (click)="openApprovalModal(po)">
                   Approval
                 </button>
                 <!-- Creator Edit & Resubmit Button -->
@@ -621,7 +621,7 @@ Warehouse Procurement Desk (ColdStorage WMS)
         <div class="footer-buttons">
           <button class="btn btn-secondary" (click)="showCreateModal = false">Cancel</button>
           <button class="btn btn-secondary" (click)="onCreatePo('Draft')">Save as Draft</button>
-          <button class="btn btn-primary" (click)="onCreatePo('Issued')">Create &amp; Issue PO</button>
+          <button class="btn btn-primary" (click)="onCreatePo('Issued')">Create &amp; Submit for Approval</button>
         </div>
       </div>
     </div>

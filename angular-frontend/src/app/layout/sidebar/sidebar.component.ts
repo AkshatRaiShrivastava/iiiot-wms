@@ -32,6 +32,7 @@ export class SidebarComponent implements OnInit {
   currentUser: UserProfile | null = null;
   activeModuleId = 1;
   activeRbacTab: 'directory' | 'groups' | 'matrix' | 'skills' = 'directory';
+  activeQcTab: 'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs' = 'inbound-qc';
 
   // Search & Collapsible State
   searchQuery = '';
@@ -67,12 +68,27 @@ export class SidebarComponent implements OnInit {
       ],
     },
     {
-      name: 'Fulfillment & Quality',
+      name: 'Quality & Compliance (QC)',
+      modules: [
+        {
+          id: 26,
+          name: 'Quality Control & Inspection Hub',
+          icon: 'shield',
+          submodules: [
+            { id: 'inbound-qc', name: 'Inbound QC Inspection Queue', icon: 'boxes' },
+            { id: 'quarantine', name: 'Quarantine & Isolation Zone', icon: 'alert-triangle' },
+            { id: 'disposition', name: 'Scrap & RTV Disposition', icon: 'trash-2' },
+            { id: 'audit-logs', name: 'QC Audit Logs & COA Records', icon: 'file-text' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'Fulfillment & Warehouse Ops',
       modules: [
         { id: 8, name: 'Order Pipeline & Waves', icon: 'layers' },
         { id: 9, name: 'Picking & Pack Verify', icon: 'boxes' },
         { id: 10, name: 'Cycle Counting & Audits', icon: 'search' },
-        { id: 26, name: 'QC Hold & Quarantine Disposition', icon: 'alert-triangle' },
         { id: 11, name: 'IoT Telemetry Network', icon: 'cpu' },
         { id: 28, name: 'Warehouse Heatmap Analytics', icon: 'layers' },
         { id: 12, name: 'Video Analytics & ANPR', icon: 'video' },
@@ -124,6 +140,7 @@ export class SidebarComponent implements OnInit {
     });
     this.wmsService.activeModuleId$.subscribe((id) => (this.activeModuleId = id));
     this.wmsService.rbacActiveTab$.subscribe((tab) => (this.activeRbacTab = tab));
+    this.wmsService.qcActiveTab$.subscribe((tab) => (this.activeQcTab = tab));
   }
 
   getFirstAccessibleModuleId(): number {
@@ -237,8 +254,10 @@ export class SidebarComponent implements OnInit {
   onSelectSubmodule(moduleId: number, tabId: string, event?: Event): void {
     if (event) event.stopPropagation();
     this.onSelectModule(moduleId);
-    if (tabId === 'directory' || tabId === 'groups' || tabId === 'matrix' || tabId === 'skills') {
+    if (moduleId === 20 && (tabId === 'directory' || tabId === 'groups' || tabId === 'matrix' || tabId === 'skills')) {
       this.wmsService.setRbacActiveTab(tabId);
+    } else if (moduleId === 26 && (tabId === 'inbound-qc' || tabId === 'quarantine' || tabId === 'disposition' || tabId === 'audit-logs')) {
+      this.wmsService.setQcActiveTab(tabId);
     }
   }
 

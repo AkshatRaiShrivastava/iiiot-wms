@@ -18,6 +18,21 @@ public class UsersController : ApiControllerBase<User>
 
     protected override string GetEntityId(User entity) => entity.Id;
 
+    [HttpPost]
+    public override async Task<IActionResult> Create([FromBody] User entity)
+    {
+        if (entity == null) return BadRequest(new { message = "Invalid user payload" });
+        try
+        {
+            var created = await _userService.CreateUserAccountAsync(entity);
+            return Ok(new { data = created });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpDelete("{id}")]
     public override async Task<IActionResult> Delete(string id)
     {
@@ -65,6 +80,21 @@ public class UserProfilesController : ApiControllerBase<UserProfile>
             return NotFound(new { message = $"UserProfile with ID {id} not found." });
         }
         return Ok(new { data = profile });
+    }
+
+    [HttpPost]
+    public override async Task<IActionResult> Create([FromBody] UserProfile entity)
+    {
+        if (entity == null) return BadRequest(new { message = "Invalid profile payload" });
+        try
+        {
+            var created = await _userService.CreateUserWithProfileAsync(entity);
+            return Ok(new { data = created });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPost("bulk")]

@@ -135,6 +135,15 @@ export class InboundGrnComponent implements OnInit {
   }
 
   openDispositionModule(): void {
+    this.wmsService.setQcActiveTab('quarantine');
+    this.wmsService.setActiveModuleId(26);
+  }
+
+  openQcInspectionScreen(grn?: GrnItem): void {
+    if (grn) {
+      this.wmsService.setSelectedQcGrnId(grn.id);
+    }
+    this.wmsService.setQcActiveTab('inbound-qc');
     this.wmsService.setActiveModuleId(26);
   }
 

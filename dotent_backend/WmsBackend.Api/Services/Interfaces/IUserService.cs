@@ -7,6 +7,8 @@ public interface IUserService
 {
     Task<IEnumerable<UserProfile>> GetAllProfilesAsync();
     Task<UserProfile?> GetProfileByIdAsync(string id);
+    Task<UserProfile> CreateUserWithProfileAsync(UserProfile profile);
+    Task<User> CreateUserAccountAsync(User user);
     Task<BulkUserResultDto> BulkCreateUsersAsync(List<BulkUserDto> dtos);
     Task<bool> SoftDeleteProfileAsync(string id);
     Task<bool> SoftDeleteAccountAsync(string id);

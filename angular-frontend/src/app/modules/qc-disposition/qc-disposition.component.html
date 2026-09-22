@@ -2,346 +2,969 @@
   <!-- Header -->
   <div class="header-row">
     <div>
-      <h2 class="page-title">QC Hold & Quarantine Disposition Management</h2>
-      <p class="page-desc">Manage non-conforming cargo isolation, execute Scrap/Condemn disposal, or trigger Return to Vendor (RTV)</p>
+      <h2 class="page-title">Quality Control &amp; Inbound Inspection Suite</h2>
+      <p class="page-desc">Inbound receipt gating, MIL-STD/AQL parameter verification, quarantine isolation &amp; defect disposition</p>
+    </div>
+    <div class="header-badges">
+      <span class="badge badge-blue">
+        <app-icon name="map-pin" [size]="14"></app-icon> {{ currentSite }}
+      </span>
+      <span class="badge badge-green" *ngIf="pendingInboundQcCount === 0">
+        ✓ Inbound Queue Clear
+      </span>
+      <span class="badge badge-amber" *ngIf="pendingInboundQcCount > 0">
+        ⚡ {{ pendingInboundQcCount }} Shipments Awaiting QC
+      </span>
     </div>
   </div>
 
   <!-- KPI Metrics Bar -->
   <div class="kpi-grid">
-    <div class="kpi-card card-amber">
-      <div class="kpi-label">QC Hold Items</div>
-      <div class="kpi-value text-amber">{{ totalHeldCount }}</div>
-      <div class="kpi-sub">Awaiting Lab / Re-Inspection</div>
+    <div class="kpi-card card-amber" (click)="setTab('inbound-qc')">
+      <div class="kpi-label">Pending Inbound QC</div>
+      <div class="kpi-value text-amber">{{ pendingInboundQcCount }}</div>
+      <div class="kpi-sub">Awaiting Line Inspection &amp; Release</div>
     </div>
-    <div class="kpi-card card-red">
+    <div class="kpi-card card-green">
+      <div class="kpi-label">Passed &amp; Released</div>
+      <div class="kpi-value text-green">{{ passedTodayCount }}</div>
+      <div class="kpi-sub">Routed to Putaway Storage</div>
+    </div>
+    <div class="kpi-card card-red" (click)="setTab('quarantine')">
       <div class="kpi-label">Quarantined Defect Items</div>
       <div class="kpi-value text-red">{{ totalQuarantineCount }}</div>
       <div class="kpi-sub">Isolated in Zone QZ-01-A</div>
     </div>
-    <div class="kpi-card card-gray">
-      <div class="kpi-label">Scrapped / Condemned</div>
-      <div class="kpi-value">{{ totalScrappedCount }}</div>
-      <div class="kpi-sub">Bio-Disposal Certificates</div>
+    <div class="kpi-card card-orange" (click)="setTab('quarantine')">
+      <div class="kpi-label">QC Hold (Lab / Retest)</div>
+      <div class="kpi-value text-orange">{{ totalHeldCount }}</div>
+      <div class="kpi-sub">Zone H-01 Hold Inventory</div>
     </div>
-    <div class="kpi-card card-blue">
+    <div class="kpi-card card-gray" (click)="setTab('disposition')">
+      <div class="kpi-label">Bio-Disposal / Scrapped</div>
+      <div class="kpi-value">{{ totalScrappedCount }}</div>
+      <div class="kpi-sub">Condemnation Certificates</div>
+    </div>
+    <div class="kpi-card card-blue" (click)="setTab('disposition')">
       <div class="kpi-label">Returned to Vendor (RTV)</div>
       <div class="kpi-value text-blue">{{ totalRtvCount }}</div>
-      <div class="kpi-sub">RMA Supplier Credit Notes</div>
+      <div class="kpi-sub">Supplier RMA Credit Notes</div>
     </div>
   </div>
 
   <!-- Main Card Container -->
   <div class="card disposition-main-card">
-    <!-- Filter Bar & Search -->
-    <div class="table-toolbar">
-      <div class="tab-buttons">
-        <button
-          [class]="'tab-btn ' + (activeTab === 'all' ? 'active' : '')"
-          (click)="setTab('all')"
-        >
-          All Pending Disposition ({{ heldItems.length }})
-        </button>
-        <button
-          [class]="'tab-btn ' + (activeTab === 'hold' ? 'active' : '')"
-          (click)="setTab('hold')"
-        >
-          QC Hold Only ({{ totalHeldCount }})
-        </button>
-        <button
-          [class]="'tab-btn ' + (activeTab === 'quarantine' ? 'active' : '')"
-          (click)="setTab('quarantine')"
-        >
-          Quarantined Only ({{ totalQuarantineCount }})
-        </button>
-        <button
-          [class]="'tab-btn ' + (activeTab === 'history' ? 'active' : '')"
-          (click)="setTab('history')"
-        >
-          Disposition History Log ({{ dispositionHistory.length }})
-        </button>
+    <!-- Domain Navigation Tabs -->
+    <div class="domain-tabs">
+      <button
+        [class]="'domain-tab ' + (activeTab === 'inbound-qc' ? 'active' : '')"
+        (click)="setTab('inbound-qc')"
+      >
+        <app-icon name="boxes" [size]="16"></app-icon>
+        Inbound QC Inspection Queue
+        <span class="tab-badge badge-amber" *ngIf="pendingInboundQcCount > 0">{{ pendingInboundQcCount }}</span>
+      </button>
+
+      <button
+        [class]="'domain-tab ' + (activeTab === 'quarantine' ? 'active' : '')"
+        (click)="setTab('quarantine')"
+      >
+        <app-icon name="alert-triangle" [size]="16"></app-icon>
+        Quarantine &amp; Hold Isolation
+        <span class="tab-badge badge-red" *ngIf="(totalQuarantineCount + totalHeldCount) > 0">
+          {{ totalQuarantineCount + totalHeldCount }}
+        </span>
+      </button>
+
+      <button
+        [class]="'domain-tab ' + (activeTab === 'disposition' ? 'active' : '')"
+        (click)="setTab('disposition')"
+      >
+        <app-icon name="trash-2" [size]="16"></app-icon>
+        Scrap &amp; RTV Disposition Log ({{ dispositionHistory.length }})
+      </button>
+
+      <button
+        [class]="'domain-tab ' + (activeTab === 'audit-logs' ? 'active' : '')"
+        (click)="setTab('audit-logs')"
+      >
+        <app-icon name="file-text" [size]="16"></app-icon>
+        QC Compliance &amp; Audit Trail ({{ auditLogs.length }})
+      </button>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 1: INBOUND QC INSPECTION QUEUE                                        -->
+    <!-- ========================================================================= -->
+    <div *ngIf="activeTab === 'inbound-qc'" class="tab-content-area">
+      <!-- Toolbar & Search -->
+      <div class="table-toolbar">
+        <div class="sub-filter-pills">
+          <button
+            [class]="'pill-btn ' + (grnFilter === 'pending' ? 'active' : '')"
+            (click)="setGrnFilter('pending')"
+          >
+            Pending Inspection ({{ pendingInboundQcCount }})
+          </button>
+          <button
+            [class]="'pill-btn ' + (grnFilter === 'hold' ? 'active' : '')"
+            (click)="setGrnFilter('hold')"
+          >
+            On Hold Only ({{ totalHeldCount }})
+          </button>
+          <button
+            [class]="'pill-btn ' + (grnFilter === 'completed' ? 'active' : '')"
+            (click)="setGrnFilter('completed')"
+          >
+            Passed / Completed ({{ passedTodayCount }})
+          </button>
+          <button
+            [class]="'pill-btn ' + (grnFilter === 'all' ? 'active' : '')"
+            (click)="setGrnFilter('all')"
+          >
+            All Receipts ({{ allGrns.length }})
+          </button>
+        </div>
+
+        <div class="search-box">
+          <input
+            type="text"
+            [(ngModel)]="grnSearchTerm"
+            (ngModelChange)="applyGrnFilters()"
+            class="form-input search-input"
+            placeholder="Search by GRN #, Supplier, Dock, SKU..."
+          />
+        </div>
       </div>
 
-      <div *ngIf="activeTab !== 'history'" class="search-box">
-        <input
-          type="text"
-          [(ngModel)]="searchTerm"
-          (ngModelChange)="applyFilters()"
-          class="form-input search-input"
-          placeholder="Search by SKU, FUA code, supplier, lot..."
-        />
+      <!-- Inbound GRN Inspection Table -->
+      <div class="table-responsive-wrapper">
+        <table class="wms-table">
+          <thead>
+            <tr>
+              <th style="width: 140px; text-align: left;">GRN #</th>
+              <th style="width: 110px; text-align: left;">Received Date</th>
+              <th style="width: 160px; text-align: left;">Supplier / Client</th>
+              <th style="width: 130px; text-align: left;">Dock &amp; Gate</th>
+              <th style="width: 120px; text-align: left;">Truck Plate</th>
+              <th style="width: 90px; text-align: center;">SKU Count</th>
+              <th style="width: 100px; text-align: center;">Total Qty</th>
+              <th style="width: 150px; text-align: center;">QC Status</th>
+              <th style="width: 220px; text-align: center;">Inspection Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let grn of filteredGrns" [class.highlight-pending]="grn.qcStatus === 'Pending QC'">
+              <td class="navy-text" style="text-align: left;">
+                <strong>{{ grn.grnNumber }}</strong>
+              </td>
+              <td style="text-align: left; font-size: 13px;">{{ grn.date }}</td>
+              <td style="text-align: left;">
+                <strong>{{ grn.supplierName }}</strong>
+              </td>
+              <td style="text-align: left;">
+                <span class="dock-tag">{{ grn.dock }}</span>
+              </td>
+              <td style="text-align: left; font-family: monospace; font-size: 12px;">{{ grn.truckPlate }}</td>
+              <td style="text-align: center;">{{ grn.skuCount }} SKUs</td>
+              <td style="text-align: center;">
+                <strong>{{ grn.receivedQty }}</strong> / {{ grn.expectedQty }}
+              </td>
+              <td style="text-align: center;">
+                <span
+                  class="badge"
+                  [ngClass]="{
+                    'badge-green': grn.qcStatus === 'Passed',
+                    'badge-amber': grn.qcStatus === 'Pending QC',
+                    'badge-orange': grn.qcStatus === 'Hold',
+                    'badge-red': grn.qcStatus === 'Failed',
+                    'badge-blue': grn.qcStatus === 'Pending Manager Verification'
+                  }"
+                >
+                  {{ grn.qcStatus }}
+                </span>
+              </td>
+              <td style="text-align: center;">
+                <div style="display: flex; gap: 6px; justify-content: center;">
+                  <button
+                    *ngIf="grn.qcStatus === 'Pending QC' || grn.qcStatus === 'Hold' || grn.qcStatus === 'Pending Manager Verification'"
+                    class="btn btn-primary btn-sm"
+                    (click)="openInspection(grn)"
+                  >
+                    <app-icon name="shield" [size]="14"></app-icon> Inspect QC
+                  </button>
+
+                  <button
+                    *ngIf="grn.qcStatus === 'Passed' || grn.qcStatus === 'Failed'"
+                    class="btn btn-secondary btn-sm"
+                    (click)="openInspection(grn)"
+                    title="Re-inspect or review findings"
+                  >
+                    Re-Inspect
+                  </button>
+
+                  <button
+                    *ngIf="grn.qcStatus === 'Passed'"
+                    class="btn btn-secondary btn-sm"
+                    (click)="viewInspectionCertificate(grn)"
+                    title="View & Print QC Certificate"
+                  >
+                    <app-icon name="file-text" [size]="14"></app-icon> Certificate
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="filteredGrns.length === 0">
+              <td colspan="9" class="empty-state-cell">
+                <div class="empty-state-box">
+                  <app-icon name="check-circle" [size]="32" class="empty-icon text-green"></app-icon>
+                  <h4>No Inbound Receipts Found</h4>
+                  <p>All inbound shipments for this filter have completed Quality Control inspection.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
-    <!-- Active Disposition Items Table (Pending Scrap or RTV) -->
-    <div *ngIf="activeTab !== 'history'" class="table-responsive-wrapper">
-      <table class="wms-table">
-        <thead>
-          <tr>
-            <th style="width: 150px; text-align: left;">FUA / Pallet LPN</th>
-            <th style="width: 140px; text-align: left;">SKU Code</th>
-            <th style="text-align: left;">Description</th>
-            <th style="width: 150px; text-align: left;">Client / Supplier</th>
-            <th style="width: 100px; text-align: center;">Qty</th>
-            <th style="width: 120px; text-align: left;">Lot #</th>
-            <th style="width: 160px; text-align: left;">Isolation Bin & Zone</th>
-            <th style="width: 110px; text-align: center;">QC Status</th>
-            <th style="width: 280px; text-align: center;">Disposition Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let item of filteredItems" [class.failed-qc-row]="item.status === 'Quarantined'" [class.hold-qc-row]="item.status === 'QC Hold'">
-            <td class="fua-code" style="text-align: left;">{{ item.code }}</td>
-            <td class="sku-code-highlight" style="text-align: left;">{{ item.skuCode }}</td>
-            <td style="text-align: left;">{{ item.skuDescription }}</td>
-            <td style="text-align: left;">{{ item.clientName }}</td>
-            <td style="text-align: center;"><strong>{{ item.qty }} {{ item.uom }}</strong></td>
-            <td style="text-align: left;"><span class="badge badge-gray">{{ item.lot }}</span></td>
-            <td style="text-align: left;">
-              <div class="bin-info">
-                <strong>{{ item.zone }}</strong>
-                <div class="sub-bin">{{ item.binLocation }}</div>
-              </div>
-            </td>
-            <td style="text-align: center;">
-              <span [class]="'badge ' + (item.status === 'Quarantined' ? 'badge-red' : 'badge-amber')">
-                {{ item.status }}
-              </span>
-            </td>
-            <td style="text-align: center;">
-              <div class="action-btn-group">
-                <!-- Action 1: Scrape / Condemn -->
-                <button
-                  type="button"
-                  class="btn btn-danger btn-xs"
-                  (click)="openScrapModal(item)"
-                  title="Condemn & Scrape Item"
-                >
-                  🗑 Scrape
-                </button>
+    <!-- ========================================================================= -->
+    <!-- TAB 2: QUARANTINE & HOLD ISOLATION ZONE (QZ-01)                           -->
+    <!-- ========================================================================= -->
+    <div *ngIf="activeTab === 'quarantine'" class="tab-content-area">
+      <!-- Toolbar & Filter -->
+      <div class="table-toolbar">
+        <div class="sub-filter-pills">
+          <button
+            [class]="'pill-btn ' + (heldFilter === 'all' ? 'active' : '')"
+            (click)="setHeldFilter('all')"
+          >
+            All Isolated Stock ({{ heldItems.length }})
+          </button>
+          <button
+            [class]="'pill-btn ' + (heldFilter === 'quarantine' ? 'active' : '')"
+            (click)="setHeldFilter('quarantine')"
+          >
+            Quarantine Defect ({{ totalQuarantineCount }})
+          </button>
+          <button
+            [class]="'pill-btn ' + (heldFilter === 'hold' ? 'active' : '')"
+            (click)="setHeldFilter('hold')"
+          >
+            QC Hold Only ({{ totalHeldCount }})
+          </button>
+        </div>
 
-                <!-- Action 2: Return to Vendor (RTV) -->
-                <button
-                  type="button"
-                  class="btn btn-amber btn-xs"
-                  (click)="openRtvModal(item)"
-                  title="Return to Supplier (RMA)"
-                >
-                  🚚 RTV
-                </button>
+        <div class="search-box">
+          <input
+            type="text"
+            [(ngModel)]="heldSearchTerm"
+            (ngModelChange)="applyHeldFilters()"
+            class="form-input search-input"
+            placeholder="Search by SKU, LPN code, lot, bin..."
+          />
+        </div>
+      </div>
 
-                <!-- Action 3: Repack & Release to Stock -->
-                <button
-                  type="button"
-                  class="btn btn-green btn-xs"
-                  (click)="openReleaseModal(item)"
-                  title="Repack damaged packaging & release to sellable stock"
-                >
-                  📦 Repack & Release
-                </button>
-              </div>
-            </td>
-          </tr>
-          <tr *ngIf="filteredItems.length === 0">
-            <td colSpan="9" class="empty-cell">No items requiring disposition in {{ currentSite }}.</td>
-          </tr>
-        </tbody>
-      </table>
+      <!-- Quarantine Inventory Table -->
+      <div class="table-responsive-wrapper">
+        <table class="wms-table">
+          <thead>
+            <tr>
+              <th style="width: 150px; text-align: left;">FUA / Pallet LPN</th>
+              <th style="width: 130px; text-align: left;">SKU Code</th>
+              <th style="text-align: left;">Description</th>
+              <th style="width: 150px; text-align: left;">Client / Supplier</th>
+              <th style="width: 90px; text-align: center;">Qty</th>
+              <th style="width: 110px; text-align: left;">Lot #</th>
+              <th style="width: 160px; text-align: left;">Isolation Bin &amp; Zone</th>
+              <th style="width: 110px; text-align: center;">QC Status</th>
+              <th style="width: 290px; text-align: center;">Disposition Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of filteredHeldItems" [class.failed-qc-row]="item.status === 'Quarantined'" [class.hold-qc-row]="item.status === 'QC Hold'">
+              <td class="fua-code" style="text-align: left;">{{ item.code }}</td>
+              <td class="sku-code-highlight" style="text-align: left;">{{ item.skuCode }}</td>
+              <td style="text-align: left;">{{ item.skuDescription }}</td>
+              <td style="text-align: left;">{{ item.clientName }}</td>
+              <td style="text-align: center;"><strong>{{ item.qty }} {{ item.uom }}</strong></td>
+              <td style="text-align: left;"><span class="badge badge-gray">{{ item.lot }}</span></td>
+              <td style="text-align: left;">
+                <div class="location-tag">
+                  <span class="zone-badge">{{ item.zone }}</span>
+                  <span class="bin-text">{{ item.binLocation }}</span>
+                </div>
+              </td>
+              <td style="text-align: center;">
+                <span class="badge" [ngClass]="item.status === 'Quarantined' ? 'badge-red' : 'badge-amber'">
+                  {{ item.status }}
+                </span>
+              </td>
+              <td style="text-align: center;">
+                <div class="action-buttons-group">
+                  <button
+                    class="btn btn-danger btn-xs"
+                    (click)="openScrapModal(item)"
+                    title="Condemn &amp; Scrap with Bio-Disposal Certificate"
+                  >
+                    <app-icon name="trash-2" [size]="12"></app-icon> Scrap
+                  </button>
+
+                  <button
+                    class="btn btn-blue btn-xs"
+                    (click)="openRtvModal(item)"
+                    title="Return to Vendor with RMA Credit Note"
+                  >
+                    <app-icon name="truck" [size]="12"></app-icon> Return (RTV)
+                  </button>
+
+                  <button
+                    class="btn btn-green btn-xs"
+                    (click)="openReleaseModal(item)"
+                    title="Repack Outer Carton &amp; Release to Available Inventory"
+                  >
+                    <app-icon name="check-circle" [size]="12"></app-icon> Release / Repack
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="filteredHeldItems.length === 0">
+              <td colspan="9" class="empty-state-cell">
+                <div class="empty-state-box">
+                  <app-icon name="shield" [size]="32" class="empty-icon text-green"></app-icon>
+                  <h4>No Quarantined or Held Items</h4>
+                  <p>All storage inventory at {{ currentSite }} conforms to quality standards.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Audit History Log Table (Scrapped / RTV / Released Records) -->
-    <div *ngIf="activeTab === 'history'" class="table-responsive-wrapper">
-      <table class="wms-table">
-        <thead>
-          <tr>
-            <th style="width: 140px; text-align: left;">FUA / Pallet LPN</th>
-            <th style="width: 130px; text-align: left;">SKU Code</th>
-            <th style="text-align: left;">Description</th>
-            <th style="width: 90px; text-align: center;">Qty</th>
-            <th style="width: 130px; text-align: center;">Disposition Action</th>
-            <th style="width: 180px; text-align: left;">Reason</th>
-            <th style="width: 140px; text-align: left;">Cert / RMA #</th>
-            <th style="width: 180px; text-align: left;">Carrier / Notes</th>
-            <th style="width: 130px; text-align: left;">Date / Time</th>
-            <th style="width: 120px; text-align: left;">Action By</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let log of dispositionHistory">
-            <td class="fua-code" style="text-align: left;">{{ log.fuaCode }}</td>
-            <td class="sku-code-highlight" style="text-align: left;">{{ log.skuCode }}</td>
-            <td style="text-align: left;">{{ log.description }}</td>
-            <td style="text-align: center;"><strong>{{ log.qty }} {{ log.uom }}</strong></td>
-            <td style="text-align: center;">
-              <span
-                [class]="
-                  'badge ' +
-                  (log.action === 'Scrapped'
-                    ? 'badge-red'
-                    : log.action === 'Returned to Vendor'
-                    ? 'badge-amber'
-                    : 'badge-green')
-                "
-              >
-                {{ log.action }}
-              </span>
-            </td>
-            <td style="text-align: left;">{{ log.reason }}</td>
-            <td style="text-align: left;"><span class="plate-tag">{{ log.certOrRmaNumber }}</span></td>
-            <td style="text-align: left;">{{ log.carrierOrNotes || '—' }}</td>
-            <td style="text-align: left;">{{ log.actionDate }}</td>
-            <td style="text-align: left;">{{ log.actionBy }}</td>
-          </tr>
-          <tr *ngIf="dispositionHistory.length === 0">
-            <td colSpan="10" class="empty-cell">No disposition history records logged for {{ currentSite }}.</td>
-          </tr>
-        </tbody>
-      </table>
+    <!-- ========================================================================= -->
+    <!-- TAB 3: SCRAP & RTV DISPOSITION LOG                                        -->
+    <!-- ========================================================================= -->
+    <div *ngIf="activeTab === 'disposition'" class="tab-content-area">
+      <div class="table-toolbar">
+        <div style="font-size: 13px; color: var(--text-muted);">
+          Permanent immutable log of destroyed bio-disposal and returned vendor stock.
+        </div>
+        <div class="search-box">
+          <input
+            type="text"
+            [(ngModel)]="dispositionSearchTerm"
+            class="form-input search-input"
+            placeholder="Search by RMA, Certificate, SKU, reason..."
+          />
+        </div>
+      </div>
+
+      <div class="table-responsive-wrapper">
+        <table class="wms-table">
+          <thead>
+            <tr>
+              <th style="width: 140px; text-align: left;">Date &amp; Time</th>
+              <th style="width: 120px; text-align: center;">Action Type</th>
+              <th style="width: 140px; text-align: left;">Pallet / FUA</th>
+              <th style="width: 130px; text-align: left;">SKU Code</th>
+              <th style="text-align: left;">Description</th>
+              <th style="width: 80px; text-align: center;">Qty</th>
+              <th style="width: 180px; text-align: left;">Certificate / RMA #</th>
+              <th style="width: 160px; text-align: left;">Authorized Lead</th>
+              <th style="width: 200px; text-align: left;">Disposition Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let h of filteredDispositionHistory">
+              <td style="text-align: left; font-size: 12px;">{{ h.actionDate }}</td>
+              <td style="text-align: center;">
+                <span class="badge" [ngClass]="h.action === 'Scrapped' ? 'badge-gray' : h.action === 'Returned to Vendor' ? 'badge-blue' : 'badge-green'">
+                  {{ h.action }}
+                </span>
+              </td>
+              <td class="fua-code" style="text-align: left;">{{ h.fuaCode }}</td>
+              <td class="sku-code-highlight" style="text-align: left;">{{ h.skuCode }}</td>
+              <td style="text-align: left;">{{ h.description }}</td>
+              <td style="text-align: center;"><strong>{{ h.qty }} {{ h.uom }}</strong></td>
+              <td style="text-align: left;">
+                <span *ngIf="h.certOrRmaNumber" class="code-badge" [ngClass]="h.action === 'Scrapped' ? 'cert-badge' : 'rma-badge'">
+                  {{ h.action === 'Scrapped' ? '📜 ' : '🚚 ' }}{{ h.certOrRmaNumber }}
+                </span>
+                <span *ngIf="!h.certOrRmaNumber" class="text-muted-sm">-</span>
+              </td>
+              <td style="text-align: left; font-size: 13px;">{{ h.actionBy }}</td>
+              <td style="text-align: left; font-size: 13px; color: var(--text-muted);">{{ h.reason }}</td>
+            </tr>
+
+            <tr *ngIf="filteredDispositionHistory.length === 0">
+              <td colspan="9" class="empty-state-cell">
+                <div class="empty-state-box">
+                  <app-icon name="file-text" [size]="32" class="empty-icon"></app-icon>
+                  <h4>No Disposition Records Found</h4>
+                  <p>No scrap disposal or vendor return actions have been executed yet.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 4: QC COMPLIANCE & AUDIT TRAIL                                        -->
+    <!-- ========================================================================= -->
+    <div *ngIf="activeTab === 'audit-logs'" class="tab-content-area">
+      <div class="table-toolbar">
+        <div style="font-size: 13px; color: var(--text-muted);">
+          Immutable chronological audit log of all Quality Control gated transactions and sign-offs.
+        </div>
+        <div class="search-box">
+          <input
+            type="text"
+            [(ngModel)]="auditSearchTerm"
+            class="form-input search-input"
+            placeholder="Search audit trail by reference, actor, SKU..."
+          />
+        </div>
+      </div>
+
+      <div class="table-responsive-wrapper">
+        <table class="wms-table">
+          <thead>
+            <tr>
+              <th style="width: 140px; text-align: left;">Timestamp</th>
+              <th style="width: 160px; text-align: left;">Event Type</th>
+              <th style="width: 150px; text-align: left;">Reference Document</th>
+              <th style="text-align: left;">SKU Summary</th>
+              <th style="width: 120px; text-align: center;">Outcome Status</th>
+              <th style="width: 180px; text-align: left;">Auditor / Inspector</th>
+              <th style="width: 250px; text-align: left;">Technical Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let log of filteredAuditLogs">
+              <td style="text-align: left; font-size: 12px; font-family: monospace;">{{ log.timestamp }}</td>
+              <td style="text-align: left;">
+                <span class="badge badge-gray">{{ log.type }}</span>
+              </td>
+              <td class="navy-text" style="text-align: left;"><strong>{{ log.referenceId }}</strong></td>
+              <td style="text-align: left; font-size: 13px;">{{ log.skuSummary }}</td>
+              <td style="text-align: center;">
+                <span
+                  class="badge"
+                  [ngClass]="{
+                    'badge-green': log.status === 'Passed' || log.status === 'Released',
+                    'badge-red': log.status === 'Quarantined' || log.status === 'Disposed',
+                    'badge-amber': log.status === 'Hold',
+                    'badge-blue': log.status === 'Returned'
+                  }"
+                >
+                  {{ log.status }}
+                </span>
+              </td>
+              <td style="text-align: left; font-size: 13px;">{{ log.inspector }}</td>
+              <td style="text-align: left; font-size: 12px; color: var(--text-muted);">{{ log.details }}</td>
+            </tr>
+
+            <tr *ngIf="filteredAuditLogs.length === 0">
+              <td colspan="7" class="empty-state-cell">
+                <div class="empty-state-box">
+                  <app-icon name="file-text" [size]="32" class="empty-icon"></app-icon>
+                  <h4>No Audit Logs Matching Criteria</h4>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
-  <!-- Modal 1: Scrape / Condemn Modal -->
-  <div *ngIf="showScrapModal && selectedItemForAction" class="modal-overlay" (click)="showScrapModal = false">
-    <div class="modal-card disp-modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header header-scrap">
+  <!-- ========================================================================= -->
+  <!-- MODAL 1: LIVE INBOUND QC INSPECTION CONSOLE                               -->
+  <!-- ========================================================================= -->
+  <div *ngIf="showInspectionModal && selectedGrnForInspection" class="modal-overlay">
+    <div class="modal-card inspection-modal-card">
+      <!-- Modal Header -->
+      <div class="modal-header">
         <div>
-          <span class="modal-tag text-white">Cargo Disposal Directive</span>
-          <h3 class="modal-title text-white">Scrape & Condemn Stock: {{ selectedItemForAction.code }}</h3>
+          <div class="modal-pre-title">INBOUND CARGO QUALITY VERIFICATION</div>
+          <h3 class="modal-title">
+            QC Inspection Console — {{ selectedGrnForInspection.grnNumber }}
+          </h3>
+          <div class="modal-sub-details">
+            Supplier: <strong>{{ selectedGrnForInspection.supplierName }}</strong> |
+            Dock: <strong>{{ selectedGrnForInspection.dock }}</strong> |
+            Vehicle Plate: <strong>{{ selectedGrnForInspection.truckPlate }}</strong>
+          </div>
         </div>
-        <button class="close-btn text-white" (click)="showScrapModal = false">
-          <app-icon name="x" [size]="18"></app-icon>
+        <button class="close-btn" (click)="closeInspection()">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body">
+        <!-- Physical & Cold-Chain Checklist Section -->
+        <div class="inspection-checklist-grid">
+          <div class="checklist-card">
+            <div class="checklist-title">
+              <app-icon name="cpu" [size]="16"></app-icon> Cold Chain Core Temperature
+            </div>
+            <div class="checklist-row">
+              <div class="temp-display">
+                <span class="temp-number">{{ coreTempReading }} °C</span>
+                <span class="badge" [ngClass]="tempCompliant ? 'badge-green' : 'badge-red'">
+                  {{ tempCompliant ? 'Compliant (-18°C Frozen)' : 'Breached' }}
+                </span>
+              </div>
+              <div class="temp-inputs">
+                <input
+                  type="number"
+                  step="0.1"
+                  [(ngModel)]="coreTempReading"
+                  class="form-input temp-input"
+                />
+                <label class="checkbox-label">
+                  <input type="checkbox" [(ngModel)]="tempCompliant" />
+                  Within Safe Thermal Band
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="checklist-card">
+            <div class="checklist-title">
+              <app-icon name="boxes" [size]="16"></app-icon> Packaging Integrity &amp; Seal
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group-sm">
+                <label>Carton Condition</label>
+                <select [(ngModel)]="packagingCondition" class="form-input select-input">
+                  <option value="Intact & Clean">✓ Intact &amp; Clean</option>
+                  <option value="Minor Outer Scuff">Minor Outer Scuff</option>
+                  <option value="Crushed / Damaged">⚠ Crushed / Damaged</option>
+                  <option value="Punctured / Leaking">⛔ Punctured / Leaking</option>
+                </select>
+              </div>
+
+              <div class="form-group-sm">
+                <label>Container Seal Verification</label>
+                <select [(ngModel)]="sealIntegrity" class="form-input select-input">
+                  <option value="Verified Match">✓ Verified Match</option>
+                  <option value="Discrepancy Detected">⚠ Discrepancy Detected</option>
+                  <option value="Missing Seal">⛔ Missing Seal</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="checklist-card">
+            <div class="checklist-title">
+              <app-icon name="shield" [size]="16"></app-icon> Regulatory &amp; Barcode Compliance
+            </div>
+            <div class="compliance-checkboxes">
+              <label class="checkbox-label">
+                <input type="checkbox" [(ngModel)]="barcodeScannable" />
+                GS1-128 / LPN Barcodes 100% Readable
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" [(ngModel)]="coaVerified" />
+                Certificate of Analysis (COA) / Lab Pass on File
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" [(ngModel)]="fssaiCompliance" />
+                FSSAI / Regulatory Label Mandates Verified
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Line Item Inspection Table -->
+        <div class="line-inspection-header">
+          <div class="section-title">
+            Line-by-Line Item Inspection &amp; Zone Routing
+          </div>
+          <div class="bulk-qc-actions">
+            <span>Bulk Apply:</span>
+            <button class="btn btn-green btn-xs" (click)="markAllLines('Passed')">
+              ✓ Mark All Passed
+            </button>
+            <button class="btn btn-amber btn-xs" (click)="markAllLines('Hold')">
+              ⚠ Mark All Hold
+            </button>
+            <button class="btn btn-danger btn-xs" (click)="markAllLines('Failed')">
+              ⛔ Mark All Failed
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive-wrapper line-table-scroll">
+          <table class="wms-table line-inspection-table">
+            <thead>
+              <tr>
+                <th style="width: 140px; text-align: left;">SKU Code</th>
+                <th style="text-align: left;">Description</th>
+                <th style="width: 100px; text-align: center;">Received Qty</th>
+                <th style="width: 120px; text-align: left;">Lot &amp; Expiry</th>
+                <th style="width: 100px; text-align: center;">Sample Qty</th>
+                <th style="width: 100px; text-align: center;">Defect Qty</th>
+                <th style="width: 150px; text-align: left;">Defect Category</th>
+                <th style="width: 140px; text-align: center;">Line Decision</th>
+                <th style="width: 160px; text-align: left;">Routed Storage Bin</th>
+                <th style="width: 160px; text-align: left;">QC Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let item of inspectionLineItems"
+                [class.line-passed]="item.qcStatus === 'Passed'"
+                [class.line-hold]="item.qcStatus === 'Hold'"
+                [class.line-failed]="item.qcStatus === 'Failed'"
+              >
+                <td class="sku-code-highlight" style="text-align: left;">{{ item.skuCode }}</td>
+                <td style="text-align: left;">{{ item.description }}</td>
+                <td style="text-align: center;"><strong>{{ item.receivedQty }}</strong></td>
+                <td style="text-align: left; font-size: 12px;">
+                  <div>Lot: {{ item.lot }}</div>
+                  <div class="text-muted-sm">Exp: {{ item.expiry }}</div>
+                </td>
+                <td style="text-align: center;">
+                  <input
+                    type="number"
+                    min="1"
+                    [max]="item.receivedQty"
+                    [(ngModel)]="item.sampleQty"
+                    class="form-input qty-input"
+                  />
+                </td>
+                <td style="text-align: center;">
+                  <input
+                    type="number"
+                    min="0"
+                    [max]="item.receivedQty"
+                    [(ngModel)]="item.defectQty"
+                    (ngModelChange)="item.defectQty > 0 ? (item.qcStatus = 'Failed') : (item.qcStatus = 'Passed')"
+                    class="form-input qty-input"
+                    [class.has-defect]="item.defectQty > 0"
+                  />
+                </td>
+                <td style="text-align: left;">
+                  <select [(ngModel)]="item.defectCategory" class="form-input select-input-sm">
+                    <option value="None">None (Conforming)</option>
+                    <option value="Packaging Damage / Crush">Packaging Damage</option>
+                    <option value="Temperature Abuse / Spoilage">Temperature Abuse</option>
+                    <option value="Seal Tampering / Leakage">Seal / Leakage</option>
+                    <option value="Lot Expiry Non-Conformance">Near / Expired</option>
+                    <option value="Foreign Particle / Contaminant">Foreign Particle</option>
+                    <option value="Lab Retest Required">Lab Retest Req.</option>
+                  </select>
+                </td>
+                <td style="text-align: center;">
+                  <select
+                    [(ngModel)]="item.qcStatus"
+                    (ngModelChange)="onLineStatusChange(item)"
+                    class="form-input select-input-sm select-status-pill"
+                    [class.select-passed]="item.qcStatus === 'Passed'"
+                    [class.select-hold]="item.qcStatus === 'Hold'"
+                    [class.select-failed]="item.qcStatus === 'Failed'"
+                  >
+                    <option value="Passed">✓ Passed</option>
+                    <option value="Hold">⚠ QC Hold</option>
+                    <option value="Failed">⛔ Failed</option>
+                  </select>
+                </td>
+                <td style="text-align: left; font-size: 12px;">
+                  <span *ngIf="item.qcStatus === 'Passed'" class="text-green">
+                    ➡ Storage Rack (Blast A1)
+                  </span>
+                  <span *ngIf="item.qcStatus === 'Hold'" class="text-amber">
+                    ➡ QC Hold Zone (Bin H-01)
+                  </span>
+                  <span *ngIf="item.qcStatus === 'Failed'" class="text-red">
+                    ➡ Quarantine (QZ-01-A)
+                  </span>
+                </td>
+                <td style="text-align: left;">
+                  <input
+                    type="text"
+                    [(ngModel)]="item.qcRemarks"
+                    class="form-input text-input-sm"
+                    placeholder="Inspection remarks..."
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- General Findings & Inspector Sign-off -->
+        <div class="form-group" style="margin-top: 14px;">
+          <label class="form-label">Inspector Final Notes &amp; Quality Assessment</label>
+          <textarea
+            [(ngModel)]="generalQcRemarks"
+            rows="2"
+            class="form-input textarea-input"
+            placeholder="Document overall batch conformance, sample observations, and storage advice..."
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeInspection()">Cancel</button>
+        <button class="btn btn-primary" (click)="submitInspection()">
+          ✓ Complete Inspection &amp; Finalize Disposition
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 2: OFFICIAL QUALITY INSPECTION CERTIFICATE                          -->
+  <!-- ========================================================================= -->
+  <div *ngIf="showCertificateModal && certificateGrn" class="modal-overlay">
+    <div class="modal-card certificate-modal-card">
+      <div class="cert-print-container">
+        <!-- Certificate Header -->
+        <div class="cert-header">
+          <div class="cert-logo-section">
+            <h2 class="cert-company-name">ANTIGRAVITY GLOBAL LOGISTICS</h2>
+            <div class="cert-facility-name">Cold Chain Logistics Hub — {{ certificateGrn.site }}</div>
+          </div>
+          <div class="cert-title-section">
+            <h1 class="cert-main-title">CERTIFICATE OF QUALITY INSPECTION</h1>
+            <div class="cert-no">{{ certificateNumber }}</div>
+          </div>
+        </div>
+
+        <hr class="cert-divider" />
+
+        <!-- Certificate Key-Value Grid -->
+        <div class="cert-details-grid">
+          <div><strong>GRN Number:</strong> {{ certificateGrn.grnNumber }}</div>
+          <div><strong>Receipt Date:</strong> {{ certificateGrn.date }}</div>
+          <div><strong>Supplier / Shipper:</strong> {{ certificateGrn.supplierName }}</div>
+          <div><strong>Dock Assigned:</strong> {{ certificateGrn.dock }}</div>
+          <div><strong>Vehicle Plate #:</strong> {{ certificateGrn.truckPlate }}</div>
+          <div><strong>Inspection Status:</strong> <span class="badge badge-green">PASSED &amp; CONFORMING</span></div>
+        </div>
+
+        <!-- Line Item Summary -->
+        <table class="cert-items-table">
+          <thead>
+            <tr>
+              <th>SKU Code</th>
+              <th>Description</th>
+              <th style="text-align: center;">Lot Number</th>
+              <th style="text-align: center;">Expiry</th>
+              <th style="text-align: center;">Inspected Qty</th>
+              <th style="text-align: center;">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of certificateGrn.lineItems">
+              <td><strong>{{ item.skuCode }}</strong></td>
+              <td>{{ item.description }}</td>
+              <td style="text-align: center;">{{ item.lot }}</td>
+              <td style="text-align: center;">{{ item.expiry }}</td>
+              <td style="text-align: center;">{{ item.receivedQty }} Units</td>
+              <td style="text-align: center; color: #16a34a; font-weight: 700;">✓ CONFORMING</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Signatures & Disclaimer -->
+        <div class="cert-signature-row">
+          <div class="signature-box">
+            <div class="sig-line"></div>
+            <div class="sig-label">Certified QC Lead Auditor</div>
+            <div class="sig-name">{{ inspectorName }}</div>
+          </div>
+          <div class="cert-seal-box">
+            <div class="stamp-circle">
+              <span>QC PASSED</span>
+              <span>{{ currentSite }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="margin-top: 16px;">
+        <button class="btn btn-secondary" (click)="closeCertificateModal()">Close</button>
+        <button class="btn btn-primary" (click)="printCertificate()">
+          🖨️ Print / Export Certificate
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 3: SCRAP / CONDEMN DISPOSAL MODAL                                   -->
+  <!-- ========================================================================= -->
+  <div *ngIf="showScrapModal && selectedItemForAction" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title text-red">⚠️ Condemn &amp; Scrap Non-Conforming Cargo</h3>
+        <button class="close-btn" (click)="showScrapModal = false">✕</button>
       </div>
 
       <div class="modal-body">
-        <div class="item-summary-box card-red-bg">
-          <div>SKU: <strong>{{ selectedItemForAction.skuCode }}</strong> — {{ selectedItemForAction.skuDescription }}</div>
-          <div>Quantity: <strong>{{ selectedItemForAction.qty }} {{ selectedItemForAction.uom }}</strong> | Lot #: <strong>{{ selectedItemForAction.lot }}</strong></div>
-          <div>Current Location: <span>{{ selectedItemForAction.binLocation }} ({{ selectedItemForAction.zone }})</span></div>
+        <div class="info-banner banner-red">
+          <strong>Action:</strong> Permanent destruction and disposal of defect cargo. A serialized Bio-Disposal Certificate will be generated.
         </div>
 
-        <div class="form-group margin-top">
-          <label class="form-label">Primary Scrap Reason *</label>
+        <div class="form-group">
+          <label class="form-label">Pallet / SKU Selected</label>
+          <input
+            type="text"
+            [value]="selectedItemForAction.code + ' — ' + selectedItemForAction.skuCode + ' (' + selectedItemForAction.qty + ' ' + selectedItemForAction.uom + ')'"
+            class="form-input"
+            readonly
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Disposal Certificate Number</label>
+          <input type="text" [(ngModel)]="scrapCertNumber" class="form-input" readonly />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Defect / Condemnation Reason</label>
           <select [(ngModel)]="scrapReason" class="form-input select-input">
             <option value="Temperature Anomaly / Spoilage">Temperature Anomaly / Spoilage</option>
-            <option value="Physical Box Damage & Puncture">Physical Box Damage & Puncture</option>
-            <option value="Passed Expiry Date (Expired)">Passed Expiry Date (Expired)</option>
-            <option value="Contamination Defect">Contamination Defect</option>
-            <option value="Customer Return Condemned">Customer Return Condemned</option>
+            <option value="Microbial / Physical Contamination">Microbial / Physical Contamination</option>
+            <option value="Severe Carton Rupture & Leakage">Severe Carton Rupture &amp; Leakage</option>
+            <option value="Expired Beyond Regulatory Threshold">Expired Beyond Regulatory Threshold</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Bio-Disposal / Scrap Certificate # *</label>
-          <input type="text" [(ngModel)]="scrapCertNumber" class="form-input" placeholder="SCR-2026-XXXX" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Scrap & Destruction Notes</label>
-          <textarea [(ngModel)]="scrapNotes" rows="3" class="form-input" placeholder="Enter disposal details, incinerator notes, or safety officer remarks..."></textarea>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="showScrapModal = false">Cancel</button>
-          <button class="btn btn-danger" (click)="onConfirmScrap()">
-            🗑 Confirm Scrape & Remove from Inventory
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal 2: Return to Vendor (RTV) Modal -->
-  <div *ngIf="showRtvModal && selectedItemForAction" class="modal-overlay" (click)="showRtvModal = false">
-    <div class="modal-card disp-modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header header-rtv">
-        <div>
-          <span class="modal-tag text-white">Vendor Return Logistics</span>
-          <h3 class="modal-title text-white">Return to Vendor (RTV): {{ selectedItemForAction.code }}</h3>
-        </div>
-        <button class="close-btn text-white" (click)="showRtvModal = false">
-          <app-icon name="x" [size]="18"></app-icon>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <div class="item-summary-box card-amber-bg">
-          <div>Supplier / Vendor: <strong>{{ selectedItemForAction.clientName }}</strong></div>
-          <div>SKU: <strong>{{ selectedItemForAction.skuCode }}</strong> — {{ selectedItemForAction.qty }} {{ selectedItemForAction.uom }}</div>
-          <div>Lot #: <strong>{{ selectedItemForAction.lot }}</strong> | Location: <span>{{ selectedItemForAction.binLocation }}</span></div>
-        </div>
-
-        <div class="form-group margin-top">
-          <label class="form-label">Return Material Authorization (RMA #) *</label>
-          <input type="text" [(ngModel)]="rtvRmaNumber" class="form-input" placeholder="RMA-VENDOR-XXXX" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Transporter / Carrier Fleet *</label>
-          <input type="text" [(ngModel)]="rtvCarrier" class="form-input" placeholder="e.g. Apex Cold Logistics Logistics" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Vendor Credit Note # (Optional)</label>
-          <input type="text" [(ngModel)]="rtvCreditNote" class="form-input" placeholder="CN-2026-XXXX" />
+          <label class="form-label">Disposal Officer Notes</label>
+          <textarea
+            [(ngModel)]="scrapNotes"
+            rows="3"
+            class="form-input textarea-input"
+          ></textarea>
         </div>
       </div>
 
       <div class="modal-footer">
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="showRtvModal = false">Cancel</button>
-          <button class="btn btn-amber" (click)="onConfirmRtv()">
-            🚚 Generate RTV Dispatch Note & Ship to Vendor
-          </button>
-        </div>
+        <button class="btn btn-secondary" (click)="showScrapModal = false">Cancel</button>
+        <button class="btn btn-danger" (click)="onConfirmScrap()">
+          🔥 Confirm Scrap &amp; Issue Certificate
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal 3: Repack & Release to Sellable Stock Modal -->
-  <div *ngIf="showReleaseModal && selectedItemForAction" class="modal-overlay" (click)="showReleaseModal = false">
-    <div class="modal-card disp-modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header header-release">
-        <div>
-          <span class="modal-tag text-white">Quality Repack & Release Approval</span>
-          <h3 class="modal-title text-white">Repack & Release Stock: {{ selectedItemForAction.code }}</h3>
-        </div>
-        <button class="close-btn text-white" (click)="showReleaseModal = false">
-          <app-icon name="x" [size]="18"></app-icon>
-        </button>
+  <!-- ========================================================================= -->
+  <!-- MODAL 4: RETURN TO VENDOR (RTV) RMA MODAL                                 -->
+  <!-- ========================================================================= -->
+  <div *ngIf="showRtvModal && selectedItemForAction" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title text-blue">🚚 Return to Vendor (RTV) RMA Generation</h3>
+        <button class="close-btn" (click)="showRtvModal = false">✕</button>
       </div>
 
       <div class="modal-body">
-        <div class="item-summary-box card-green-bg">
-          <div>SKU: <strong>{{ selectedItemForAction.skuCode }}</strong> — {{ selectedItemForAction.skuDescription }}</div>
-          <div>Quantity: <strong>{{ selectedItemForAction.qty }} {{ selectedItemForAction.uom }}</strong> | Lot #: <strong>{{ selectedItemForAction.lot }}</strong></div>
+        <div class="info-banner banner-blue">
+          <strong>Action:</strong> Dispatching damaged/non-conforming inventory back to supplier. An RMA gate pass &amp; Supplier Credit Note will be created.
         </div>
 
-        <div class="form-group margin-top-sm">
-          <label class="form-label font-bold">Repacking Operation Type *</label>
-          <select [(ngModel)]="repackType" class="form-input">
-            <option value="Outer Carton Replacement & Re-labeling">Outer Carton Replacement & Re-labeling</option>
-            <option value="Pallet Re-stacking & Stretch Wrapping">Pallet Re-stacking & Stretch Wrapping</option>
-            <option value="Primary Seal Inspection & Re-boxing">Primary Seal Inspection & Re-boxing</option>
-            <option value="Labeling & LPN Barcode Re-sticker">Labeling & LPN Barcode Re-sticker</option>
+        <div class="form-group">
+          <label class="form-label">Cargo Pallet / SKU</label>
+          <input
+            type="text"
+            [value]="selectedItemForAction.code + ' — ' + selectedItemForAction.skuCode + ' (' + selectedItemForAction.qty + ' ' + selectedItemForAction.uom + ')'"
+            class="form-input"
+            readonly
+          />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Vendor RMA #</label>
+            <input type="text" [(ngModel)]="rtvRmaNumber" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Supplier Credit Note</label>
+            <input type="text" [(ngModel)]="rtvCreditNote" class="form-input" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Return Freight Carrier</label>
+          <input type="text" [(ngModel)]="rtvCarrier" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Vendor Non-Conformance Reason</label>
+          <input type="text" [(ngModel)]="rtvReason" class="form-input" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showRtvModal = false">Cancel</button>
+        <button class="btn btn-blue" (click)="onConfirmRtv()">
+          🚚 Authorize RTV &amp; Issue RMA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 5: REPACK & RELEASE TO AVAILABLE INVENTORY                          -->
+  <!-- ========================================================================= -->
+  <div *ngIf="showReleaseModal && selectedItemForAction" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title text-green">🔄 Repack &amp; Release to Available Inventory</h3>
+        <button class="close-btn" (click)="showReleaseModal = false">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="info-banner banner-green">
+          <strong>Action:</strong> Release held pallet back to Available pickable inventory after packaging remediation or lab clearance.
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Pallet / SKU</label>
+          <input
+            type="text"
+            [value]="selectedItemForAction.code + ' — ' + selectedItemForAction.skuCode"
+            class="form-input"
+            readonly
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Repack / Clearance Action</label>
+          <select [(ngModel)]="repackType" class="form-input select-input">
+            <option value="Outer Carton Replacement & Re-labeling">Outer Carton Replacement &amp; Re-labeling</option>
+            <option value="Lab Test Passed / Certificate Cleared">Lab Test Passed / Certificate Cleared</option>
+            <option value="Pallet Restack & Shrinkwrap">Pallet Restack &amp; Shrinkwrap</option>
           </select>
         </div>
 
-        <div class="form-group margin-top-sm">
-          <label class="form-label font-bold">Repack & Quality Verification Remarks *</label>
-          <textarea [(ngModel)]="releaseRemarks" rows="3" class="form-input" placeholder="Enter repack details, new box barcode info, inner seal verification, or safety officer notes..."></textarea>
+        <div class="form-group">
+          <label class="form-label">Quality Sign-off Remarks</label>
+          <textarea
+            [(ngModel)]="releaseRemarks"
+            rows="3"
+            class="form-input textarea-input"
+          ></textarea>
         </div>
       </div>
 
       <div class="modal-footer">
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="showReleaseModal = false">Cancel</button>
-          <button class="btn btn-green" (click)="onConfirmRelease()">
-            ✓ Confirm Repack & Release to Putaway
-          </button>
-        </div>
+        <button class="btn btn-secondary" (click)="showReleaseModal = false">Cancel</button>
+        <button class="btn btn-green" (click)="onConfirmRelease()">
+          ✓ Release Pallet to Available
+        </button>
       </div>
     </div>
   </div>

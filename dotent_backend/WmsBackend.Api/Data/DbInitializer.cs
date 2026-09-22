@@ -273,12 +273,39 @@ public static class DbInitializer
             catch { }
         }
 
-        if (context.RootSuperusers.Any() || context.Users.Any() || context.Clients.Any())
-        {
-            return; // DB active with Root Superuser; skip re-seeding mock demo data
-        }
+        // Schema & table definitions ensured. Skip automatic demo seeding to keep database completely clean.
+        return;
 
-        // 1. User Groups
+        // 1. User Core Identities & User Profiles FIRST (satisfies CreatedBy/UpdatedBy FKs)
+        var users = new List<User>
+        {
+            new() { Id = "usr-00", Username = "root.superuser", Name = "Vikram Sharma (Super Root)", Email = "superuser@cfslogistics.com", Phone = "+91 98200 88990", IsActive = true, TfaEnabled = true, CompanyId = "ALL", WarehouseId = "ALL", CreatedAt = "2026-08-01" },
+            new() { Id = "usr-01", Username = "admin.bhiwandi", Name = "Vikram Sharma", Email = "v.sharma@iiotinfotech.com", Phone = "+91 98200 88990", IsActive = true, TfaEnabled = true, CompanyId = "COMP-1000", WarehouseId = "1", CreatedAt = "2026-08-01" },
+            new() { Id = "usr-02", Username = "manager.bhiwandi", Name = "Rajesh Sharma", Email = "r.sharma@iiotinfotech.com", Phone = "+91 98200 77112", IsActive = true, TfaEnabled = true, CompanyId = "COMP-1000", WarehouseId = "1", CreatedAt = "2026-08-01" },
+            new() { Id = "usr-03", Username = "super.bhiwandi", Name = "Sunil Kumar", Email = "s.kumar@iiotinfotech.com", Phone = "+91 98200 66334", IsActive = true, TfaEnabled = false, CompanyId = "COMP-1000", WarehouseId = "1", CreatedAt = "2026-08-01" },
+            new() { Id = "usr-04", Username = "reception.bhiwandi", Name = "Pooja Verma", Email = "p.verma@iiotinfotech.com", Phone = "+91 98200 55443", IsActive = true, TfaEnabled = false, CompanyId = "COMP-1000", WarehouseId = "1", CreatedAt = "2026-08-01" },
+            new() { Id = "usr-05", Username = "picker.bhiwandi", Name = "Ravi Shankar", Email = "r.shankar@iiotinfotech.com", Phone = "+91 98200 44332", IsActive = true, TfaEnabled = false, CompanyId = "COMP-1000", WarehouseId = "1", CreatedAt = "2026-08-01" },
+            new() { Id = "usr-07", Username = "admin.noida", Name = "Priya Mehta", Email = "priya.noida@cfslogistics.com", Phone = "+91 98200 11223", IsActive = true, TfaEnabled = true, CompanyId = "COMP-1000", WarehouseId = "2", CreatedAt = "2026-08-01" },
+            new() { Id = "usr-08", Username = "admin.amul", Name = "Harish Patel", Email = "wms-admin@amul.coop", Phone = "+91 2692 258501", IsActive = true, TfaEnabled = true, CompanyId = "COMP-2000", WarehouseId = "3", CreatedAt = "2026-08-01" }
+        };
+        context.Users.AddRange(users);
+        context.SaveChanges();
+
+        var userProfiles = new List<UserProfile>
+        {
+            new() { Id = "prof-00", UserId = "usr-00", Designation = "Root Global Enterprise Superuser", Username = "root.superuser", Name = "Vikram Sharma (Super Root)", Role = "Administrator", CompanyId = "ALL", CompanyName = "All Holding Companies (Global Apex)", WarehouseId = "ALL", GroupId = "grp-01", GroupName = "System Administration & Corporate Group", Site = "CFS Bhiwandi", Email = "superuser@cfslogistics.com", Phone = "+91 98200 88990", Avatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80", TfaEnabled = true },
+            new() { Id = "prof-01", UserId = "usr-01", Designation = "Chief Systems & Governance Officer", Username = "admin.bhiwandi", Name = "Vikram Sharma", Role = "Administrator", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "1", GroupId = "grp-01", GroupName = "System Administration & Corporate Group", Site = "CFS Bhiwandi", Email = "v.sharma@iiotinfotech.com", Phone = "+91 98200 88990", Avatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80", TfaEnabled = true },
+            new() { Id = "prof-02", UserId = "usr-02", Designation = "Cold Storage Operations Manager", Username = "manager.bhiwandi", Name = "Rajesh Sharma", Role = "Warehouse Manager", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "1", GroupId = "grp-02", GroupName = "Warehouse Operations Management Group", Site = "CFS Bhiwandi", Email = "r.sharma@iiotinfotech.com", Phone = "+91 98200 77112", Avatar = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80", TfaEnabled = true },
+            new() { Id = "prof-03", UserId = "usr-03", Designation = "Shift & Wave Supervisor", Username = "super.bhiwandi", Name = "Sunil Kumar", Role = "Warehouse Supervisor", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "1", GroupId = "grp-02", GroupName = "Warehouse Operations Management Group", Site = "CFS Bhiwandi", Email = "s.kumar@iiotinfotech.com", Phone = "+91 98200 66334", Avatar = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80", TfaEnabled = false },
+            new() { Id = "prof-04", UserId = "usr-04", Designation = "Dock Gate Receptionist", Username = "reception.bhiwandi", Name = "Pooja Verma", Role = "Receptionist", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "1", GroupId = "grp-04", GroupName = "Dock Gate & Receptionist Group", Site = "CFS Bhiwandi", Email = "p.verma@iiotinfotech.com", Phone = "+91 98200 55443", Avatar = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80", TfaEnabled = false },
+            new() { Id = "prof-05", UserId = "usr-05", Designation = "Senior RF Pick Operator", Username = "picker.bhiwandi", Name = "Ravi Shankar", Role = "Pick Operator", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "1", GroupId = "grp-03", GroupName = "Warehouse Floor & Picking Operators Group", Site = "CFS Bhiwandi", Email = "r.shankar@iiotinfotech.com", Phone = "+91 98200 44332", Avatar = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80", TfaEnabled = false },
+            new() { Id = "prof-07", UserId = "usr-07", Designation = "Noida Hub Facility Administrator", Username = "admin.noida", Name = "Priya Mehta", Role = "Administrator", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "2", GroupId = "grp-01", GroupName = "System Administration & Corporate Group", Site = "Noida Sec-15", Email = "priya.noida@cfslogistics.com", Phone = "+91 98200 11223", Avatar = "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80", TfaEnabled = true },
+            new() { Id = "prof-08", UserId = "usr-08", Designation = "Amul Dairy Holding Admin", Username = "admin.amul", Name = "Harish Patel", Role = "Administrator", CompanyId = "COMP-2000", CompanyName = "Amul Federation Dairy Group", WarehouseId = "3", GroupId = "grp-01", GroupName = "System Administration & Corporate Group", Site = "CFS Bhiwandi", Email = "wms-admin@amul.coop", Phone = "+91 2692 258501", Avatar = "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80", TfaEnabled = true }
+        };
+        context.UserProfiles.AddRange(userProfiles);
+        context.SaveChanges();
+
+        // 2. User Groups
         var userGroups = new List<UserGroup>
         {
             new()
@@ -343,33 +370,6 @@ public static class DbInitializer
             }
         };
         context.UserGroups.AddRange(userGroups);
-
-        // 2. User Core Identities & User Profiles
-        var users = new List<User>
-        {
-            new() { Id = "usr-00", Username = "root.superuser", Name = "Vikram Sharma (Super Root)", Email = "superuser@cfslogistics.com", Phone = "+91 98200 88990", IsActive = true, TfaEnabled = true, CompanyId = "ALL", WarehouseId = "ALL", CreatedAt = "2026-08-01" },
-            new() { Id = "usr-01", Username = "admin.bhiwandi", Name = "Vikram Sharma", Email = "v.sharma@iiotinfotech.com", Phone = "+91 98200 88990", IsActive = true, TfaEnabled = true, CompanyId = "COMP-1000", WarehouseId = "1", CreatedAt = "2026-08-01" },
-            new() { Id = "usr-02", Username = "manager.bhiwandi", Name = "Rajesh Sharma", Email = "r.sharma@iiotinfotech.com", Phone = "+91 98200 77112", IsActive = true, TfaEnabled = true, CompanyId = "COMP-1000", WarehouseId = "1", CreatedAt = "2026-08-01" },
-            new() { Id = "usr-03", Username = "super.bhiwandi", Name = "Sunil Kumar", Email = "s.kumar@iiotinfotech.com", Phone = "+91 98200 66334", IsActive = true, TfaEnabled = false, CompanyId = "COMP-1000", WarehouseId = "1", CreatedAt = "2026-08-01" },
-            new() { Id = "usr-04", Username = "reception.bhiwandi", Name = "Pooja Verma", Email = "p.verma@iiotinfotech.com", Phone = "+91 98200 55443", IsActive = true, TfaEnabled = false, CompanyId = "COMP-1000", WarehouseId = "1", CreatedAt = "2026-08-01" },
-            new() { Id = "usr-05", Username = "picker.bhiwandi", Name = "Ravi Shankar", Email = "r.shankar@iiotinfotech.com", Phone = "+91 98200 44332", IsActive = true, TfaEnabled = false, CompanyId = "COMP-1000", WarehouseId = "1", CreatedAt = "2026-08-01" },
-            new() { Id = "usr-07", Username = "admin.noida", Name = "Priya Mehta", Email = "priya.noida@cfslogistics.com", Phone = "+91 98200 11223", IsActive = true, TfaEnabled = true, CompanyId = "COMP-1000", WarehouseId = "2", CreatedAt = "2026-08-01" },
-            new() { Id = "usr-08", Username = "admin.amul", Name = "Harish Patel", Email = "wms-admin@amul.coop", Phone = "+91 2692 258501", IsActive = true, TfaEnabled = true, CompanyId = "COMP-2000", WarehouseId = "3", CreatedAt = "2026-08-01" }
-        };
-        context.Users.AddRange(users);
-
-        var userProfiles = new List<UserProfile>
-        {
-            new() { Id = "prof-00", UserId = "usr-00", Designation = "Root Global Enterprise Superuser", Username = "root.superuser", Name = "Vikram Sharma (Super Root)", Role = "Administrator", CompanyId = "ALL", CompanyName = "All Holding Companies (Global Apex)", WarehouseId = "ALL", GroupId = "grp-01", GroupName = "System Administration & Corporate Group", Site = "CFS Bhiwandi", Email = "superuser@cfslogistics.com", Phone = "+91 98200 88990", Avatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80", TfaEnabled = true },
-            new() { Id = "prof-01", UserId = "usr-01", Designation = "Chief Systems & Governance Officer", Username = "admin.bhiwandi", Name = "Vikram Sharma", Role = "Administrator", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "1", GroupId = "grp-01", GroupName = "System Administration & Corporate Group", Site = "CFS Bhiwandi", Email = "v.sharma@iiotinfotech.com", Phone = "+91 98200 88990", Avatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80", TfaEnabled = true },
-            new() { Id = "prof-02", UserId = "usr-02", Designation = "Cold Storage Operations Manager", Username = "manager.bhiwandi", Name = "Rajesh Sharma", Role = "Warehouse Manager", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "1", GroupId = "grp-02", GroupName = "Warehouse Operations Management Group", Site = "CFS Bhiwandi", Email = "r.sharma@iiotinfotech.com", Phone = "+91 98200 77112", Avatar = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80", TfaEnabled = true },
-            new() { Id = "prof-03", UserId = "usr-03", Designation = "Shift & Wave Supervisor", Username = "super.bhiwandi", Name = "Sunil Kumar", Role = "Warehouse Supervisor", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "1", GroupId = "grp-02", GroupName = "Warehouse Operations Management Group", Site = "CFS Bhiwandi", Email = "s.kumar@iiotinfotech.com", Phone = "+91 98200 66334", Avatar = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80", TfaEnabled = false },
-            new() { Id = "prof-04", UserId = "usr-04", Designation = "Dock Gate Receptionist", Username = "reception.bhiwandi", Name = "Pooja Verma", Role = "Receptionist", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "1", GroupId = "grp-04", GroupName = "Dock Gate & Receptionist Group", Site = "CFS Bhiwandi", Email = "p.verma@iiotinfotech.com", Phone = "+91 98200 55443", Avatar = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80", TfaEnabled = false },
-            new() { Id = "prof-05", UserId = "usr-05", Designation = "Senior RF Pick Operator", Username = "picker.bhiwandi", Name = "Ravi Shankar", Role = "Pick Operator", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "1", GroupId = "grp-03", GroupName = "Warehouse Floor & Picking Operators Group", Site = "CFS Bhiwandi", Email = "r.shankar@iiotinfotech.com", Phone = "+91 98200 44332", Avatar = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80", TfaEnabled = false },
-            new() { Id = "prof-07", UserId = "usr-07", Designation = "Noida Hub Facility Administrator", Username = "admin.noida", Name = "Priya Mehta", Role = "Administrator", CompanyId = "COMP-1000", CompanyName = "CFS Global Cold Logistics Corp", WarehouseId = "2", GroupId = "grp-01", GroupName = "System Administration & Corporate Group", Site = "Noida Sec-15", Email = "priya.noida@cfslogistics.com", Phone = "+91 98200 11223", Avatar = "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80", TfaEnabled = true },
-            new() { Id = "prof-08", UserId = "usr-08", Designation = "Amul Dairy Holding Admin", Username = "admin.amul", Name = "Harish Patel", Role = "Administrator", CompanyId = "COMP-2000", CompanyName = "Amul Federation Dairy Group", WarehouseId = "3", GroupId = "grp-01", GroupName = "System Administration & Corporate Group", Site = "CFS Bhiwandi", Email = "wms-admin@amul.coop", Phone = "+91 2692 258501", Avatar = "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80", TfaEnabled = true }
-        };
-        context.UserProfiles.AddRange(userProfiles);
 
         // 2b. Skills Master & Operator Skill Mappings
         var skills = new List<SkillMaster>

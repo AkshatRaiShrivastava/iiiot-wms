@@ -41,36 +41,6 @@ import type {
   UserGroup,
 } from '../models/wms.types';
 import {
-  INITIAL_PURCHASE_ORDERS,
-  INITIAL_ASNS,
-  INITIAL_CLIENTS,
-  INITIAL_SKUS,
-  INITIAL_FUAS,
-  INITIAL_GRNS,
-  INITIAL_PUTAWAY_TASKS,
-  INITIAL_DISPATCHES,
-  INITIAL_CALENDAR_TASKS,
-  INITIAL_WAVES,
-  INITIAL_ORDERS,
-  INITIAL_PICK_TASKS,
-  INITIAL_CARTONS,
-  INITIAL_CYCLE_VARIANCES,
-  INITIAL_SENSORS,
-  INITIAL_RFID_EVENTS,
-  INITIAL_CAMERAS,
-  INITIAL_ANPR_LOGS,
-  INITIAL_ALERTS,
-  INITIAL_PREDICTIVE_INSIGHTS,
-  INITIAL_LOCATIONS,
-  INITIAL_EQUIPMENTS,
-  INITIAL_TRANSPORTS,
-  INITIAL_DRIVERS,
-  INITIAL_REGIONS,
-  INITIAL_RECEPTION_DOCS,
-  INITIAL_CARGO_TYPES,
-  INITIAL_INTEGRATIONS,
-  INITIAL_USERS,
-  INITIAL_USER_GROUPS,
   ROLE_PERMISSIONS_CONFIG,
 } from '../mock-data/seed-data';
 
@@ -127,46 +97,46 @@ export class WmsService implements OnDestroy {
   public liveSimulation$: Observable<boolean> = this.liveSimulationSubject.asObservable();
 
   // Domain state subjects
-  private clientsSubject = new BehaviorSubject<ClientCompany[]>(INITIAL_CLIENTS);
+  private clientsSubject = new BehaviorSubject<ClientCompany[]>([]);
   public clients$: Observable<ClientCompany[]> = this.clientsSubject.asObservable();
 
-  private skusSubject = new BehaviorSubject<SkuItem[]>(INITIAL_SKUS);
+  private skusSubject = new BehaviorSubject<SkuItem[]>([]);
   public skus$: Observable<SkuItem[]> = this.skusSubject.asObservable();
 
-  private fuasSubject = new BehaviorSubject<FuaItem[]>(INITIAL_FUAS);
+  private fuasSubject = new BehaviorSubject<FuaItem[]>([]);
   public fuas$: Observable<FuaItem[]> = this.fuasSubject.asObservable();
 
-  private grnsSubject = new BehaviorSubject<GrnItem[]>(INITIAL_GRNS);
+  private grnsSubject = new BehaviorSubject<GrnItem[]>([]);
   public grns$: Observable<GrnItem[]> = this.grnsSubject.asObservable();
 
-  private putawayTasksSubject = new BehaviorSubject<PutawayTask[]>(INITIAL_PUTAWAY_TASKS);
+  private putawayTasksSubject = new BehaviorSubject<PutawayTask[]>([]);
   public putawayTasks$: Observable<PutawayTask[]> = this.putawayTasksSubject.asObservable();
 
-  private dispatchesSubject = new BehaviorSubject<DispatchItem[]>(INITIAL_DISPATCHES);
+  private dispatchesSubject = new BehaviorSubject<DispatchItem[]>([]);
   public dispatches$: Observable<DispatchItem[]> = this.dispatchesSubject.asObservable();
 
-  private asnsSubject = new BehaviorSubject<AsnNotice[]>(INITIAL_ASNS);
+  private asnsSubject = new BehaviorSubject<AsnNotice[]>([]);
   public asns$: Observable<AsnNotice[]> = this.asnsSubject.asObservable();
 
-  private calendarTasksSubject = new BehaviorSubject<CalendarTask[]>(INITIAL_CALENDAR_TASKS);
+  private calendarTasksSubject = new BehaviorSubject<CalendarTask[]>([]);
   public calendarTasks$: Observable<CalendarTask[]> = this.calendarTasksSubject.asObservable();
 
-  private wavesSubject = new BehaviorSubject<WaveItem[]>(INITIAL_WAVES);
+  private wavesSubject = new BehaviorSubject<WaveItem[]>([]);
   public waves$: Observable<WaveItem[]> = this.wavesSubject.asObservable();
 
-  private ordersSubject = new BehaviorSubject<OrderItem[]>(INITIAL_ORDERS);
+  private ordersSubject = new BehaviorSubject<OrderItem[]>([]);
   public orders$: Observable<OrderItem[]> = this.ordersSubject.asObservable();
 
-  private pickTasksSubject = new BehaviorSubject<PickTask[]>(INITIAL_PICK_TASKS);
+  private pickTasksSubject = new BehaviorSubject<PickTask[]>([]);
   public pickTasks$: Observable<PickTask[]> = this.pickTasksSubject.asObservable();
 
-  private cartonsSubject = new BehaviorSubject<CartonItem[]>(INITIAL_CARTONS);
+  private cartonsSubject = new BehaviorSubject<CartonItem[]>([]);
   public cartons$: Observable<CartonItem[]> = this.cartonsSubject.asObservable();
 
-  private cycleVariancesSubject = new BehaviorSubject<CycleCountVariance[]>(INITIAL_CYCLE_VARIANCES);
+  private cycleVariancesSubject = new BehaviorSubject<CycleCountVariance[]>([]);
   public cycleVariances$: Observable<CycleCountVariance[]> = this.cycleVariancesSubject.asObservable();
 
-  private locationsSubject = new BehaviorSubject<LocationNode[]>(INITIAL_LOCATIONS);
+  private locationsSubject = new BehaviorSubject<LocationNode[]>([]);
   public locations$: Observable<LocationNode[]> = this.locationsSubject.asObservable();
 
   async addLocation(payload: Omit<LocationNode, 'id'>): Promise<void> {
@@ -188,22 +158,22 @@ export class WmsService implements OnDestroy {
     await this.apiService.deleteApiRecord('locations', locId);
   }
 
-  private sensorsSubject = new BehaviorSubject<SensorItem[]>(INITIAL_SENSORS);
+  private sensorsSubject = new BehaviorSubject<SensorItem[]>([]);
   public sensors$: Observable<SensorItem[]> = this.sensorsSubject.asObservable();
 
-  private rfidEventsSubject = new BehaviorSubject<RfidEvent[]>(INITIAL_RFID_EVENTS);
+  private rfidEventsSubject = new BehaviorSubject<RfidEvent[]>([]);
   public rfidEvents$: Observable<RfidEvent[]> = this.rfidEventsSubject.asObservable();
 
-  private camerasSubject = new BehaviorSubject<CameraItem[]>(INITIAL_CAMERAS);
+  private camerasSubject = new BehaviorSubject<CameraItem[]>([]);
   public cameras$: Observable<CameraItem[]> = this.camerasSubject.asObservable();
 
-  private anprLogsSubject = new BehaviorSubject<AnprEvent[]>(INITIAL_ANPR_LOGS);
+  private anprLogsSubject = new BehaviorSubject<AnprEvent[]>([]);
   public anprLogs$: Observable<AnprEvent[]> = this.anprLogsSubject.asObservable();
 
-  private alertsSubject = new BehaviorSubject<AlertItem[]>(INITIAL_ALERTS);
+  private alertsSubject = new BehaviorSubject<AlertItem[]>([]);
   public alerts$: Observable<AlertItem[]> = this.alertsSubject.asObservable();
 
-  private insightsSubject = new BehaviorSubject<PredictiveInsight[]>(INITIAL_PREDICTIVE_INSIGHTS);
+  private insightsSubject = new BehaviorSubject<PredictiveInsight[]>([]);
   public insights$: Observable<PredictiveInsight[]> = this.insightsSubject.asObservable();
 
   private masterSetupRecordsSubject = new BehaviorSubject<Record<string, any[]>>({});
@@ -448,19 +418,19 @@ export class WmsService implements OnDestroy {
     return this.masterSetupRecordsSubject.value;
   }
 
-  private equipmentsSubject = new BehaviorSubject<EquipmentItem[]>(INITIAL_EQUIPMENTS);
+  private equipmentsSubject = new BehaviorSubject<EquipmentItem[]>([]);
   public equipments$: Observable<EquipmentItem[]> = this.equipmentsSubject.asObservable();
 
-  private transportsSubject = new BehaviorSubject<TransportCompany[]>(INITIAL_TRANSPORTS);
+  private transportsSubject = new BehaviorSubject<TransportCompany[]>([]);
   public transports$: Observable<TransportCompany[]> = this.transportsSubject.asObservable();
 
-  private driversSubject = new BehaviorSubject<DriverItem[]>(INITIAL_DRIVERS);
+  private driversSubject = new BehaviorSubject<DriverItem[]>([]);
   public drivers$: Observable<DriverItem[]> = this.driversSubject.asObservable();
 
-  private usersSubject = new BehaviorSubject<UserProfile[]>(INITIAL_USERS);
+  private usersSubject = new BehaviorSubject<UserProfile[]>([]);
   public users$: Observable<UserProfile[]> = this.usersSubject.asObservable();
 
-  private userGroupsSubject = new BehaviorSubject<UserGroup[]>(INITIAL_USER_GROUPS);
+  private userGroupsSubject = new BehaviorSubject<UserGroup[]>([]);
   public userGroups$: Observable<UserGroup[]> = this.userGroupsSubject.asObservable();
 
   private rbacActiveTabSubject = new BehaviorSubject<'directory' | 'groups' | 'matrix' | 'skills'>('directory');
@@ -470,19 +440,33 @@ export class WmsService implements OnDestroy {
     this.rbacActiveTabSubject.next(tab);
   }
 
-  private regionsSubject = new BehaviorSubject<RegionConfig[]>(INITIAL_REGIONS);
+  private qcActiveTabSubject = new BehaviorSubject<'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs'>('inbound-qc');
+  public qcActiveTab$: Observable<'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs'> = this.qcActiveTabSubject.asObservable();
+
+  private selectedQcGrnIdSubject = new BehaviorSubject<string | null>(null);
+  public selectedQcGrnId$: Observable<string | null> = this.selectedQcGrnIdSubject.asObservable();
+
+  setQcActiveTab(tab: 'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs'): void {
+    this.qcActiveTabSubject.next(tab);
+  }
+
+  setSelectedQcGrnId(grnId: string | null): void {
+    this.selectedQcGrnIdSubject.next(grnId);
+  }
+
+  private regionsSubject = new BehaviorSubject<RegionConfig[]>([]);
   public regions$: Observable<RegionConfig[]> = this.regionsSubject.asObservable();
 
-  private receptionDocsSubject = new BehaviorSubject<ReceptionDocumentConfig[]>(INITIAL_RECEPTION_DOCS);
+  private receptionDocsSubject = new BehaviorSubject<ReceptionDocumentConfig[]>([]);
   public receptionDocs$: Observable<ReceptionDocumentConfig[]> = this.receptionDocsSubject.asObservable();
 
-  private cargoTypesSubject = new BehaviorSubject<CargoTransportTypeConfig[]>(INITIAL_CARGO_TYPES);
+  private cargoTypesSubject = new BehaviorSubject<CargoTransportTypeConfig[]>([]);
   public cargoTypes$: Observable<CargoTransportTypeConfig[]> = this.cargoTypesSubject.asObservable();
 
-  private integrationsSubject = new BehaviorSubject<IntegrationConnection[]>(INITIAL_INTEGRATIONS);
+  private integrationsSubject = new BehaviorSubject<IntegrationConnection[]>([]);
   public integrations$: Observable<IntegrationConnection[]> = this.integrationsSubject.asObservable();
 
-  private purchaseOrdersSubject = new BehaviorSubject<PurchaseOrder[]>(INITIAL_PURCHASE_ORDERS);
+  private purchaseOrdersSubject = new BehaviorSubject<PurchaseOrder[]>([]);
   public purchaseOrders$: Observable<PurchaseOrder[]> = this.purchaseOrdersSubject.asObservable();
 
   private simulationInterval: any;
@@ -853,68 +837,74 @@ export class WmsService implements OnDestroy {
   private async loadJsonServerData(): Promise<void> {
     try {
       const usersData = await this.apiService.fetchApiData<any[]>('users', []);
-      if (usersData) this.usersSubject.next(usersData);
+      this.usersSubject.next(usersData || []);
 
       const userGroupsData = await this.apiService.fetchApiData<any[]>('userGroups', []);
-      if (userGroupsData) this.userGroupsSubject.next(userGroupsData);
+      this.userGroupsSubject.next(userGroupsData || []);
 
       const clientsData = await this.apiService.fetchApiData<any[]>('clients', []);
-      if (clientsData) this.clientsSubject.next(clientsData);
+      this.clientsSubject.next(clientsData || []);
 
       const skusData = await this.apiService.fetchApiData<any[]>('skus', []);
-      if (skusData) this.skusSubject.next(skusData);
+      this.skusSubject.next(skusData || []);
 
       const fuasData = await this.apiService.fetchApiData<any[]>('fuas', []);
-      if (fuasData) this.fuasSubject.next(fuasData);
+      this.fuasSubject.next(fuasData || []);
 
       const grnsData = await this.apiService.fetchApiData<any[]>('grns', []);
-      if (grnsData) this.grnsSubject.next(grnsData);
+      this.grnsSubject.next(grnsData || []);
 
       const putawaysData = await this.apiService.fetchApiData<any[]>('putawayTasks', []);
-      if (putawaysData) this.putawayTasksSubject.next(putawaysData);
+      this.putawayTasksSubject.next(putawaysData || []);
 
       const dispatchesData = await this.apiService.fetchApiData<any[]>('dispatches', []);
-      if (dispatchesData) this.dispatchesSubject.next(dispatchesData);
+      this.dispatchesSubject.next(dispatchesData || []);
 
       const calendarData = await this.apiService.fetchApiData<any[]>('calendarTasks', []);
-      if (calendarData) this.calendarTasksSubject.next(calendarData);
+      this.calendarTasksSubject.next(calendarData || []);
 
       const wavesData = await this.apiService.fetchApiData<any[]>('waves', []);
-      if (wavesData) this.wavesSubject.next(wavesData);
+      this.wavesSubject.next(wavesData || []);
+
+      const purchaseOrdersData = await this.apiService.fetchApiData<any[]>('purchaseOrders', []);
+      this.purchaseOrdersSubject.next(purchaseOrdersData || []);
+
+      const asnsData = await this.apiService.fetchApiData<any[]>('asnNotices', []);
+      this.asnsSubject.next(asnsData || []);
 
       const ordersData = await this.apiService.fetchApiData<any[]>('orders', []);
-      if (ordersData) this.ordersSubject.next(ordersData);
+      this.ordersSubject.next(ordersData || []);
 
       const picksData = await this.apiService.fetchApiData<any[]>('pickTasks', []);
-      if (picksData) this.pickTasksSubject.next(picksData);
+      this.pickTasksSubject.next(picksData || []);
 
       const cartonsData = await this.apiService.fetchApiData<any[]>('cartons', []);
-      if (cartonsData) this.cartonsSubject.next(cartonsData);
+      this.cartonsSubject.next(cartonsData || []);
 
       const cycleData = await this.apiService.fetchApiData<any[]>('cycleVariances', []);
-      if (cycleData) this.cycleVariancesSubject.next(cycleData);
+      this.cycleVariancesSubject.next(cycleData || []);
 
       const alertsData = await this.apiService.fetchApiData<any[]>('alerts', []);
-      if (alertsData) this.alertsSubject.next(alertsData);
+      this.alertsSubject.next(alertsData || []);
 
       const equipmentData = await this.apiService.fetchApiData<any[]>('equipments', []);
-      if (equipmentData) this.equipmentsSubject.next(equipmentData);
+      this.equipmentsSubject.next(equipmentData || []);
 
       // Load Telemetry & Sensors from Backend API
       const sensorsData = await this.apiService.fetchApiData<any[]>('sensors', []);
-      if (sensorsData) this.sensorsSubject.next(sensorsData);
+      this.sensorsSubject.next(sensorsData || []);
 
       const camerasData = await this.apiService.fetchApiData<any[]>('cameras', []);
-      if (camerasData) this.camerasSubject.next(camerasData);
+      this.camerasSubject.next(camerasData || []);
 
       const rfidData = await this.apiService.fetchApiData<any[]>('rfidEvents', []);
-      if (rfidData) this.rfidEventsSubject.next(rfidData);
+      this.rfidEventsSubject.next(rfidData || []);
 
       const anprData = await this.apiService.fetchApiData<any[]>('anprEvents', []);
-      if (anprData) this.anprLogsSubject.next(anprData);
+      this.anprLogsSubject.next(anprData || []);
 
       const insightsData = await this.apiService.fetchApiData<any[]>('predictiveInsights', []);
-      if (insightsData) this.insightsSubject.next(insightsData);
+      this.insightsSubject.next(insightsData || []);
 
       // Load Location Master Setup endpoints (1-7) from Backend API
       const orgsData = await this.apiService.fetchApiData<any[]>('location-master/organizations', []);
@@ -962,7 +952,7 @@ export class WmsService implements OnDestroy {
       const adminScopesData = await this.apiService.fetchApiData<any[]>('superuser/admin-scopes', []);
       this.adminScopesSubject.next(adminScopesData || []);
     } catch (err) {
-      console.warn('Using local fallback seed data.', err);
+      console.warn('Error loading live data from backend API.', err);
     }
   }
 
@@ -1974,10 +1964,12 @@ export class WmsService implements OnDestroy {
       id: `po-${Date.now()}`,
     };
     this.purchaseOrdersSubject.next([newPo, ...this.purchaseOrders]);
+    await this.apiService.createApiRecord('purchaseOrders', newPo);
   }
 
   async createPurchaseOrder(po: PurchaseOrder): Promise<void> {
     this.purchaseOrdersSubject.next([po, ...this.purchaseOrders]);
+    await this.apiService.createApiRecord('purchaseOrders', po);
   }
 
   async createAsnFromPo(po: PurchaseOrder): Promise<void> {
@@ -2014,49 +2006,45 @@ export class WmsService implements OnDestroy {
       })),
     };
     this.asnsSubject.next([newAsn, ...this.asns]);
+    await this.apiService.createApiRecord('asnNotices', newAsn);
   }
 
   async updatePurchaseOrder(po: PurchaseOrder): Promise<void> {
     this.purchaseOrdersSubject.next(this.purchaseOrders.map((p) => (p.id === po.id ? po : p)));
+    await this.apiService.updateApiRecord('purchaseOrders', po.id, po);
   }
 
   async approvePurchaseOrder(poId: string, remarks: string, approverName: string = 'Rohit Sharma (Manager)'): Promise<void> {
     const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-    this.purchaseOrdersSubject.next(
-      this.purchaseOrders.map((p) => {
-        if (p.id === poId) {
-          const client = this.clients.find((c) => c.id === p.supplierClientId || c.name === p.supplierName);
-          const email = p.supplierEmail || (client && client.email ? client.email : 'orders@annapurna-foods.com');
-          return {
-            ...p,
-            status: 'Approved',
-            approvedBy: approverName,
-            approvedAt: now,
-            approvalRemarks: remarks || 'Approved for dock receiving',
-            supplierEmail: email,
-            emailSent: true,
-            emailSentAt: now,
-          };
-        }
-        return p;
-      })
-    );
+    const target = this.purchaseOrders.find((p) => p.id === poId);
+    if (!target) return;
+    const client = this.clients.find((c) => c.id === target.supplierClientId || c.name === target.supplierName);
+    const email = target.supplierEmail || (client && client.email ? client.email : 'orders@annapurna-foods.com');
+    const updated: PurchaseOrder = {
+      ...target,
+      status: 'Approved',
+      approvedBy: approverName,
+      approvedAt: now,
+      approvalRemarks: remarks || 'Approved for dock receiving',
+      supplierEmail: email,
+      emailSent: true,
+      emailSentAt: now,
+    };
+    this.purchaseOrdersSubject.next(this.purchaseOrders.map((p) => (p.id === poId ? updated : p)));
+    await this.apiService.updateApiRecord('purchaseOrders', poId, updated);
   }
 
   async rejectPurchaseOrder(poId: string, reason: string, approverName: string = 'Rohit Sharma (Manager)'): Promise<void> {
-    this.purchaseOrdersSubject.next(
-      this.purchaseOrders.map((p) => {
-        if (p.id === poId) {
-          return {
-            ...p,
-            status: 'Rejected',
-            approvedBy: approverName,
-            rejectionReason: reason || 'Budget allocation exceeded',
-          };
-        }
-        return p;
-      })
-    );
+    const target = this.purchaseOrders.find((p) => p.id === poId);
+    if (!target) return;
+    const updated: PurchaseOrder = {
+      ...target,
+      status: 'Rejected',
+      approvedBy: approverName,
+      rejectionReason: reason || 'Budget allocation exceeded',
+    };
+    this.purchaseOrdersSubject.next(this.purchaseOrders.map((p) => (p.id === poId ? updated : p)));
+    await this.apiService.updateApiRecord('purchaseOrders', poId, updated);
   }
 
   async deletePurchaseOrder(poId: string): Promise<void> {
@@ -2071,6 +2059,7 @@ export class WmsService implements OnDestroy {
       }
     }
     this.purchaseOrdersSubject.next(this.purchaseOrders.filter((p) => p.id !== poId));
+    await this.apiService.deleteApiRecord('purchaseOrders', poId);
   }
 
   get asns(): AsnNotice[] {
@@ -2083,13 +2072,16 @@ export class WmsService implements OnDestroy {
       id: `asn-${Date.now()}`,
     };
     this.asnsSubject.next([newAsn, ...this.asns]);
+    await this.apiService.createApiRecord('asnNotices', newAsn);
   }
 
   async updateAsn(asn: AsnNotice): Promise<void> {
     this.asnsSubject.next(this.asns.map((a) => (a.id === asn.id ? asn : a)));
+    await this.apiService.updateApiRecord('asnNotices', asn.id, asn);
   }
 
   async deleteAsn(asnId: string): Promise<void> {
     this.asnsSubject.next(this.asns.filter((a) => a.id !== asnId));
+    await this.apiService.deleteApiRecord('asnNotices', asnId);
   }
 }

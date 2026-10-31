@@ -1,10 +1,15 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { SensorItem, SiteName } from '../../core/models/wms.types';
 
 @Component({
   selector: 'app-iot-sensor',
-  standalone: false,
+  standalone: true,
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, IconComponent],
   templateUrl: './iot-sensor.component.html',
   styleUrl: './iot-sensor.component.css',
 })

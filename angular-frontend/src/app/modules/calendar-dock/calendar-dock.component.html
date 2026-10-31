@@ -1,54 +1,249 @@
-<div class="calendar-dock-wrapper">
+<div class="flex flex-col gap-5 w-full p-4 lg:p-6 bg-slate-50 min-h-screen">
   <!-- Header -->
-  <div class="header-row">
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
     <div>
-      <h2 class="page-title">Dock & Appointment Schedule</h2>
-      <p class="page-desc">Manage dock slots, prevent overlapping bookings, and coordinate inbound/outbound windows for {{ currentSite }}</p>
+      <h2 class="text-xl font-bold tracking-tight text-slate-900">Dock &amp; Appointment Schedule</h2>
+      <p class="text-sm text-slate-500 mt-0.5">Manage dock slots, prevent overlapping bookings, and coordinate inbound/outbound windows for {{ currentSite }}</p>
     </div>
-    <button class="btn btn-primary" (click)="showBookingModal = true">
+    <button class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm" (click)="showBookingModal = true">
       <app-icon name="plus" [size]="16"></app-icon> Book Dock Task
     </button>
   </div>
 
+  <!-- Filter Toolbar -->
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col gap-3">
+    <!-- Direction Quick Switcher (Step 8 Outbound Dock Booking) -->
+    <div class="flex items-center gap-2 border-b border-slate-100 pb-3 flex-wrap">
+      <button 
+        type="button" 
+        (click)="directionFilter = 'ALL'"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+        [ngClass]="directionFilter === 'ALL' ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+      >
+        All Appointments
+      </button>
+      <button 
+        type="button" 
+        (click)="directionFilter = 'INBOUND'"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
+        [ngClass]="directionFilter === 'INBOUND' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+      >
+        <span>📥 Inbound Deliveries</span>
+      </button>
+      <button 
+        type="button" 
+        (click)="directionFilter = 'OUTBOUND'"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
+        [ngClass]="directionFilter === 'OUTBOUND' ? 'bg-amber-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+      >
+        <span>🚛 Outbound Vehicle Trips (Step 8)</span>
+      </button>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div class="relative flex-1 max-w-md">
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          class="w-full h-10 px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+          placeholder="Search by Code, Type, Client, Dock, Officer..."
+        />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Single Filter Popover Button -->
+        <div class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors"
+            [ngClass]="activeFiltersCount > 0 ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'"
+            (click)="toggleFilterPopover()"
+            title="Filter Appointments"
+          >
+            <app-icon name="sliders" [size]="14"></app-icon>
+            <span>Filter</span>
+            <span *ngIf="activeFiltersCount > 0" class="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-indigo-600 text-white">{{ activeFiltersCount }}</span>
+          </button>
+
+          <!-- Filter Dropdown Popover Panel -->
+          <div *ngIf="showFilterPopover" class="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-4 space-y-4">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+              <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Filter Dock Appointments</span>
+              <button type="button" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold" (click)="resetFilters()">Reset All</button>
+            </div>
+
+            <div class="space-y-3">
+              <!-- Lifecycle Status Chips -->
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">Lifecycle Status</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                    [ngClass]="statusFilter === 'ALL' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setStatusFilter('ALL')"
+                  >
+                    All ({{ siteTasks.length }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                    [ngClass]="statusFilter === 'Scheduled' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setStatusFilter('Scheduled')"
+                  >
+                    Scheduled ({{ scheduledCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                    [ngClass]="statusFilter === 'In Progress' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setStatusFilter('In Progress')"
+                  >
+                    In Progress ({{ inProgressCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                    [ngClass]="statusFilter === 'Completed' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setStatusFilter('Completed')"
+                  >
+                    Completed ({{ completedCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                    [ngClass]="statusFilter === 'Cancelled' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setStatusFilter('Cancelled')"
+                  >
+                    Cancelled ({{ cancelledCount }})
+                  </button>
+                </div>
+              </div>
+
+              <!-- Task Type -->
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Task Type</label>
+                <select [(ngModel)]="taskTypeFilter" class="w-full h-8 px-2 bg-white border border-slate-200 rounded-md text-xs text-slate-800">
+                  <option value="ALL">All Task Types</option>
+                  <option *ngFor="let tt of taskTypes" [value]="tt">{{ tt }}</option>
+                </select>
+              </div>
+
+              <!-- Client / Supplier -->
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Client / Supplier</label>
+                <select [(ngModel)]="clientFilter" class="w-full h-8 px-2 bg-white border border-slate-200 rounded-md text-xs text-slate-800">
+                  <option value="ALL">All Clients / Suppliers ({{ uniqueClients.length - 1 }})</option>
+                  <option *ngFor="let c of uniqueClients.slice(1)" [value]="c">{{ c }}</option>
+                </select>
+              </div>
+
+              <!-- Dock Platform -->
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Dock / Platform</label>
+                <select [(ngModel)]="dockFilter" class="w-full h-8 px-2 bg-white border border-slate-200 rounded-md text-xs text-slate-800">
+                  <option value="ALL">All Docks / Platforms ({{ uniqueDocks.length - 1 }})</option>
+                  <option *ngFor="let d of uniqueDocks.slice(1)" [value]="d">{{ d }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <button type="button" class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm" (click)="showFilterPopover = false">
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Filters Tag Bar (shown only when filters are active) -->
+    <div *ngIf="activeFiltersCount > 0" class="flex items-center flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+      <span class="text-xs font-bold text-slate-500 mr-1">Active Filters:</span>
+      <span *ngIf="statusFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+        Status: {{ statusFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 font-bold" (click)="statusFilter = 'ALL'">✕</button>
+      </span>
+      <span *ngIf="taskTypeFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+        Type: {{ taskTypeFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 font-bold" (click)="taskTypeFilter = 'ALL'">✕</button>
+      </span>
+      <span *ngIf="clientFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+        Client: {{ clientFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 font-bold" (click)="clientFilter = 'ALL'">✕</button>
+      </span>
+      <span *ngIf="dockFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+        Dock: {{ dockFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 font-bold" (click)="dockFilter = 'ALL'">✕</button>
+      </span>
+      <button type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-800 ml-2" (click)="resetFilters()">Clear All</button>
+    </div>
+  </div>
+
   <!-- Dock Schedule Table -->
-  <div class="card">
-    <table class="wms-table">
-      <thead>
+  <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <p-table [value]="filteredTasks" [responsiveLayout]="'scroll'" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
         <tr>
-          <th>Task Code</th>
-          <th>Task Type</th>
-          <th>Date & Slot Time</th>
-          <th>Dock / Platform</th>
-          <th>Client & Branch</th>
-          <th>Person In-Charge</th>
-          <th>Status</th>
-          <th>Actions</th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleSort('code')">
+            Task Code <span class="text-slate-400">{{ getSortIcon('code') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleSort('taskType')">
+            Task Type <span class="text-slate-400">{{ getSortIcon('taskType') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleSort('date')">
+            Date &amp; Slot Time <span class="text-slate-400">{{ getSortIcon('date') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleSort('dock')">
+            Dock / Platform <span class="text-slate-400">{{ getSortIcon('dock') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleSort('clientName')">
+            Client &amp; Branch <span class="text-slate-400">{{ getSortIcon('clientName') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleSort('personInCharge')">
+            Person In-Charge <span class="text-slate-400">{{ getSortIcon('personInCharge') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 text-center cursor-pointer" (click)="toggleSort('status')">
+            Status <span class="text-slate-400">{{ getSortIcon('status') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 text-center">Actions</th>
         </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let task of siteTasks">
-          <td class="code-cell">{{ task.code }}</td>
-          <td>
-            <span [class]="'badge ' + (task.taskType === 'Inbound Receipt' ? 'badge-blue' : task.taskType === 'Dispatch' ? 'badge-amber' : 'badge-gray')">
+      </ng-template>
+      <ng-template pTemplate="body" let-task>
+        <tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100" [ngClass]="{'bg-amber-50/30': isTripAppointment(task)}">
+          <td class="py-3 px-4 font-mono font-bold text-slate-900 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span>{{ task.code }}</span>
+              <span *ngIf="isTripAppointment(task)" class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+                TRIP
+              </span>
+            </div>
+          </td>
+          <td class="py-3 px-4">
+            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-full"
+              [ngClass]="task.taskType === 'Inbound Receipt' ? 'bg-blue-100 text-blue-700' : task.taskType === 'Dispatch' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700'">
               {{ task.taskType }}
             </span>
           </td>
-          <td>{{ task.date }} ({{ task.startTime }} - {{ task.endTime }})</td>
-          <td><span class="badge badge-gray">{{ task.dock }}</span></td>
-          <td>
-            <strong>{{ task.clientName }}</strong>
-            <span class="sub-text">{{ task.branch }}</span>
+          <td class="py-3 px-4 text-xs text-slate-700">{{ task.date }} ({{ task.startTime }} - {{ task.endTime }})</td>
+          <td class="py-3 px-4"><span class="inline-block px-2 py-0.5 text-xs font-bold rounded-md bg-slate-100 text-slate-800 border border-slate-200">{{ task.dock }}</span></td>
+          <td class="py-3 px-4">
+            <div class="text-xs font-bold text-slate-900">{{ task.clientName }}</div>
+            <div class="text-[11px] text-slate-500">{{ task.branch }}</div>
           </td>
-          <td>{{ task.personInCharge }}</td>
-          <td>
+          <td class="py-3 px-4 text-xs text-slate-700">{{ task.personInCharge }}</td>
+          <td class="py-3 px-4 text-center">
             <select
               [ngModel]="task.status"
               (ngModelChange)="handleStatusChange(task, $event)"
-              class="status-select"
-              [class.status-green]="task.status === 'Completed'"
-              [class.status-blue]="task.status === 'In Progress'"
-              [class.status-amber]="task.status === 'Scheduled'"
-              [class.status-red]="task.status === 'Cancelled'"
+              class="h-7 px-2 text-xs font-semibold rounded-md border focus:outline-none"
+              [ngClass]="{
+                'bg-emerald-50 text-emerald-700 border-emerald-300': task.status === 'Completed',
+                'bg-blue-50 text-blue-700 border-blue-300': task.status === 'In Progress',
+                'bg-amber-50 text-amber-700 border-amber-300': task.status === 'Scheduled',
+                'bg-rose-50 text-rose-700 border-rose-300': task.status === 'Cancelled'
+              }"
             >
               <option value="Scheduled">Scheduled</option>
               <option value="In Progress">In Progress</option>
@@ -56,137 +251,166 @@
               <option value="Cancelled">Cancelled</option>
             </select>
           </td>
-          <td>
-            <button class="btn btn-secondary btn-sm" (click)="selectedTask = task">
+          <td class="py-3 px-4 text-center">
+            <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm" (click)="selectedTask = task">
               Details
             </button>
           </td>
         </tr>
-      </tbody>
-    </table>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="8" class="text-center py-10">
+            <div class="flex flex-col items-center justify-center">
+              <app-icon name="calendar" [size]="32" class="text-slate-400 mb-2"></app-icon>
+              <h4 class="text-sm font-bold text-slate-800">No Dock Appointments Found</h4>
+              <p class="text-xs text-slate-500 mt-0.5">No appointments match the selected filters, status, dock, or search query.</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
   </div>
 
-  <!-- Task Details Inspector Modal -->
-  <div *ngIf="selectedTask" class="modal-overlay" (click)="selectedTask = null">
-    <div class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
+  <!-- Task Details Inspector Modal (PrimeNG Dialog) -->
+  <p-dialog
+    [(visible)]="selectedTask"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '95vw', maxWidth: '580px' }"
+    [closable]="false"
+    styleClass="custom-wms-dialog"
+  >
+    <ng-template pTemplate="header" *ngIf="selectedTask">
+      <div class="flex items-center justify-between w-full">
         <div>
-          <span class="modal-tag">Dock Appointment Details</span>
-          <h3 class="modal-title">{{ selectedTask.code }}</h3>
+          <span class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider block">Dock Appointment Details</span>
+          <h3 class="text-base font-bold text-slate-900 mt-0.5">{{ selectedTask.code }}</h3>
         </div>
-        <button class="close-btn" (click)="selectedTask = null">
+        <button class="text-slate-400 hover:text-slate-600 p-1" (click)="selectedTask = null">
           <app-icon name="x" [size]="18"></app-icon>
         </button>
       </div>
+    </ng-template>
 
-      <div class="modal-body">
-        <div *ngIf="statusSuccessMessage" class="success-banner">
-          {{ statusSuccessMessage }}
-        </div>
-
-        <div class="detail-grid">
-          <div><label class="form-label">Task Type</label> <strong>{{ selectedTask.taskType }}</strong></div>
-          <div><label class="form-label">Dock / Platform</label> <strong style="color: var(--brand-red)">{{ selectedTask.dock }}</strong></div>
-          <div><label class="form-label">Date & Time</label> <span>{{ selectedTask.date }} ({{ selectedTask.startTime }} - {{ selectedTask.endTime }})</span></div>
-          <div><label class="form-label">Client & Branch</label> <span>{{ selectedTask.clientName }} ({{ selectedTask.branch }})</span></div>
-          <div><label class="form-label">Receptionist</label> <span>{{ selectedTask.receptionistName }}</span></div>
-          <div><label class="form-label">Person In-Charge</label> <span>{{ selectedTask.personInCharge }}</span></div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Notes / Instructions</label>
-          <div class="notes-box">{{ selectedTask.notes || 'No extra notes specified.' }}</div>
-        </div>
+    <div *ngIf="selectedTask" class="space-y-4">
+      <div *ngIf="statusSuccessMessage" class="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-semibold">
+        {{ statusSuccessMessage }}
       </div>
 
-      <div class="modal-footer">
-        <button class="btn-danger-link" (click)="handleDeleteTask(selectedTask.id)">
+      <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+        <div><span class="text-slate-500 block mb-0.5 font-medium">Task Type</span> <strong class="text-slate-900">{{ selectedTask.taskType }}</strong></div>
+        <div><span class="text-slate-500 block mb-0.5 font-medium">Dock / Platform</span> <strong class="text-rose-600 font-bold">{{ selectedTask.dock }}</strong></div>
+        <div><span class="text-slate-500 block mb-0.5 font-medium">Date & Time</span> <span class="text-slate-800 font-medium">{{ selectedTask.date }} ({{ selectedTask.startTime }} - {{ selectedTask.endTime }})</span></div>
+        <div><span class="text-slate-500 block mb-0.5 font-medium">Client & Branch</span> <span class="text-slate-800 font-medium">{{ selectedTask.clientName }} ({{ selectedTask.branch }})</span></div>
+        <div><span class="text-slate-500 block mb-0.5 font-medium">Receptionist</span> <span class="text-slate-800 font-medium">{{ selectedTask.receptionistName }}</span></div>
+        <div><span class="text-slate-500 block mb-0.5 font-medium">Person In-Charge</span> <span class="text-slate-800 font-medium">{{ selectedTask.personInCharge }}</span></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Notes / Instructions</label>
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 min-h-[50px]">{{ selectedTask.notes || 'No extra notes specified.' }}</div>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer" *ngIf="selectedTask">
+      <div class="flex justify-between items-center w-full">
+        <button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 transition-colors" (click)="handleDeleteTask(selectedTask.id)">
           <app-icon name="trash" [size]="14"></app-icon> Delete Task
         </button>
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="selectedTask = null">Close</button>
+        <div class="flex items-center gap-2">
+          <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm" (click)="selectedTask = null">Close</button>
         </div>
       </div>
-    </div>
-  </div>
+    </ng-template>
+  </p-dialog>
 
-  <!-- Book Dock Appointment Modal -->
-  <div *ngIf="showBookingModal" class="modal-overlay" (click)="showBookingModal = false">
-    <div class="modal-card dock-modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
+  <!-- Book Dock Appointment Modal (PrimeNG Dialog) -->
+  <p-dialog
+    [(visible)]="showBookingModal"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '95vw', maxWidth: '620px' }"
+    [closable]="false"
+    styleClass="custom-wms-dialog"
+  >
+    <ng-template pTemplate="header">
+      <div class="flex items-center justify-between w-full">
         <div>
-          <span class="modal-tag">Dock Booking Engine</span>
-          <h3 class="modal-title">Schedule Dock Appointment Task</h3>
+          <span class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider block">Dock Booking Engine</span>
+          <h3 class="text-base font-bold text-slate-900 mt-0.5">Schedule Dock Appointment Task</h3>
         </div>
-        <button class="close-btn" (click)="showBookingModal = false">
+        <button class="text-slate-400 hover:text-slate-600 p-1" (click)="showBookingModal = false">
           <app-icon name="x" [size]="18"></app-icon>
         </button>
       </div>
+    </ng-template>
 
-      <div class="modal-body">
-        <div *ngIf="errorMessage" class="error-banner">
-          {{ errorMessage }}
+    <div class="space-y-4 pt-1">
+      <div *ngIf="errorMessage" class="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs font-semibold">
+        {{ errorMessage }}
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Task Type *</label>
+        <select [(ngModel)]="taskType" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option *ngFor="let tt of taskTypes" [value]="tt">{{ tt }}</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Date *</label>
+          <input type="date" [(ngModel)]="date" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
         </div>
-
-        <div class="form-group">
-          <label class="form-label">Task Type *</label>
-          <select [(ngModel)]="taskType" class="form-input select-input">
-            <option *ngFor="let tt of taskTypes" [value]="tt">{{ tt }}</option>
-          </select>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Start Time *</label>
+          <input type="time" [(ngModel)]="startTime" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
         </div>
-
-        <div class="form-row-grid-3">
-          <div class="form-group">
-            <label class="form-label">Date *</label>
-            <input type="date" [(ngModel)]="date" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Start Time *</label>
-            <input type="time" [(ngModel)]="startTime" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">End Time *</label>
-            <input type="time" [(ngModel)]="endTime" class="form-input" required />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Dock / Platform *</label>
-          <select [(ngModel)]="dock" class="form-input select-input">
-            <option *ngFor="let db of dockBays" [value]="db">{{ db }}</option>
-          </select>
-        </div>
-
-        <div class="form-row-grid">
-          <div class="form-group">
-            <label class="form-label">Client Company *</label>
-            <select [(ngModel)]="clientId" class="form-input select-input">
-              <option *ngFor="let c of clients" [value]="c.id">{{ c.name }}</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Branch / Hub</label>
-            <input type="text" [(ngModel)]="branch" class="form-input" placeholder="e.g. Bhiwandi Main Hub" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Person In-Charge</label>
-          <input type="text" [(ngModel)]="personInCharge" class="form-input" placeholder="e.g. Vikram Sharma" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Notes / Instructions</label>
-          <textarea [(ngModel)]="notes" rows="2" class="form-input" placeholder="Enter special handling instructions..."></textarea>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">End Time *</label>
+          <input type="time" [(ngModel)]="endTime" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
         </div>
       </div>
 
-      <div class="modal-footer">
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="showBookingModal = false">Cancel</button>
-          <button class="btn btn-primary" (click)="onCreateBooking()">Schedule Task</button>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Dock / Platform *</label>
+        <select [(ngModel)]="dock" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option *ngFor="let db of dockBays" [value]="db">{{ db }}</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Client Company *</label>
+          <select [(ngModel)]="clientId" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option *ngFor="let c of clients" [value]="c.id">{{ c.name }}</option>
+          </select>
         </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Branch / Hub</label>
+          <input type="text" [(ngModel)]="branch" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Bhiwandi Main Hub" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Person In-Charge</label>
+        <input type="text" [(ngModel)]="personInCharge" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Vikram Sharma" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Notes / Instructions</label>
+        <textarea [(ngModel)]="notes" rows="2" class="w-full p-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Enter special handling instructions..."></textarea>
       </div>
     </div>
-  </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end items-center gap-2 w-full">
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm" (click)="showBookingModal = false">Cancel</button>
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm" (click)="onCreateBooking()">Schedule Task</button>
+      </div>
+    </ng-template>
+  </p-dialog>
 </div>

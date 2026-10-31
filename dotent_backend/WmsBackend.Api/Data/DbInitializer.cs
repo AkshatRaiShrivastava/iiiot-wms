@@ -165,8 +165,36 @@ public static class DbInitializer
                         );
                     END
                     ELSE
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ZoneStorageLines')
+                    BEGIN
+                        CREATE TABLE [ZoneStorageLines] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [SubinventoryId] nvarchar(max) NULL,
+                            [ZoneCode] nvarchar(max) NULL,
+                            [StorageLine] nvarchar(max) NULL,
+                            [Description] nvarchar(max) NULL,
+                            [Status] nvarchar(max) NULL,
+                            [LengthM] decimal(18,4) NULL,
+                            [WidthM] decimal(18,4) NULL,
+                            [HeightM] decimal(18,4) NULL,
+                            [VolumeM3] decimal(18,4) NULL,
+                            [MaxWeightCapacityKg] decimal(18,2) NULL,
+                            [TotalCapacityUnits] int NULL,
+                            [CreatedAt] nvarchar(max) NULL,
+                            [CreatedBy] nvarchar(max) NULL,
+                            [UpdatedAt] nvarchar(max) NULL,
+                            [UpdatedBy] nvarchar(max) NULL
+                        );
+                    END
+                    ELSE
                     BEGIN
                         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('ZoneStorageLines') AND name = 'Description') ALTER TABLE [ZoneStorageLines] ADD [Description] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('ZoneStorageLines') AND name = 'LengthM') ALTER TABLE [ZoneStorageLines] ADD [LengthM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('ZoneStorageLines') AND name = 'WidthM') ALTER TABLE [ZoneStorageLines] ADD [WidthM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('ZoneStorageLines') AND name = 'HeightM') ALTER TABLE [ZoneStorageLines] ADD [HeightM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('ZoneStorageLines') AND name = 'VolumeM3') ALTER TABLE [ZoneStorageLines] ADD [VolumeM3] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('ZoneStorageLines') AND name = 'MaxWeightCapacityKg') ALTER TABLE [ZoneStorageLines] ADD [MaxWeightCapacityKg] decimal(18,2) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('ZoneStorageLines') AND name = 'TotalCapacityUnits') ALTER TABLE [ZoneStorageLines] ADD [TotalCapacityUnits] int NULL;
                     END
 
                     IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'AisleRacks')
@@ -178,6 +206,12 @@ public static class DbInitializer
                             [RackCode] nvarchar(max) NULL,
                             [MaxWeightKg] nvarchar(max) NULL,
                             [Status] nvarchar(max) NULL,
+                            [LengthM] decimal(18,4) NULL,
+                            [WidthM] decimal(18,4) NULL,
+                            [HeightM] decimal(18,4) NULL,
+                            [VolumeM3] decimal(18,4) NULL,
+                            [MaxWeightCapacityKg] decimal(18,2) NULL,
+                            [TotalCapacityUnits] int NULL,
                             [CreatedAt] nvarchar(max) NULL,
                             [CreatedBy] nvarchar(max) NULL,
                             [UpdatedAt] nvarchar(max) NULL,
@@ -187,6 +221,12 @@ public static class DbInitializer
                     ELSE
                     BEGIN
                         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('AisleRacks') AND name = 'MaxWeightKg') ALTER TABLE [AisleRacks] ADD [MaxWeightKg] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('AisleRacks') AND name = 'LengthM') ALTER TABLE [AisleRacks] ADD [LengthM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('AisleRacks') AND name = 'WidthM') ALTER TABLE [AisleRacks] ADD [WidthM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('AisleRacks') AND name = 'HeightM') ALTER TABLE [AisleRacks] ADD [HeightM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('AisleRacks') AND name = 'VolumeM3') ALTER TABLE [AisleRacks] ADD [VolumeM3] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('AisleRacks') AND name = 'MaxWeightCapacityKg') ALTER TABLE [AisleRacks] ADD [MaxWeightCapacityKg] decimal(18,2) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('AisleRacks') AND name = 'TotalCapacityUnits') ALTER TABLE [AisleRacks] ADD [TotalCapacityUnits] int NULL;
                     END
 
                     IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'RackLayers')
@@ -198,11 +238,26 @@ public static class DbInitializer
                             [Type] nvarchar(max) NULL,
                             [HeightMeters] nvarchar(max) NULL,
                             [Status] nvarchar(max) NULL,
+                            [LengthM] decimal(18,4) NULL,
+                            [WidthM] decimal(18,4) NULL,
+                            [HeightM] decimal(18,4) NULL,
+                            [VolumeM3] decimal(18,4) NULL,
+                            [MaxWeightCapacityKg] decimal(18,2) NULL,
+                            [TotalCapacityUnits] int NULL,
                             [CreatedAt] nvarchar(max) NULL,
                             [CreatedBy] nvarchar(max) NULL,
                             [UpdatedAt] nvarchar(max) NULL,
                             [UpdatedBy] nvarchar(max) NULL
                         );
+                    END
+                    ELSE
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('RackLayers') AND name = 'LengthM') ALTER TABLE [RackLayers] ADD [LengthM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('RackLayers') AND name = 'WidthM') ALTER TABLE [RackLayers] ADD [WidthM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('RackLayers') AND name = 'HeightM') ALTER TABLE [RackLayers] ADD [HeightM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('RackLayers') AND name = 'VolumeM3') ALTER TABLE [RackLayers] ADD [VolumeM3] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('RackLayers') AND name = 'MaxWeightCapacityKg') ALTER TABLE [RackLayers] ADD [MaxWeightCapacityKg] decimal(18,2) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('RackLayers') AND name = 'TotalCapacityUnits') ALTER TABLE [RackLayers] ADD [TotalCapacityUnits] int NULL;
                     END
 
                     IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'StockLocators')
@@ -214,11 +269,24 @@ public static class DbInitializer
                             [Subinventory] nvarchar(max) NULL,
                             [CapacityUnits] int NOT NULL DEFAULT 0,
                             [Status] nvarchar(max) NULL,
+                            [LengthM] decimal(18,4) NULL,
+                            [WidthM] decimal(18,4) NULL,
+                            [HeightM] decimal(18,4) NULL,
+                            [VolumeM3] decimal(18,4) NULL,
+                            [MaxWeightKgVal] decimal(18,2) NULL,
                             [CreatedAt] nvarchar(max) NULL,
                             [CreatedBy] nvarchar(max) NULL,
                             [UpdatedAt] nvarchar(max) NULL,
                             [UpdatedBy] nvarchar(max) NULL
                         );
+                    END
+                    ELSE
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'LengthM') ALTER TABLE [StockLocators] ADD [LengthM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'WidthM') ALTER TABLE [StockLocators] ADD [WidthM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'HeightM') ALTER TABLE [StockLocators] ADD [HeightM] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'VolumeM3') ALTER TABLE [StockLocators] ADD [VolumeM3] decimal(18,4) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'MaxWeightKgVal') ALTER TABLE [StockLocators] ADD [MaxWeightKgVal] decimal(18,2) NULL;
                     END
 
                     IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'LocationHierarchies')
@@ -244,6 +312,47 @@ public static class DbInitializer
                         );
                     END
 
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'GrnPalletLpns')
+                    BEGIN
+                        CREATE TABLE [GrnPalletLpns] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [GrnItemId] nvarchar(450) NULL,
+                            [GrnNumber] nvarchar(max) NULL,
+                            [PalletNumber] int NOT NULL,
+                            [PalletLpn] nvarchar(max) NULL,
+                            [SkuCode] nvarchar(max) NULL,
+                            [SkuDescription] nvarchar(max) NULL,
+                            [Qty] float NOT NULL,
+                            [Uom] nvarchar(max) NULL,
+                            [LotNumber] nvarchar(max) NULL,
+                            [ExpiryDate] nvarchar(max) NULL,
+                            [TargetBin] nvarchar(max) NULL,
+                            [TargetZone] nvarchar(max) NULL,
+                            [PalletType] nvarchar(max) NULL,
+                            [Stackability] nvarchar(max) NULL,
+                            [Status] nvarchar(max) NULL,
+                            [CreatedAt] nvarchar(max) NULL,
+                            [CreatedBy] nvarchar(max) NULL,
+                            [UpdatedAt] nvarchar(max) NULL,
+                            [UpdatedBy] nvarchar(max) NULL
+                        );
+                    END
+
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'LpnSequenceTrackers')
+                    BEGIN
+                        CREATE TABLE [LpnSequenceTrackers] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [FacilityCode] nvarchar(max) NULL,
+                            [Year] int NOT NULL DEFAULT 2026,
+                            [LastSequence] int NOT NULL DEFAULT 100,
+                            [Status] nvarchar(max) NULL,
+                            [CreatedAt] nvarchar(max) NULL,
+                            [CreatedBy] nvarchar(max) NULL,
+                            [UpdatedAt] nvarchar(max) NULL,
+                            [UpdatedBy] nvarchar(max) NULL
+                        );
+                    END
+
                     IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Users')
                     BEGIN
                         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'CompanyId') ALTER TABLE [Users] ADD [CompanyId] nvarchar(max) NULL;
@@ -261,6 +370,46 @@ public static class DbInitializer
                     BEGIN
                         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Skus') AND name = 'CompanyId') ALTER TABLE [Skus] ADD [CompanyId] nvarchar(max) NULL;
                         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Skus') AND name = 'WarehouseId') ALTER TABLE [Skus] ADD [WarehouseId] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Skus') AND name = 'UnitCost') ALTER TABLE [Skus] ADD [UnitCost] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Skus') AND name = 'UnitLength') ALTER TABLE [Skus] ADD [UnitLength] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Skus') AND name = 'UnitWidth') ALTER TABLE [Skus] ADD [UnitWidth] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Skus') AND name = 'UnitHeight') ALTER TABLE [Skus] ADD [UnitHeight] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Skus') AND name = 'UnitWeight') ALTER TABLE [Skus] ADD [UnitWeight] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Skus') AND name = 'UnitVolume') ALTER TABLE [Skus] ADD [UnitVolume] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Skus') AND name = 'ConversionFactor') ALTER TABLE [Skus] ADD [ConversionFactor] float NULL DEFAULT 25.0;
+                    END
+
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'GrnLineItems')
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnLineItems') AND name = 'ConversionFactor') ALTER TABLE [GrnLineItems] ADD [ConversionFactor] float NULL DEFAULT 25.0;
+                    END
+
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'GrnPalletLpns')
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'UnitCost') ALTER TABLE [GrnPalletLpns] ADD [UnitCost] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'UnitLength') ALTER TABLE [GrnPalletLpns] ADD [UnitLength] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'UnitWidth') ALTER TABLE [GrnPalletLpns] ADD [UnitWidth] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'UnitHeight') ALTER TABLE [GrnPalletLpns] ADD [UnitHeight] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'UnitWeight') ALTER TABLE [GrnPalletLpns] ADD [UnitWeight] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'UnitVolume') ALTER TABLE [GrnPalletLpns] ADD [UnitVolume] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'TotalCost') ALTER TABLE [GrnPalletLpns] ADD [TotalCost] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'TotalWeightKg') ALTER TABLE [GrnPalletLpns] ADD [TotalWeightKg] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'TotalVolume') ALTER TABLE [GrnPalletLpns] ADD [TotalVolume] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'ConversionFactor') ALTER TABLE [GrnPalletLpns] ADD [ConversionFactor] float NULL DEFAULT 25.0;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GrnPalletLpns') AND name = 'IsFullPallet') ALTER TABLE [GrnPalletLpns] ADD [IsFullPallet] bit NULL DEFAULT 1;
+                    END
+
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Fuas')
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'UnitCost') ALTER TABLE [Fuas] ADD [UnitCost] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'UnitLength') ALTER TABLE [Fuas] ADD [UnitLength] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'UnitWidth') ALTER TABLE [Fuas] ADD [UnitWidth] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'UnitHeight') ALTER TABLE [Fuas] ADD [UnitHeight] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'UnitWeight') ALTER TABLE [Fuas] ADD [UnitWeight] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'UnitVolume') ALTER TABLE [Fuas] ADD [UnitVolume] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'TotalCost') ALTER TABLE [Fuas] ADD [TotalCost] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'TotalWeightKg') ALTER TABLE [Fuas] ADD [TotalWeightKg] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'TotalVolume') ALTER TABLE [Fuas] ADD [TotalVolume] float NULL;
                     END
 
                     IF EXISTS (SELECT * FROM sys.tables WHERE name = 'SetupMasterRecords')
@@ -268,10 +417,283 @@ public static class DbInitializer
                         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('SetupMasterRecords') AND name = 'CompanyId') ALTER TABLE [SetupMasterRecords] ADD [CompanyId] nvarchar(max) NULL;
                         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('SetupMasterRecords') AND name = 'WarehouseId') ALTER TABLE [SetupMasterRecords] ADD [WarehouseId] nvarchar(max) NULL;
                     END
+
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Grns')
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'PalletCount') ALTER TABLE [Grns] ADD [PalletCount] int NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'PalletType') ALTER TABLE [Grns] ADD [PalletType] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'PalletHeightM') ALTER TABLE [Grns] ADD [PalletHeightM] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'PalletGrossWeightKg') ALTER TABLE [Grns] ADD [PalletGrossWeightKg] float NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'Stackability') ALTER TABLE [Grns] ADD [Stackability] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'TargetTemperatureZone') ALTER TABLE [Grns] ADD [TargetTemperatureZone] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'PreAssignedZone') ALTER TABLE [Grns] ADD [PreAssignedZone] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'PutawayStrategyDirective') ALTER TABLE [Grns] ADD [PutawayStrategyDirective] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'SupplierEmail') ALTER TABLE [Grns] ADD [SupplierEmail] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'EmailSent') ALTER TABLE [Grns] ADD [EmailSent] bit NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Grns') AND name = 'EmailSentAt') ALTER TABLE [Grns] ADD [EmailSentAt] nvarchar(max) NULL;
+                    END
+
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PurchaseOrders')
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PurchaseOrders') AND name = 'SupplierEmail') ALTER TABLE [PurchaseOrders] ADD [SupplierEmail] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PurchaseOrders') AND name = 'EmailSent') ALTER TABLE [PurchaseOrders] ADD [EmailSent] bit NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PurchaseOrders') AND name = 'EmailSentAt') ALTER TABLE [PurchaseOrders] ADD [EmailSentAt] nvarchar(max) NULL;
+                    END
+
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'EmailNotificationLogs')
+                    BEGIN
+                        CREATE TABLE [EmailNotificationLogs] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [RecipientEmail] nvarchar(max) NOT NULL,
+                            [Subject] nvarchar(max) NOT NULL,
+                            [NotificationType] nvarchar(max) NOT NULL,
+                            [Status] nvarchar(max) NOT NULL,
+                            [ErrorMessage] nvarchar(max) NULL,
+                            [EntityId] nvarchar(max) NULL,
+                            [EntityType] nvarchar(max) NULL,
+                            [SentAt] nvarchar(max) NOT NULL,
+                            [DurationMs] float NULL,
+                            [CreatedAt] nvarchar(max) NULL,
+                            [CreatedBy] nvarchar(max) NULL,
+                            [UpdatedAt] nvarchar(max) NULL,
+                            [UpdatedBy] nvarchar(max) NULL
+                        );
+                    END
+
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'InAppNotifications')
+                    BEGIN
+                        CREATE TABLE [InAppNotifications] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [Title] nvarchar(max) NOT NULL,
+                            [Message] nvarchar(max) NOT NULL,
+                            [Category] nvarchar(max) NOT NULL,
+                            [NotificationType] nvarchar(max) NOT NULL,
+                            [Priority] nvarchar(max) NOT NULL DEFAULT 'Normal',
+                            [EntityId] nvarchar(max) NULL,
+                            [EntityType] nvarchar(max) NULL,
+                            [ActionUrl] nvarchar(max) NULL,
+                            [TargetSite] nvarchar(max) NULL,
+                            [TargetUserId] nvarchar(max) NULL,
+                            [TargetRole] nvarchar(max) NULL,
+                            [IsRead] bit NOT NULL DEFAULT 0,
+                            [ReadAt] nvarchar(max) NULL,
+                            [CreatedAt] nvarchar(max) NULL,
+                            [CreatedBy] nvarchar(max) NULL,
+                            [UpdatedAt] nvarchar(max) NULL,
+                            [UpdatedBy] nvarchar(max) NULL,
+                            [IsDeleted] bit NOT NULL DEFAULT 0,
+                            [DeletedAt] nvarchar(max) NULL,
+                            [DeletedBy] nvarchar(max) NULL
+                        );
+                    END
+
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'NavigationMenuItems')
+                    BEGIN
+                        CREATE TABLE [NavigationMenuItems] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [Label] nvarchar(max) NOT NULL,
+                            [Icon] nvarchar(max) NULL,
+                            [RouterLink] nvarchar(max) NULL,
+                            [QueryParamsJson] nvarchar(max) NULL,
+                            [ParentId] nvarchar(450) NULL,
+                            [OrderIndex] int NOT NULL DEFAULT 0,
+                            [ModuleId] int NULL,
+                            [AllowedRoles] nvarchar(max) NOT NULL DEFAULT '[]',
+                            [IsActive] bit NOT NULL DEFAULT 1,
+                            [CreatedAt] nvarchar(max) NULL,
+                            [CreatedBy] nvarchar(max) NULL,
+                            [UpdatedAt] nvarchar(max) NULL,
+                            [UpdatedBy] nvarchar(max) NULL,
+                            [IsDeleted] bit NOT NULL DEFAULT 0,
+                            [DeletedAt] nvarchar(max) NULL,
+                            [DeletedBy] nvarchar(max) NULL
+                        );
+                    END
+
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Wms_Qa_Rejection_Details')
+                    BEGIN
+                        CREATE TABLE [dbo].[Wms_Qa_Rejection_Details] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [GrnId] nvarchar(450) NOT NULL,
+                            [GrnLineItemId] nvarchar(450) NOT NULL,
+                            [FuaId] nvarchar(450) NULL,
+                            [SkuCode] nvarchar(100) NOT NULL,
+                            [SkuName] nvarchar(250) NULL,
+                            [BatchNumber] nvarchar(100) NULL,
+                            [LotNumber] nvarchar(100) NULL,
+                            [SampleInspectedQty] float NOT NULL DEFAULT 0,
+                            [RejectedQty] float NOT NULL DEFAULT 0,
+                            [Uom] nvarchar(50) NOT NULL DEFAULT 'Units',
+                            [DefectCode] nvarchar(50) NOT NULL,
+                            [DefectCategory] nvarchar(50) NOT NULL,
+                            [DefectSeverity] nvarchar(50) NOT NULL DEFAULT 'Major',
+                            [InspectionMethod] nvarchar(50) NULL,
+                            [PhotoEvidenceUrlsJson] nvarchar(max) NULL,
+                            [CorrectiveActionRequired] bit NOT NULL DEFAULT 0,
+                            [InspectorUserId] nvarchar(450) NOT NULL,
+                            [InspectorName] nvarchar(150) NOT NULL,
+                            [InspectionDate] nvarchar(50) NOT NULL,
+                            [Status] nvarchar(50) NOT NULL DEFAULT 'LOGGED',
+                            [DispositionRecordId] nvarchar(450) NULL,
+                            [Remarks] nvarchar(max) NULL,
+                            [CreatedBy] varchar(36) NULL,
+                            [CreatedAt] varchar(50) NULL,
+                            [UpdatedBy] varchar(36) NULL,
+                            [UpdatedAt] varchar(50) NULL,
+                            [IsDeleted] bit NOT NULL DEFAULT 0,
+                            [DeletedAt] nvarchar(50) NULL,
+                            [DeletedBy] nvarchar(100) NULL
+                        );
+                    END
+
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Wms_Rma_Headers')
+                    BEGIN
+                        CREATE TABLE [dbo].[Wms_Rma_Headers] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [RmaNumber] nvarchar(50) NOT NULL,
+                            [ClientId] nvarchar(450) NOT NULL,
+                            [ClientName] nvarchar(250) NOT NULL,
+                            [CustomerName] nvarchar(200) NOT NULL,
+                            [CustomerEmail] nvarchar(150) NULL,
+                            [CustomerPhone] nvarchar(50) NULL,
+                            [OriginalOrderNumber] nvarchar(100) NULL,
+                            [OriginalInvoiceNumber] nvarchar(100) NULL,
+                            [WarehouseId] nvarchar(450) NOT NULL,
+                            [WarehouseName] nvarchar(250) NULL,
+                            [ReturnType] nvarchar(50) NOT NULL DEFAULT 'CUSTOMER_RETURN',
+                            [ReturnReason] nvarchar(100) NOT NULL,
+                            [Status] nvarchar(50) NOT NULL DEFAULT 'REQUESTED',
+                            [TotalExpectedQty] float NOT NULL DEFAULT 0,
+                            [TotalReceivedQty] float NOT NULL DEFAULT 0,
+                            [CarrierName] nvarchar(100) NULL,
+                            [TrackingNumber] nvarchar(100) NULL,
+                            [AuthorizedBy] nvarchar(150) NULL,
+                            [AuthorizedAt] nvarchar(50) NULL,
+                            [Notes] nvarchar(max) NULL,
+                            [CreatedBy] varchar(36) NULL,
+                            [CreatedAt] varchar(50) NULL,
+                            [UpdatedBy] varchar(36) NULL,
+                            [UpdatedAt] varchar(50) NULL,
+                            [IsDeleted] bit NOT NULL DEFAULT 0,
+                            [DeletedAt] nvarchar(50) NULL,
+                            [DeletedBy] nvarchar(100) NULL
+                        );
+                    END
+
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Wms_Rma_Lines')
+                    BEGIN
+                        CREATE TABLE [dbo].[Wms_Rma_Lines] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [RmaHeaderId] nvarchar(450) NOT NULL,
+                            [LineNumber] int NOT NULL DEFAULT 1,
+                            [SkuCode] nvarchar(100) NOT NULL,
+                            [SkuName] nvarchar(250) NULL,
+                            [ExpectedQty] float NOT NULL DEFAULT 0,
+                            [ReceivedQty] float NOT NULL DEFAULT 0,
+                            [AcceptedQty] float NOT NULL DEFAULT 0,
+                            [RejectedQty] float NOT NULL DEFAULT 0,
+                            [Uom] nvarchar(50) NOT NULL DEFAULT 'Units',
+                            [BatchNumber] nvarchar(100) NULL,
+                            [OriginalUnitPrice] float NOT NULL DEFAULT 0,
+                            [RestockFee] float NOT NULL DEFAULT 0,
+                            [MaterialStatus] nvarchar(50) NOT NULL DEFAULT 'RETURNS_HOLD',
+                            [DispositionAction] nvarchar(50) NULL,
+                            [AssignedZone] nvarchar(100) NULL DEFAULT 'RETURN-ZONE',
+                            [AssignedBin] nvarchar(100) NULL,
+                            [Notes] nvarchar(max) NULL,
+                            [CreatedBy] varchar(36) NULL,
+                            [CreatedAt] varchar(50) NULL,
+                            [UpdatedBy] varchar(36) NULL,
+                            [UpdatedAt] varchar(50) NULL,
+                            [IsDeleted] bit NOT NULL DEFAULT 0,
+                            [DeletedAt] nvarchar(50) NULL,
+                            [DeletedBy] nvarchar(100) NULL
+                        );
+                    END
+
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Wms_Inventory_Transaction_History')
+                    BEGIN
+                        CREATE TABLE [dbo].[Wms_Inventory_Transaction_History] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [TransactionNumber] nvarchar(60) NOT NULL,
+                            [TransactionDate] nvarchar(50) NOT NULL,
+                            [TransactionType] nvarchar(50) NOT NULL,
+                            [WarehouseId] nvarchar(450) NOT NULL,
+                            [WarehouseName] nvarchar(250) NULL,
+                            [SkuCode] nvarchar(100) NOT NULL,
+                            [SkuName] nvarchar(250) NULL,
+                            [BatchNumber] nvarchar(100) NULL,
+                            [LpnNumber] nvarchar(100) NULL,
+                            [FromZone] nvarchar(100) NULL,
+                            [FromBin] nvarchar(100) NULL,
+                            [ToZone] nvarchar(100) NULL,
+                            [ToBin] nvarchar(100) NULL,
+                            [FromStatus] nvarchar(50) NULL,
+                            [ToStatus] nvarchar(50) NULL,
+                            [BeforeQty] float NOT NULL DEFAULT 0,
+                            [DeltaQty] float NOT NULL DEFAULT 0,
+                            [AfterQty] float NOT NULL DEFAULT 0,
+                            [Uom] nvarchar(50) NOT NULL DEFAULT 'Units',
+                            [ReferenceDocType] nvarchar(50) NOT NULL,
+                            [ReferenceDocNumber] nvarchar(100) NOT NULL,
+                            [ReferenceLineId] nvarchar(450) NULL,
+                            [ReasonCode] nvarchar(50) NOT NULL,
+                            [ReasonRemarks] nvarchar(max) NULL,
+                            [TransactedByUserId] varchar(36) NULL,
+                            [TransactedByUserName] nvarchar(150) NOT NULL,
+                            [TransactedByUserRole] nvarchar(100) NOT NULL,
+                            [IsReversal] bit NOT NULL DEFAULT 0,
+                            [ReversedTransactionId] nvarchar(450) NULL,
+                            [CreatedAt] varchar(50) NOT NULL
+                        );
+                    END
+
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WmsOutboundCallbackLogs')
+                    BEGIN
+                        CREATE TABLE [dbo].[WmsOutboundCallbackLogs] (
+                            [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+                            [TransmissionId] nvarchar(100) NOT NULL,
+                            [DispatchCode] nvarchar(100) NOT NULL,
+                            [OrderId] nvarchar(100) NULL,
+                            [TargetHostErp] nvarchar(100) NOT NULL,
+                            [DocumentType] nvarchar(100) NOT NULL,
+                            [Protocol] nvarchar(50) NOT NULL,
+                            [TrackingNumber] nvarchar(100) NULL,
+                            [CarrierCode] nvarchar(100) NULL,
+                            [EwayBillNumber] nvarchar(100) NULL,
+                            [TotalUnitsShipped] int NOT NULL DEFAULT 0,
+                            [Status] nvarchar(50) NOT NULL,
+                            [ShippedAt] nvarchar(50) NOT NULL,
+                            [PayloadPreview] nvarchar(max) NULL,
+                            [CreatedAt] nvarchar(50) NOT NULL,
+                            [CreatedBy] nvarchar(100) NULL,
+                            [UpdatedAt] nvarchar(50) NULL,
+                            [UpdatedBy] nvarchar(100) NULL,
+                            [IsDeleted] bit NOT NULL DEFAULT 0,
+                            [DeletedAt] nvarchar(50) NULL,
+                            [DeletedBy] nvarchar(100) NULL
+                        );
+                    END
+
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Wms_Device_Spatial_Mappings')
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Wms_Device_Spatial_Mappings') AND name = 'PrintMode') ALTER TABLE [Wms_Device_Spatial_Mappings] ADD [PrintMode] nvarchar(50) NOT NULL DEFAULT 'RAW_SOCKET';
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Wms_Device_Spatial_Mappings') AND name = 'SpoolerDirectory') ALTER TABLE [Wms_Device_Spatial_Mappings] ADD [SpoolerDirectory] nvarchar(max) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Wms_Device_Spatial_Mappings') AND name = 'ConnectionTimeoutMs') ALTER TABLE [Wms_Device_Spatial_Mappings] ADD [ConnectionTimeoutMs] int NULL DEFAULT 3000;
+                    END
+
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Wms_Business_Flow_Label_Assignments')
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Wms_Business_Flow_Label_Assignments') AND name = 'PreferredPrintMode') ALTER TABLE [Wms_Business_Flow_Label_Assignments] ADD [PreferredPrintMode] nvarchar(50) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Wms_Business_Flow_Label_Assignments') AND name = 'XmlRootFormatName') ALTER TABLE [Wms_Business_Flow_Label_Assignments] ADD [XmlRootFormatName] nvarchar(100) NULL;
+                    END
                 ");
             }
             catch { }
         }
+
+        SeedNavigationMenuItems(context);
+        EnsureDeviceTopologySeed(context);
 
         // Schema & table definitions ensured. Skip automatic demo seeding to keep database completely clean.
         return;
@@ -394,10 +816,10 @@ public static class DbInitializer
         // 3. Client Companies
         var clients = new List<ClientCompany>
         {
-            new() { Id = "cli-01", ClientCode = "CLI-ANNAPURNA", Name = "Annapurna Frozen Foods", Gstin = "27AAAAA0000A1Z5", IsClient = true, IsProvider = false, Email = "orders@annapurna-foods.com", Status = "Active" },
-            new() { Id = "cli-02", ClientCode = "CLI-CARGO", Name = "Cargo Industries Ltd", Gstin = "27BBBBB1111B1Z2", IsClient = true, IsProvider = true, Email = "procurement@cargo-ind.com", Status = "Active" },
-            new() { Id = "cli-03", Name = "Apex Cold Logistics", Gstin = "07CCCCC2222C1Z9", IsClient = false, IsProvider = true, Email = "dispatch@apexcoldlogistics.com", Status = "Active" },
-            new() { Id = "cli-04", ClientCode = "CLI-FRESHFARM", Name = "FreshFarm Organics", Gstin = "27DDDDD3333D1Z1", IsClient = true, IsProvider = false, Email = "sales@freshfarm.org", Status = "Active" }
+            new() { Id = "cli-01", ClientCode = "CLI-ANNAPURNA", Name = "Annapurna Frozen Foods", Gstin = "27AAAAA0000A1Z5", Pan = "AAAAA1111A", IsClient = true, IsProvider = false, BusinessType = "Dairy & FMCG", ContactPerson = "Ramesh Patel", Email = "orders@annapurna-foods.com", Phone = "+91 98765 43210", Address = "Plot 42, Cold Chain Logistics Zone, Mankoli Bypass", Pincode = "421302", District = "Thane", State = "Maharashtra", Country = "India", BillingModel = "Per Pallet / Day", Status = "Active" },
+            new() { Id = "cli-02", ClientCode = "CLI-CARGO", Name = "Cargo Industries Ltd", Gstin = "27BBBBB1111B1Z2", Pan = "BBBBB2222B", IsClient = true, IsProvider = true, BusinessType = "Industrial Logistics", ContactPerson = "Neha Sharma", Email = "procurement@cargo-ind.com", Phone = "+91 98234 56789", Address = "Sector 62, Phase II Industrial Area", Pincode = "201301", District = "Gautam Buddha Nagar", State = "Uttar Pradesh", Country = "India", BillingModel = "Per Unit Picked", Status = "Active" },
+            new() { Id = "cli-03", ClientCode = "CLI-APEX", Name = "Apex Cold Logistics", Gstin = "07CCCCC2222C1Z9", Pan = "CCCCC3333C", IsClient = false, IsProvider = true, BusinessType = "Cold Chain 3PL", ContactPerson = "Vikram Malhotra", Email = "dispatch@apexcoldlogistics.com", Phone = "+91 98111 22334", Address = "Plot 18, Tughlakabad ICD Freight Complex", Pincode = "110044", District = "South East Delhi", State = "Delhi", Country = "India", BillingModel = "CBM / Monthly", Status = "Active" },
+            new() { Id = "cli-04", ClientCode = "CLI-FRESHFARM", Name = "FreshFarm Organics", Gstin = "27DDDDD3333D1Z1", Pan = "DDDDD4444D", IsClient = true, IsProvider = false, BusinessType = "Organic Produce Retail", ContactPerson = "Ananya Desai", Email = "sales@freshfarm.org", Phone = "+91 97654 32109", Address = "Gat No. 124, Pune-Nashik Highway, Chakan", Pincode = "410501", District = "Pune", State = "Maharashtra", Country = "India", BillingModel = "Per Pallet / Day", Status = "Active" }
         };
         context.Clients.AddRange(clients);
 
@@ -917,6 +1339,30 @@ public static class DbInitializer
 
         SeedSetupMasterRecords(context);
 
+        if (!context.PoApprovalRules.Any())
+        {
+            var rules = new List<PoApprovalRule>
+            {
+                new() { Id = "appr-rule-01", RuleCode = "PO-APPR-T1", Level = 1, MinAmount = 0, MaxAmount = 50000, ApproverRole = "Warehouse Supervisor", Site = "All Sites", AutoApprovalAllowed = false, SlaHours = 12, Description = "Tier 1: Low-value operational consumable and routine raw material orders", Status = "Active" },
+                new() { Id = "appr-rule-02", RuleCode = "PO-APPR-T2", Level = 2, MinAmount = 50001, MaxAmount = 500000, ApproverRole = "Warehouse Manager", Site = "All Sites", AutoApprovalAllowed = false, SlaHours = 24, Description = "Tier 2: Standard facility-level procurement and inventory replenishments", Status = "Active" },
+                new() { Id = "appr-rule-03", RuleCode = "PO-APPR-T3", Level = 3, MinAmount = 500001, MaxAmount = 2500000, ApproverRole = "Corporate", Site = "All Sites", AutoApprovalAllowed = false, SlaHours = 48, Description = "Tier 3: High-value bulk replenishment requiring regional corporate sign-off", Status = "Active" },
+                new() { Id = "appr-rule-04", RuleCode = "PO-APPR-T4", Level = 4, MinAmount = 2500001, MaxAmount = 100000000, ApproverRole = "Administrator", Site = "All Sites", AutoApprovalAllowed = false, SlaHours = 48, Description = "Tier 4: Enterprise strategic procurement requiring root administrator approval", Status = "Active" }
+            };
+            context.PoApprovalRules.AddRange(rules);
+        }
+
+        if (!context.LpnSequenceTrackers.Any())
+        {
+            var trackers = new List<LpnSequenceTracker>
+            {
+                new() { Id = "SEQ-BHW-2026", FacilityCode = "BHW", Year = 2026, LastSequence = 100, Status = "Active" },
+                new() { Id = "SEQ-NOD-2026", FacilityCode = "NOD", Year = 2026, LastSequence = 100, Status = "Active" },
+                new() { Id = "SEQ-1-2026", FacilityCode = "1", Year = 2026, LastSequence = 100, Status = "Active" },
+                new() { Id = "SEQ-2-2026", FacilityCode = "2", Year = 2026, LastSequence = 100, Status = "Active" }
+            };
+            context.LpnSequenceTrackers.AddRange(trackers);
+        }
+
         context.SaveChanges();
     }
 
@@ -958,7 +1404,8 @@ public static class DbInitializer
             (16, "Products / SKU Master"), (17, "Locations Hierarchy"), (18, "Carriers & Drivers"),
             (19, "System Reports & Export"), (20, "Users & RBAC Controls"), (21, "System Configuration"),
             (22, "Integration Hub & APIs"), (23, "Master Setup Engine"), (24, "Warehouse Control Board"),
-            (25, "Purchase Orders (PO)"), (26, "QC Hold & Quarantine Disposition"), (27, "Advance Shipping Notice (ASN)")
+            (25, "Purchase Orders (PO)"), (26, "QC Hold & Quarantine Disposition"), (27, "Advance Shipping Notice (ASN)"),
+            (32, "Sales Order Creation & Demand")
         };
 
         RoleMaster CreateRole(string name, string description, Func<int, (string access, bool create, bool approve)> permFunc)
@@ -1019,5 +1466,196 @@ public static class DbInitializer
                 _ => ("none", false, false)
             })
         };
+    }
+
+    public static void SeedNavigationMenuItems(WmsDbContext context)
+    {
+        try
+        {
+            if (context.NavigationMenuItems.Any())
+            {
+                if (!context.NavigationMenuItems.Any(m => m.Id == "menu-32"))
+                {
+                    var superRoles = new List<string> { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" };
+                    context.NavigationMenuItems.Add(new() {
+                        Id = "menu-32",
+                        Label = "Sales Order Creation & Demand",
+                        Icon = "pi pi-fw pi-shopping-bag",
+                        RouterLink = "/order-creation",
+                        ParentId = "cat-ful",
+                        OrderIndex = 1,
+                        ModuleId = 32,
+                        AllowedRoles = superRoles,
+                        IsActive = true
+                    });
+                    context.SaveChanges();
+                }
+                return;
+            }
+
+            var allRoles = new List<string> { "Administrator", "Corporate", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Safety Officer", "Receptionist", "Driver" };
+            var adminOnly = new List<string> { "Administrator" };
+            var adminManager = new List<string> { "Administrator", "Warehouse Manager" };
+            var adminManagerSuper = new List<string> { "Administrator", "Warehouse Manager", "Warehouse Supervisor" };
+            var opsTeam = new List<string> { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator" };
+
+            var items = new List<NavigationMenuItem>
+            {
+                // Category 1: Operations Command
+                new() { Id = "cat-ops", Label = "Operations Command", OrderIndex = 1, AllowedRoles = allRoles },
+                new() { Id = "menu-01", Label = "Control Tower Dashboard", Icon = "pi pi-fw pi-chart-bar", RouterLink = "/dashboard", ParentId = "cat-ops", OrderIndex = 1, ModuleId = 1, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Safety Officer", "Pick Operator", "Receptionist", "Corporate" } },
+                new() { Id = "menu-31", Label = "Role Operations & RF Simulator", Icon = "pi pi-fw pi-th-large", RouterLink = "/role-dashboard", ParentId = "cat-ops", OrderIndex = 2, ModuleId = 31, AllowedRoles = allRoles },
+                new() { Id = "menu-02", Label = "Dock Appointments & Calendar", Icon = "pi pi-fw pi-calendar", RouterLink = "/dock-calendar", ParentId = "cat-ops", OrderIndex = 3, ModuleId = 2, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Receptionist" } },
+                new() { Id = "menu-03", Label = "Inbound GRN & Receiving", Icon = "pi pi-fw pi-box", RouterLink = "/inbound-grn", ParentId = "cat-ops", OrderIndex = 4, ModuleId = 3, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Receptionist" } },
+                new() { Id = "menu-25", Label = "Purchase Orders & PO Creation", Icon = "pi pi-fw pi-file", RouterLink = "/po-creation", ParentId = "cat-ops", OrderIndex = 5, ModuleId = 25, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" } },
+                new() { Id = "menu-27", Label = "Advance Shipping Notice (ASN)", Icon = "pi pi-fw pi-truck", RouterLink = "/asn-management", ParentId = "cat-ops", OrderIndex = 6, ModuleId = 27, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Receptionist", "Corporate" } },
+                new() { Id = "menu-04", Label = "Receiving & Putaway", Icon = "pi pi-fw pi-inbox", RouterLink = "/putaway", ParentId = "cat-ops", OrderIndex = 7, ModuleId = 4, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Driver" } },
+                    new() { Id = "sub-04-1", Label = "Combined View", Icon = "pi pi-fw pi-clone", RouterLink = "/putaway", QueryParamsJson = "{\"tab\":\"dual\"}", ParentId = "menu-04", OrderIndex = 1, ModuleId = 4, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Driver" } },
+                    new() { Id = "sub-04-2", Label = "RF Scanner Feed", Icon = "pi pi-fw pi-qrcode", RouterLink = "/putaway", QueryParamsJson = "{\"tab\":\"scanner\"}", ParentId = "menu-04", OrderIndex = 2, ModuleId = 4, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Driver" } },
+                    new() { Id = "sub-04-3", Label = "Task Registry Table", Icon = "pi pi-fw pi-list", RouterLink = "/putaway", QueryParamsJson = "{\"tab\":\"table\"}", ParentId = "menu-04", OrderIndex = 3, ModuleId = 4, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Driver" } },
+                    new() { Id = "sub-04-4", Label = "Picker Operator Admin", Icon = "pi pi-fw pi-shield", RouterLink = "/putaway", QueryParamsJson = "{\"tab\":\"admin\"}", ParentId = "menu-04", OrderIndex = 4, ModuleId = 4, AllowedRoles = adminManagerSuper },
+                new() { Id = "menu-06", Label = "Dispatch Gate & Yard Ops", Icon = "pi pi-fw pi-send", RouterLink = "/dispatch-yard", ParentId = "cat-ops", OrderIndex = 8, ModuleId = 6, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Driver", "Receptionist" } },
+
+                // Category 2: Inventory & Stock Management
+                new() { Id = "cat-inv", Label = "Inventory & Stock Management", OrderIndex = 2, AllowedRoles = allRoles },
+                new() { Id = "menu-30", Label = "Item-Wise Detailed Inventory", Icon = "pi pi-fw pi-table", RouterLink = "/item-wise-inventory", ParentId = "cat-inv", OrderIndex = 1, ModuleId = 30, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Corporate" } },
+                new() { Id = "menu-05", Label = "Storage Units & LPNs (FUA)", Icon = "pi pi-fw pi-database", RouterLink = "/fua-storage", ParentId = "cat-inv", OrderIndex = 2, ModuleId = 5, AllowedRoles = opsTeam },
+                new() { Id = "menu-07", Label = "Inventory & Bin Lookup", Icon = "pi pi-fw pi-search", RouterLink = "/inventory", ParentId = "cat-inv", OrderIndex = 3, ModuleId = 7, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Safety Officer", "Receptionist", "Corporate" } },
+
+                // Category 3: Quality & Compliance (QC)
+                new() { Id = "cat-qc", Label = "Quality & Compliance (QC)", OrderIndex = 3, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor" } },
+                new() { Id = "menu-26", Label = "Quality Control & Inspection Hub", Icon = "pi pi-fw pi-shield", RouterLink = "/qc-inspection", ParentId = "cat-qc", OrderIndex = 1, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor" } },
+                    new() { Id = "sub-26-1", Label = "Inbound QC Inspection Queue", Icon = "pi pi-fw pi-box", RouterLink = "/qc-inspection", QueryParamsJson = "{\"tab\":\"inbound-qc\"}", ParentId = "menu-26", OrderIndex = 1, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer" } },
+                    new() { Id = "sub-26-2", Label = "Quarantine & Isolation Zone", Icon = "pi pi-fw pi-exclamation-triangle", RouterLink = "/qc-inspection", QueryParamsJson = "{\"tab\":\"quarantine\"}", ParentId = "menu-26", OrderIndex = 2, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer" } },
+                    new() { Id = "sub-26-3", Label = "Scrap & RTV Disposition", Icon = "pi pi-fw pi-trash", RouterLink = "/qc-inspection", QueryParamsJson = "{\"tab\":\"disposition\"}", ParentId = "menu-26", OrderIndex = 3, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer" } },
+                    new() { Id = "sub-26-4", Label = "QC Audit Logs & COA Records", Icon = "pi pi-fw pi-file-edit", RouterLink = "/qc-inspection", QueryParamsJson = "{\"tab\":\"audit-logs\"}", ParentId = "menu-26", OrderIndex = 4, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer" } },
+
+                // Category 4: Fulfillment & Warehouse Ops
+                new() { Id = "cat-ful", Label = "Fulfillment & Warehouse Ops", OrderIndex = 4, AllowedRoles = allRoles },
+                new() { Id = "menu-32", Label = "Sales Order Creation & Demand", Icon = "pi pi-fw pi-shopping-bag", RouterLink = "/order-creation", ParentId = "cat-ful", OrderIndex = 1, ModuleId = 32, AllowedRoles = adminManagerSuper },
+                new() { Id = "menu-08", Label = "Order Pipeline & Waves", Icon = "pi pi-fw pi-list", RouterLink = "/order-wave", ParentId = "cat-ful", OrderIndex = 2, ModuleId = 8, AllowedRoles = adminManagerSuper },
+                new() { Id = "menu-09", Label = "Picking & Pack Verify", Icon = "pi pi-fw pi-check-square", RouterLink = "/picking-packing", ParentId = "cat-ful", OrderIndex = 3, ModuleId = 9, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Driver" } },
+                new() { Id = "menu-10", Label = "Cycle Counting & Audits", Icon = "pi pi-fw pi-sync", RouterLink = "/cycle-count", ParentId = "cat-ful", OrderIndex = 4, ModuleId = 10, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Safety Officer" } },
+                new() { Id = "menu-11", Label = "IoT Telemetry Network", Icon = "pi pi-fw pi-wifi", RouterLink = "/iot-sensor", ParentId = "cat-ful", OrderIndex = 5, ModuleId = 11, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Safety Officer" } },
+                new() { Id = "menu-28", Label = "Warehouse Heatmap Analytics", Icon = "pi pi-fw pi-map", RouterLink = "/heatmap", ParentId = "cat-ful", OrderIndex = 6, ModuleId = 28, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" } },
+                new() { Id = "menu-12", Label = "Video Analytics & ANPR", Icon = "pi pi-fw pi-video", RouterLink = "/video-analytics", ParentId = "cat-ful", OrderIndex = 7, ModuleId = 12, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Receptionist" } },
+                new() { Id = "menu-13", Label = "AI Predictive Insights", Icon = "pi pi-fw pi-bolt", RouterLink = "/analytics-ai", ParentId = "cat-ful", OrderIndex = 8, ModuleId = 13, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Corporate" } },
+                new() { Id = "menu-14", Label = "Alerts & Escalations", Icon = "pi pi-fw pi-bell", RouterLink = "/alerts", ParentId = "cat-ful", OrderIndex = 9, ModuleId = 14, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor", "Corporate" } },
+                    new() { Id = "sub-14-1", Label = "Alert Center & SLA Matrix", Icon = "pi pi-fw pi-bell", RouterLink = "/alerts", QueryParamsJson = "{\"tab\":\"matrix\"}", ParentId = "menu-14", OrderIndex = 1, ModuleId = 14, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor" } },
+                    new() { Id = "sub-14-2", Label = "In-App Notification Center", Icon = "pi pi-fw pi-envelope", RouterLink = "/alerts", QueryParamsJson = "{\"tab\":\"in-app-notifications\"}", ParentId = "menu-14", OrderIndex = 2, ModuleId = 14, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor" } },
+
+                // Category 5: Master Data & Governance
+                new() { Id = "cat-gov", Label = "Master Data & Governance", OrderIndex = 5, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate", "Receptionist" } },
+                new() { Id = "menu-15", Label = "Client Companies", Icon = "pi pi-fw pi-building", RouterLink = "/clients", ParentId = "cat-gov", OrderIndex = 1, ModuleId = 15, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Corporate" } },
+                new() { Id = "menu-16", Label = "Products / SKU Master", Icon = "pi pi-fw pi-tags", RouterLink = "/sku-master", ParentId = "cat-gov", OrderIndex = 2, ModuleId = 16, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" } },
+                new() { Id = "menu-17", Label = "Locations Hierarchy", Icon = "pi pi-fw pi-map-marker", RouterLink = "/locations", ParentId = "cat-gov", OrderIndex = 3, ModuleId = 17, AllowedRoles = adminManagerSuper },
+                new() { Id = "menu-18", Label = "Carriers & Drivers", Icon = "pi pi-fw pi-car", RouterLink = "/carriers-drivers", ParentId = "cat-gov", OrderIndex = 4, ModuleId = 18, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Receptionist" } },
+                new() { Id = "menu-19", Label = "System Reports & Export", Icon = "pi pi-fw pi-file-excel", RouterLink = "/reports", ParentId = "cat-gov", OrderIndex = 5, ModuleId = 19, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" } },
+                new() { Id = "menu-20", Label = "Users, Groups & Role Master (RBAC)", Icon = "pi pi-fw pi-users", RouterLink = "/users-rbac", ParentId = "cat-gov", OrderIndex = 6, ModuleId = 20, AllowedRoles = adminOnly },
+                    new() { Id = "sub-20-1", Label = "User Management Directory", Icon = "pi pi-fw pi-user", RouterLink = "/users-rbac", QueryParamsJson = "{\"tab\":\"directory\"}", ParentId = "menu-20", OrderIndex = 1, ModuleId = 20, AllowedRoles = adminOnly },
+                    new() { Id = "sub-20-2", Label = "User Groups & Group-RBAC", Icon = "pi pi-fw pi-users", RouterLink = "/users-rbac", QueryParamsJson = "{\"tab\":\"groups\"}", ParentId = "menu-20", OrderIndex = 2, ModuleId = 20, AllowedRoles = adminOnly },
+                    new() { Id = "sub-20-3", Label = "Role & Module Matrix", Icon = "pi pi-fw pi-lock", RouterLink = "/users-rbac", QueryParamsJson = "{\"tab\":\"matrix\"}", ParentId = "menu-20", OrderIndex = 3, ModuleId = 20, AllowedRoles = adminOnly },
+                    new() { Id = "sub-20-4", Label = "Operator Skills & Certifications", Icon = "pi pi-fw pi-id-card", RouterLink = "/users-rbac", QueryParamsJson = "{\"tab\":\"skills\"}", ParentId = "menu-20", OrderIndex = 4, ModuleId = 20, AllowedRoles = adminOnly },
+                new() { Id = "menu-21", Label = "System Configuration", Icon = "pi pi-fw pi-cog", RouterLink = "/system-config", ParentId = "cat-gov", OrderIndex = 7, ModuleId = 21, AllowedRoles = adminOnly },
+                new() { Id = "menu-22", Label = "Integration Hub & APIs", Icon = "pi pi-fw pi-share-alt", RouterLink = "/integration-hub", ParentId = "cat-gov", OrderIndex = 8, ModuleId = 22, AllowedRoles = adminOnly },
+                new() { Id = "menu-23", Label = "Master Setup Engine", Icon = "pi pi-fw pi-sliders-h", RouterLink = "/setup-engine", ParentId = "cat-gov", OrderIndex = 9, ModuleId = 23, AllowedRoles = adminManager },
+                new() { Id = "menu-24", Label = "Warehouse Control Board", Icon = "pi pi-fw pi-desktop", RouterLink = "/control-board", ParentId = "cat-gov", OrderIndex = 10, ModuleId = 24, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Corporate" } },
+                new() { Id = "menu-29", Label = "Superuser & Governance", Icon = "pi pi-fw pi-lock", RouterLink = "/superuser", ParentId = "cat-gov", OrderIndex = 11, ModuleId = 29, AllowedRoles = adminOnly }
+            };
+
+            context.NavigationMenuItems.AddRange(items);
+            context.SaveChanges();
+        }
+        catch { }
+    }
+
+    private static void EnsureDeviceTopologySeed(WmsDbContext context)
+    {
+        try
+        {
+            // Seed / Update representative printers for all 3 Oracle WMS Print Modes
+            if (!context.DeviceSpatialMappings.Any(m => m.DeviceId == "PRN-SHIP-01"))
+            {
+                context.DeviceSpatialMappings.Add(new WmsDeviceSpatialMapping
+                {
+                    Id = "map-prn-ship-01",
+                    DeviceId = "PRN-SHIP-01",
+                    DeviceName = "Outbound Dispatch Loftware / BarTender XML Spooler",
+                    DeviceType = "PRINTER",
+                    SubinventoryCode = "DISPATCH-DOCK",
+                    LocatorCode = null,
+                    PrintMode = "XML_FILE_DROP", // Mode B
+                    SpoolerDirectory = "C:\\WMS\\Spooler\\Pending",
+                    IpAddress = null,
+                    Port = null,
+                    Protocol = "FILE_DROP",
+                    IsDefault = true,
+                    Status = "Active",
+                    Site = "CFS Bhiwandi",
+                    CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+                });
+            }
+
+            if (!context.DeviceSpatialMappings.Any(m => m.DeviceId == "PRN-AUTO-01"))
+            {
+                context.DeviceSpatialMappings.Add(new WmsDeviceSpatialMapping
+                {
+                    Id = "map-prn-auto-01",
+                    DeviceId = "PRN-AUTO-01",
+                    DeviceName = "Packing Line Zebra ZT410 (Onboard XML Parser)",
+                    DeviceType = "PRINTER",
+                    SubinventoryCode = "CHILL-01",
+                    LocatorCode = "STAGE-PACK-01",
+                    PrintMode = "XML_DIRECT_SOCKET", // Mode C
+                    IpAddress = "192.168.10.65",
+                    Port = 9100,
+                    Protocol = "ZPL_XML",
+                    IsDefault = false,
+                    Status = "Active",
+                    Site = "CFS Bhiwandi",
+                    CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+                });
+            }
+
+            // Ensure Mode B and Mode C milestones in BusinessFlowLabelAssignments
+            if (!context.BusinessFlowLabelAssignments.Any(b => b.BusinessMilestone == "CARTON_PACK"))
+            {
+                context.BusinessFlowLabelAssignments.Add(new WmsBusinessFlowLabelAssignment
+                {
+                    Id = "flow-carton-pack",
+                    BusinessMilestone = "CARTON_PACK",
+                    FlowName = "Outbound Carton Packing & UCC-128 Compliance",
+                    FormatCode = "UCC-128-SHIPPING",
+                    XmlRootFormatName = "UCC_128_COMPLIANCE",
+                    PreferredPrintMode = "XML_FILE_DROP", // Mode B
+                    TargetPrinterType = "PRINTER",
+                    RawZplTemplate = "^XA\n^FO50,50^ADN,36,20^FDUCC-128 CARTON COMPLIANCE^FS\n^FO50,100^BY3^BCN,100,Y,N,N^FD>:#TRACKING_NO#^FS\n^FO50,230^ADN,18,10^FDCARRIER: #CARRIER#  DEST: #DESTINATION#^FS\n^FO50,260^ADN,18,10^FDCARTON: #CARTON_ID#  QTY: #QTY#^FS\n^XZ",
+                    IsActive = true,
+                    Site = "CFS Bhiwandi",
+                    CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+                });
+            }
+
+            if (!context.BusinessFlowLabelAssignments.Any(b => b.BusinessMilestone == "DISPATCH"))
+            {
+                context.BusinessFlowLabelAssignments.Add(new WmsBusinessFlowLabelAssignment
+                {
+                    Id = "flow-dispatch",
+                    BusinessMilestone = "DISPATCH",
+                    FlowName = "Master Outbound BOL Manifest Seal",
+                    FormatCode = "MASTER-BOL-01",
+                    XmlRootFormatName = "MASTER_BOL_FORMAT",
+                    PreferredPrintMode = "XML_DIRECT_SOCKET", // Mode C
+                    TargetPrinterType = "PRINTER",
+                    RawZplTemplate = "^XA\n^FO50,50^ADN,36,20^FDBILL OF LADING MANIFEST^FS\n^FO50,100^BY3^BCN,100,Y,N,N^FD>:#BOL_NUMBER#^FS\n^FO50,230^ADN,18,10^FDVEHICLE: #VEHICLE_NO#  SEAL: #SEAL_NO#^FS\n^XZ",
+                    IsActive = true,
+                    Site = "CFS Bhiwandi",
+                    CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+                });
+            }
+
+            context.SaveChanges();
+        }
+        catch { }
     }
 }

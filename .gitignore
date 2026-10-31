@@ -30,3 +30,7 @@ Thumbs.db
 *.env
 .env.local
 appsettings.Development.json
+*.zip
+*.ps1
+*.sql
+frontend

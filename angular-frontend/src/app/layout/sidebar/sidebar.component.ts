@@ -20,9 +20,14 @@ export interface CategoryConfig {
   modules: ModuleConfig[];
 }
 
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { IconComponent } from '../../core/components/icon/icon.component';
+
 @Component({
   selector: 'app-sidebar',
-  standalone: false,
+  standalone: true,
+  imports: [CommonModule, FormsModule, IconComponent],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.css',
 })
@@ -32,7 +37,11 @@ export class SidebarComponent implements OnInit {
   currentUser: UserProfile | null = null;
   activeModuleId = 1;
   activeRbacTab: 'directory' | 'groups' | 'matrix' | 'skills' = 'directory';
-  activeQcTab: 'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs' = 'inbound-qc';
+  activeQcTab: 'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs' | 'rtv-console' = 'inbound-qc';
+  activePutawayTab: 'dual' | 'scanner' | 'table' | 'admin' = 'dual';
+  activeAlertsTab: 'matrix' | 'in-app-notifications' = 'matrix';
+  activeSetupCategory = 'warehouse';
+
 
   // Search & Collapsible State
   searchQuery = '';
@@ -56,14 +65,31 @@ export class SidebarComponent implements OnInit {
     {
       name: 'Operations Command',
       modules: [
+        { id: 31, name: 'Role Dashboard', icon: 'layout' },
         { id: 1, name: 'Control Tower Dashboard', icon: 'truck' },
         { id: 2, name: 'Dock Appointments & Calendar', icon: 'calendar' },
         { id: 3, name: 'Inbound GRN & Receiving', icon: 'boxes' },
         { id: 25, name: 'Purchase Orders & PO Creation', icon: 'file-text' },
         { id: 27, name: 'Advance Shipping Notice (ASN)', icon: 'truck' },
-        { id: 4, name: 'Receiving & Putaway', icon: 'boxes' },
-        { id: 5, name: 'Storage Units (FUA)', icon: 'layers' },
+        {
+          id: 4,
+          name: 'Receiving & Putaway',
+          icon: 'boxes',
+          submodules: [
+            { id: 'dual', name: 'Combined View', icon: 'layers' },
+            { id: 'scanner', name: 'RF Scanner Feed', icon: 'smartphone' },
+            { id: 'table', name: 'Task Registry Table', icon: 'list' },
+            { id: 'admin', name: 'Picker Operator Admin', icon: 'shield' },
+          ],
+        },
         { id: 6, name: 'Dispatch Gate & Yard Ops', icon: 'truck' },
+      ],
+    },
+    {
+      name: 'Inventory & Stock Management',
+      modules: [
+        { id: 30, name: 'Item-Wise Inventory & Availability', icon: 'boxes' },
+        { id: 5, name: 'LPN Management & Storage Units', icon: 'layers' },
         { id: 7, name: 'Inventory & Bin Lookup', icon: 'search' },
       ],
     },
@@ -86,6 +112,7 @@ export class SidebarComponent implements OnInit {
     {
       name: 'Fulfillment & Warehouse Ops',
       modules: [
+        { id: 32, name: 'Sales Order Creation & Demand', icon: 'shopping-cart' },
         { id: 8, name: 'Order Pipeline & Waves', icon: 'layers' },
         { id: 9, name: 'Picking & Pack Verify', icon: 'boxes' },
         { id: 10, name: 'Cycle Counting & Audits', icon: 'search' },
@@ -93,11 +120,20 @@ export class SidebarComponent implements OnInit {
         { id: 28, name: 'Warehouse Heatmap Analytics', icon: 'layers' },
         { id: 12, name: 'Video Analytics & ANPR', icon: 'video' },
         { id: 13, name: 'AI Predictive Insights', icon: 'cpu' },
-        { id: 14, name: 'Alerts & Escalations', icon: 'alert-triangle' },
+        {
+          id: 14,
+          name: 'Alerts & Escalations',
+          icon: 'alert-triangle',
+          submodules: [
+            { id: 'matrix', name: 'Alert Center & SLA Matrix', icon: 'alert-triangle' },
+            { id: 'in-app-notifications', name: 'In-App Notification Center', icon: 'bell' },
+          ],
+        },
       ],
     },
     {
       name: 'Master Data & Admin',
+
       modules: [
         { id: 15, name: 'Client Companies', icon: 'building-2' },
         { id: 16, name: 'Products / SKU Master', icon: 'boxes' },
@@ -117,7 +153,21 @@ export class SidebarComponent implements OnInit {
         },
         { id: 21, name: 'System Configuration', icon: 'sliders' },
         { id: 22, name: 'Integration Hub & APIs', icon: 'network' },
-        { id: 23, name: 'Master Setup Engine', icon: 'settings' },
+        {
+          id: 23,
+          name: 'Master Setup Engine',
+          icon: 'settings',
+          submodules: [
+            { id: 'warehouse', name: 'Warehouse Setup', icon: 'building-2' },
+            { id: 'material', name: 'Material Setup', icon: 'boxes' },
+            { id: 'devices', name: 'Device Topology', icon: 'cpu' },
+            { id: 'task', name: 'Task Management', icon: 'users' },
+            { id: 'labeling', name: 'Compliance Labeling', icon: 'file-text' },
+            { id: 'rules', name: 'WMS Rules Engine', icon: 'sliders' },
+            { id: 'inbound', name: 'Inbound & Procurement Setup', icon: 'truck' },
+            { id: 'outbound', name: 'Outbound Setup', icon: 'layers' },
+          ],
+        },
         { id: 24, name: 'Warehouse Control Board', icon: 'cpu' },
         { id: 29, name: 'Superuser & Parent Companies', icon: 'shield' },
       ],
@@ -128,6 +178,12 @@ export class SidebarComponent implements OnInit {
 
   ngOnInit(): void {
     this.wmsService.currentSite$.subscribe((site) => (this.currentSite = site));
+    this.wmsService.masterSetupRecords$.subscribe((recs) => {
+      if (recs && recs['organizations'] && recs['organizations'].length > 0) {
+        const dbSites: string[] = recs['organizations'].map((o: any) => o.name || o.code).filter(Boolean);
+        this.sites = Array.from(new Set([...dbSites, 'New Child Warehouse Facility', 'CFS Bhiwandi', 'Noida Sec-15'])) as SiteName[];
+      }
+    });
     this.wmsService.currentUser$.subscribe((user) => {
       this.currentUser = user;
       this.currentUserRole = user.role;
@@ -141,9 +197,13 @@ export class SidebarComponent implements OnInit {
     this.wmsService.activeModuleId$.subscribe((id) => (this.activeModuleId = id));
     this.wmsService.rbacActiveTab$.subscribe((tab) => (this.activeRbacTab = tab));
     this.wmsService.qcActiveTab$.subscribe((tab) => (this.activeQcTab = tab));
+    this.wmsService.putawayActiveTab$.subscribe((tab) => (this.activePutawayTab = tab));
+    this.wmsService.alertsActiveTab$.subscribe((tab) => (this.activeAlertsTab = tab));
+    this.wmsService.setupActiveCategory$.subscribe((cat) => (this.activeSetupCategory = cat));
   }
 
   getFirstAccessibleModuleId(): number {
+
     for (const cat of this.categories) {
       for (const mod of cat.modules) {
         if (!this.isModuleRestricted(mod.id)) {
@@ -256,10 +316,17 @@ export class SidebarComponent implements OnInit {
     this.onSelectModule(moduleId);
     if (moduleId === 20 && (tabId === 'directory' || tabId === 'groups' || tabId === 'matrix' || tabId === 'skills')) {
       this.wmsService.setRbacActiveTab(tabId);
-    } else if (moduleId === 26 && (tabId === 'inbound-qc' || tabId === 'quarantine' || tabId === 'disposition' || tabId === 'audit-logs')) {
+    } else if (moduleId === 26 && (tabId === 'inbound-qc' || tabId === 'quarantine' || tabId === 'disposition' || tabId === 'audit-logs' || tabId === 'rtv-console')) {
       this.wmsService.setQcActiveTab(tabId);
+    } else if (moduleId === 4 && (tabId === 'dual' || tabId === 'scanner' || tabId === 'table' || tabId === 'admin')) {
+      this.wmsService.setPutawayActiveTab(tabId);
+    } else if (moduleId === 14 && (tabId === 'matrix' || tabId === 'in-app-notifications')) {
+      this.wmsService.setAlertsActiveTab(tabId);
+    } else if (moduleId === 23) {
+      this.wmsService.setSetupActiveCategory(tabId);
     }
   }
+
 
   isModuleRestricted(moduleId: number): boolean {
     // If enterprise setup pipeline is in progress:

@@ -1,3 +1,7 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { UserProfile, UserRole, UserGroup, SiteName } from '../../core/models/wms.types';
@@ -15,9 +19,29 @@ export interface ModuleAccessRule {
   receptionAccess: 'Full' | 'Execute' | 'Read' | 'None';
 }
 
+import { TableModule } from 'primeng/table';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { TagModule } from 'primeng/tag';
+import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
+
 @Component({
   selector: 'app-users-rbac',
-  standalone: false,
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    IconComponent,
+    TableModule,
+    ButtonModule,
+    DialogModule,
+    TagModule,
+    InputTextModule,
+    TooltipModule,
+  ],
   templateUrl: './users-rbac.component.html',
   styleUrl: './users-rbac.component.css',
 })
@@ -64,9 +88,12 @@ export class UsersRbacComponent implements OnInit {
   newPhone = '';
   newRole: UserRole = 'Warehouse Supervisor';
   newGroupId = '';
+  newSite = '';
   newTfaEnabled = false;
   isTemporaryPassword = true;
   temporaryPassword = '';
+  warehouses: any[] = [];
+  currentUser: UserProfile | null = null;
 
   // Edit User & Profile Modal State
   showEditUserModal = false;
@@ -162,44 +189,67 @@ export class UsersRbacComponent implements OnInit {
   // TAB 1: User Accounts Directory Filter, Search & Sort State
   userSearchQuery = '';
   userFilterOpen = false;
-  selectedUserStatuses: string[] = ['ACTIVE'];
-  selectedUserRoles: string[] = [];
+  userStatusFilter: 'ALL' | 'ACTIVE' | 'INACTIVE' | '2FA' | 'TEMP_PASS' = 'ALL';
+  userRoleFilter: string = 'ALL';
   userSortField: 'name' | 'username' | 'email' | 'role' | 'designation' | 'site' | 'status' = 'name';
   userSortDir: 'asc' | 'desc' = 'asc';
 
   get userActiveFilterCount(): number {
-    return this.selectedUserStatuses.length + this.selectedUserRoles.length;
+    let count = 0;
+    if (this.userStatusFilter !== 'ALL') count++;
+    if (this.userRoleFilter !== 'ALL') count++;
+    return count;
   }
 
-  toggleUserStatusFilter(status: string): void {
-    const idx = this.selectedUserStatuses.indexOf(status);
-    if (idx >= 0) {
-      this.selectedUserStatuses.splice(idx, 1);
-    } else {
-      this.selectedUserStatuses.push(status);
-    }
+  toggleUserFilterPopover(): void {
+    this.userFilterOpen = !this.userFilterOpen;
   }
 
-  toggleUserRoleFilter(role: string): void {
-    const idx = this.selectedUserRoles.indexOf(role);
-    if (idx >= 0) {
-      this.selectedUserRoles.splice(idx, 1);
-    } else {
-      this.selectedUserRoles.push(role);
-    }
+  setUserStatusFilter(status: 'ALL' | 'ACTIVE' | 'INACTIVE' | '2FA' | 'TEMP_PASS'): void {
+    this.userStatusFilter = status;
+  }
+
+  setUserRoleFilter(role: string): void {
+    this.userRoleFilter = role;
   }
 
   clearUserFilters(): void {
-    this.selectedUserStatuses = [];
-    this.selectedUserRoles = [];
+    this.userStatusFilter = 'ALL';
+    this.userRoleFilter = 'ALL';
+    this.userSearchQuery = '';
+  }
+
+  get activeUsersCount(): number {
+    return this.users.filter((u) => u.isActive !== false).length;
+  }
+
+  get inactiveUsersCount(): number {
+    return this.users.filter((u) => u.isActive === false).length;
+  }
+
+  get tfaUsersCount(): number {
+    return this.users.filter((u) => u.tfaEnabled).length;
+  }
+
+  get tempPassUsersCount(): number {
+    return this.users.filter((u) => u.mustChangePassword).length;
   }
 
   get filteredUsersList(): UserProfile[] {
     let list = [...this.users];
 
-    const hasSearch = !!this.userSearchQuery.trim();
+    if (this.userStatusFilter !== 'ALL') {
+      if (this.userStatusFilter === 'ACTIVE') list = list.filter((u) => u.isActive !== false);
+      else if (this.userStatusFilter === 'INACTIVE') list = list.filter((u) => u.isActive === false);
+      else if (this.userStatusFilter === '2FA') list = list.filter((u) => u.tfaEnabled);
+      else if (this.userStatusFilter === 'TEMP_PASS') list = list.filter((u) => u.mustChangePassword);
+    }
 
-    if (hasSearch) {
+    if (this.userRoleFilter !== 'ALL') {
+      list = list.filter((u) => u.role === this.userRoleFilter);
+    }
+
+    if (this.userSearchQuery.trim()) {
       const q = this.userSearchQuery.toLowerCase();
       list = list.filter(
         (u) =>
@@ -213,29 +263,9 @@ export class UsersRbacComponent implements OnInit {
           (u.isActive === false && 'inactive'.includes(q)) ||
           (u.isActive !== false && 'active'.includes(q))
       );
-    } else if (this.selectedUserStatuses.length > 0) {
-      list = list.filter((u) => {
-        return this.selectedUserStatuses.some((st) => {
-          if (st === 'ACTIVE') return u.isActive !== false;
-          if (st === 'INACTIVE') return u.isActive === false;
-          if (st === '2FA') return u.tfaEnabled;
-          if (st === 'TEMP_PASS') return u.mustChangePassword;
-          return false;
-        });
-      });
-    }
-
-    if (this.selectedUserRoles.length > 0) {
-      list = list.filter((u) => this.selectedUserRoles.includes(u.role));
     }
 
     list.sort((a, b) => {
-      const activeA = a.isActive !== false ? 0 : 1;
-      const activeB = b.isActive !== false ? 0 : 1;
-      if (activeA !== activeB && this.userSortField !== 'status') {
-        return activeA - activeB;
-      }
-
       let valA = '';
       let valB = '';
       if (this.userSortField === 'name') {
@@ -276,43 +306,79 @@ export class UsersRbacComponent implements OnInit {
     }
   }
 
+  getUserSortIcon(field: string): string {
+    if (this.userSortField !== field) return '⇅';
+    return this.userSortDir === 'asc' ? '▲' : '▼';
+  }
+
   // TAB 2: User Groups Filter, Search & Sort State
   groupSearchQuery = '';
   groupFilterOpen = false;
-  selectedGroupStatuses: string[] = [];
-  selectedGroupSites: string[] = [];
-  groupSortField: 'code' | 'name' | 'site' | 'members' | 'status' = 'name';
+  groupStatusFilter: 'ALL' | 'Active' | 'Inactive' = 'ALL';
+  groupSiteFilter: string = 'ALL';
+  groupRoleFilter: string = 'ALL';
+  groupSortField: 'code' | 'name' | 'site' | 'members' | 'status' | 'description' = 'name';
   groupSortDir: 'asc' | 'desc' = 'asc';
 
   get groupActiveFilterCount(): number {
-    return this.selectedGroupStatuses.length + this.selectedGroupSites.length;
+    let count = 0;
+    if (this.groupStatusFilter !== 'ALL') count++;
+    if (this.groupSiteFilter !== 'ALL') count++;
+    if (this.groupRoleFilter !== 'ALL') count++;
+    return count;
   }
 
-  toggleGroupStatusFilter(status: string): void {
-    const idx = this.selectedGroupStatuses.indexOf(status);
-    if (idx >= 0) {
-      this.selectedGroupStatuses.splice(idx, 1);
-    } else {
-      this.selectedGroupStatuses.push(status);
-    }
+  toggleGroupFilterPopover(): void {
+    this.groupFilterOpen = !this.groupFilterOpen;
   }
 
-  toggleGroupSiteFilter(site: string): void {
-    const idx = this.selectedGroupSites.indexOf(site);
-    if (idx >= 0) {
-      this.selectedGroupSites.splice(idx, 1);
-    } else {
-      this.selectedGroupSites.push(site);
-    }
+  setGroupStatusFilter(status: 'ALL' | 'Active' | 'Inactive'): void {
+    this.groupStatusFilter = status;
+  }
+
+  setGroupSiteFilter(site: string): void {
+    this.groupSiteFilter = site;
+  }
+
+  setGroupRoleFilter(role: string): void {
+    this.groupRoleFilter = role;
   }
 
   clearGroupFilters(): void {
-    this.selectedGroupStatuses = [];
-    this.selectedGroupSites = [];
+    this.groupStatusFilter = 'ALL';
+    this.groupSiteFilter = 'ALL';
+    this.groupRoleFilter = 'ALL';
+    this.groupSearchQuery = '';
+  }
+
+  get activeGroupsCount(): number {
+    return this.userGroups.filter((g) => g.status === 'Active').length;
+  }
+
+  get inactiveGroupsCount(): number {
+    return this.userGroups.filter((g) => g.status === 'Inactive').length;
+  }
+
+  get groupSitesList(): string[] {
+    const defaultSites = ['CFS Bhiwandi Main Hub', 'ICD Tughlakabad', 'FTWZ Chennai', 'Pan-India General'];
+    const dynamicSites = this.userGroups.map((g) => g.site).filter(Boolean);
+    return Array.from(new Set([...defaultSites, ...dynamicSites]));
   }
 
   get filteredUserGroupsList(): UserGroup[] {
     let list = [...this.userGroups];
+
+    if (this.groupStatusFilter !== 'ALL') {
+      list = list.filter((g) => g.status === this.groupStatusFilter);
+    }
+
+    if (this.groupSiteFilter !== 'ALL') {
+      list = list.filter((g) => g.site === this.groupSiteFilter);
+    }
+
+    if (this.groupRoleFilter !== 'ALL') {
+      list = list.filter((g) => g.assignedRoles && g.assignedRoles.includes(this.groupRoleFilter as UserRole));
+    }
 
     if (this.groupSearchQuery.trim()) {
       const q = this.groupSearchQuery.toLowerCase();
@@ -320,18 +386,10 @@ export class UsersRbacComponent implements OnInit {
         (g) =>
           g.code.toLowerCase().includes(q) ||
           g.name.toLowerCase().includes(q) ||
-          g.description.toLowerCase().includes(q) ||
+          (g.description && g.description.toLowerCase().includes(q)) ||
           (g.assignedRoles && g.assignedRoles.some((r) => r.toLowerCase().includes(q))) ||
           (g.site && g.site.toLowerCase().includes(q))
       );
-    }
-
-    if (this.selectedGroupStatuses.length > 0) {
-      list = list.filter((g) => this.selectedGroupStatuses.includes(g.status));
-    }
-
-    if (this.selectedGroupSites.length > 0) {
-      list = list.filter((g) => this.selectedGroupSites.includes(g.site));
     }
 
     list.sort((a, b) => {
@@ -349,7 +407,7 @@ export class UsersRbacComponent implements OnInit {
     return list;
   }
 
-  toggleGroupSort(field: 'code' | 'name' | 'site' | 'members' | 'status'): void {
+  toggleGroupSort(field: 'code' | 'name' | 'site' | 'members' | 'status' | 'description'): void {
     if (this.groupSortField === field) {
       this.groupSortDir = this.groupSortDir === 'asc' ? 'desc' : 'asc';
     } else {
@@ -358,43 +416,69 @@ export class UsersRbacComponent implements OnInit {
     }
   }
 
+  getGroupSortIcon(field: string): string {
+    if (this.groupSortField !== field) return '⇅';
+    return this.groupSortDir === 'asc' ? '▲' : '▼';
+  }
+
   // TAB 3: Permission Matrix Filter, Search & Sort State
   matrixSearchQuery = '';
   matrixFilterOpen = false;
-  selectedMatrixCategories: string[] = [];
-  selectedMatrixAccessLevels: string[] = [];
+  matrixCategoryFilter: string = 'ALL';
+  matrixAccessFilter: string = 'ALL';
   matrixSortField: 'moduleId' | 'moduleName' | 'category' | 'adminAccess' | 'managerAccess' | 'supervisorAccess' | 'operatorAccess' | 'safetyAccess' | 'receptionAccess' = 'moduleId';
   matrixSortDir: 'asc' | 'desc' = 'asc';
 
   get matrixActiveFilterCount(): number {
-    return this.selectedMatrixCategories.length + this.selectedMatrixAccessLevels.length;
+    let count = 0;
+    if (this.matrixCategoryFilter !== 'ALL') count++;
+    if (this.matrixAccessFilter !== 'ALL') count++;
+    return count;
   }
 
-  toggleMatrixCategoryFilter(cat: string): void {
-    const idx = this.selectedMatrixCategories.indexOf(cat);
-    if (idx >= 0) {
-      this.selectedMatrixCategories.splice(idx, 1);
-    } else {
-      this.selectedMatrixCategories.push(cat);
-    }
+  toggleMatrixFilterPopover(): void {
+    this.matrixFilterOpen = !this.matrixFilterOpen;
   }
 
-  toggleMatrixAccessFilter(access: string): void {
-    const idx = this.selectedMatrixAccessLevels.indexOf(access);
-    if (idx >= 0) {
-      this.selectedMatrixAccessLevels.splice(idx, 1);
-    } else {
-      this.selectedMatrixAccessLevels.push(access);
-    }
+  setMatrixCategoryFilter(cat: string): void {
+    this.matrixCategoryFilter = cat;
+  }
+
+  setMatrixAccessFilter(access: string): void {
+    this.matrixAccessFilter = access;
   }
 
   clearMatrixFilters(): void {
-    this.selectedMatrixCategories = [];
-    this.selectedMatrixAccessLevels = [];
+    this.matrixCategoryFilter = 'ALL';
+    this.matrixAccessFilter = 'ALL';
+    this.matrixSearchQuery = '';
+  }
+
+  get matrixCategoriesList(): string[] {
+    const defaultCats = ['Operations Command', 'Quality & Compliance', 'Master Data & Admin', 'Fulfillment & Quality'];
+    const dynamicCats = this.moduleRules.map((m) => m.category).filter(Boolean);
+    return Array.from(new Set([...defaultCats, ...dynamicCats]));
   }
 
   get filteredModuleRulesList(): ModuleAccessRule[] {
     let list = [...this.moduleRules];
+
+    if (this.matrixCategoryFilter !== 'ALL') {
+      list = list.filter((m) => m.category === this.matrixCategoryFilter);
+    }
+
+    if (this.matrixAccessFilter !== 'ALL') {
+      const acc = this.matrixAccessFilter;
+      list = list.filter(
+        (m) =>
+          m.adminAccess === acc ||
+          m.managerAccess === acc ||
+          m.supervisorAccess === acc ||
+          m.operatorAccess === acc ||
+          m.safetyAccess === acc ||
+          m.receptionAccess === acc
+      );
+    }
 
     if (this.matrixSearchQuery.trim()) {
       const q = this.matrixSearchQuery.toLowerCase();
@@ -404,24 +488,6 @@ export class UsersRbacComponent implements OnInit {
           m.moduleName.toLowerCase().includes(q) ||
           m.category.toLowerCase().includes(q)
       );
-    }
-
-    if (this.selectedMatrixCategories.length > 0) {
-      list = list.filter((m) => this.selectedMatrixCategories.includes(m.category));
-    }
-
-    if (this.selectedMatrixAccessLevels.length > 0) {
-      list = list.filter((m) => {
-        return this.selectedMatrixAccessLevels.some(
-          (acc) =>
-            m.adminAccess === acc ||
-            m.managerAccess === acc ||
-            m.supervisorAccess === acc ||
-            m.operatorAccess === acc ||
-            m.safetyAccess === acc ||
-            m.receptionAccess === acc
-        );
-      });
     }
 
     list.sort((a, b) => {
@@ -448,43 +514,77 @@ export class UsersRbacComponent implements OnInit {
     }
   }
 
+  getMatrixSortIcon(field: string): string {
+    if (this.matrixSortField !== field) return '⇅';
+    return this.matrixSortDir === 'asc' ? '▲' : '▼';
+  }
+
   // TAB 4: Skills Master Catalog Filter, Search & Sort State
   skillSearchQuery = '';
   skillFilterOpen = false;
-  selectedSkillCategories: string[] = [];
-  selectedSkillStatuses: string[] = [];
-  skillSortField: 'code' | 'name' | 'category' | 'minExperienceMonths' | 'validityDays' | 'status' = 'code';
+  skillCategoryFilter: string = 'ALL';
+  skillStatusFilter: string = 'ALL';
+  skillExpFilter: string = 'ALL';
+  skillSortField: 'code' | 'name' | 'category' | 'description' | 'minExperienceMonths' | 'validityDays' | 'status' = 'code';
   skillSortDir: 'asc' | 'desc' = 'asc';
 
   get skillActiveFilterCount(): number {
-    return this.selectedSkillCategories.length + this.selectedSkillStatuses.length;
+    let count = 0;
+    if (this.skillCategoryFilter !== 'ALL') count++;
+    if (this.skillStatusFilter !== 'ALL') count++;
+    if (this.skillExpFilter !== 'ALL') count++;
+    return count;
   }
 
-  toggleSkillCategoryFilter(cat: string): void {
-    const idx = this.selectedSkillCategories.indexOf(cat);
-    if (idx >= 0) {
-      this.selectedSkillCategories.splice(idx, 1);
-    } else {
-      this.selectedSkillCategories.push(cat);
-    }
+  toggleSkillFilterPopover(): void {
+    this.skillFilterOpen = !this.skillFilterOpen;
   }
 
-  toggleSkillStatusFilter(status: string): void {
-    const idx = this.selectedSkillStatuses.indexOf(status);
-    if (idx >= 0) {
-      this.selectedSkillStatuses.splice(idx, 1);
-    } else {
-      this.selectedSkillStatuses.push(status);
-    }
+  setSkillCategoryFilter(cat: string): void {
+    this.skillCategoryFilter = cat;
+  }
+
+  setSkillStatusFilter(status: string): void {
+    this.skillStatusFilter = status;
+  }
+
+  setSkillExpFilter(exp: string): void {
+    this.skillExpFilter = exp;
   }
 
   clearSkillFilters(): void {
-    this.selectedSkillCategories = [];
-    this.selectedSkillStatuses = [];
+    this.skillCategoryFilter = 'ALL';
+    this.skillStatusFilter = 'ALL';
+    this.skillExpFilter = 'ALL';
+    this.skillSearchQuery = '';
+  }
+
+  get skillCategoriesList(): string[] {
+    const defaultCats = ['Equipment Operation', 'Cold Chain Safety', 'Picking Speed', 'Hazmat Safety', 'Quality Inspection'];
+    const dynamicCats = this.skills.map((s) => s.category).filter(Boolean);
+    return Array.from(new Set([...defaultCats, ...dynamicCats]));
   }
 
   get filteredSkillsList() {
     let list = [...this.skills];
+
+    if (this.skillCategoryFilter !== 'ALL') {
+      list = list.filter((s) => s.category === this.skillCategoryFilter);
+    }
+
+    if (this.skillStatusFilter !== 'ALL') {
+      list = list.filter((s) => s.status.toLowerCase() === this.skillStatusFilter.toLowerCase());
+    }
+
+    if (this.skillExpFilter !== 'ALL') {
+      if (this.skillExpFilter === 'ENTRY') {
+        list = list.filter((s) => s.minExperienceMonths <= 6);
+      } else if (this.skillExpFilter === 'MID') {
+        list = list.filter((s) => s.minExperienceMonths > 6 && s.minExperienceMonths <= 12);
+      } else if (this.skillExpFilter === 'SENIOR') {
+        list = list.filter((s) => s.minExperienceMonths > 12);
+      }
+    }
 
     if (this.skillSearchQuery.trim()) {
       const q = this.skillSearchQuery.toLowerCase();
@@ -495,14 +595,6 @@ export class UsersRbacComponent implements OnInit {
           s.category.toLowerCase().includes(q) ||
           s.description.toLowerCase().includes(q)
       );
-    }
-
-    if (this.selectedSkillCategories.length > 0) {
-      list = list.filter((s) => this.selectedSkillCategories.includes(s.category));
-    }
-
-    if (this.selectedSkillStatuses.length > 0) {
-      list = list.filter((s) => this.selectedSkillStatuses.includes(s.status));
     }
 
     list.sort((a, b) => {
@@ -522,7 +614,7 @@ export class UsersRbacComponent implements OnInit {
     return list;
   }
 
-  toggleSkillSort(field: 'code' | 'name' | 'category' | 'minExperienceMonths' | 'validityDays' | 'status'): void {
+  toggleSkillSort(field: 'code' | 'name' | 'category' | 'description' | 'minExperienceMonths' | 'validityDays' | 'status'): void {
     if (this.skillSortField === field) {
       this.skillSortDir = this.skillSortDir === 'asc' ? 'desc' : 'asc';
     } else {
@@ -531,12 +623,35 @@ export class UsersRbacComponent implements OnInit {
     }
   }
 
+  getSkillSortIcon(field: string): string {
+    if (this.skillSortField !== field) return '⇅';
+    return this.skillSortDir === 'asc' ? '▲' : '▼';
+  }
+
   constructor(private wmsService: WmsService) {}
 
   ngOnInit(): void {
     this.wmsService.users$.subscribe((u) => (this.users = u));
     this.wmsService.userGroups$.subscribe((g) => (this.userGroups = g));
     this.wmsService.rbacActiveTab$.subscribe((tab) => (this.activeTab = tab));
+    this.wmsService.currentUser$.subscribe((u) => {
+      this.currentUser = u;
+      if (u && !this.isSuperUser && u.site) {
+        this.newSite = u.site;
+      }
+    });
+    this.wmsService.masterSetupRecords$.subscribe((recs) => {
+      if (recs && recs['organizations']) {
+        this.warehouses = recs['organizations'];
+        if (this.warehouses.length > 0 && !this.newSite) {
+          this.newSite = this.warehouses[0].name || this.warehouses[0].code;
+        }
+      }
+    });
+  }
+
+  get isSuperUser(): boolean {
+    return this.currentUser?.role === 'Administrator' || this.currentUser?.role === 'Corporate';
   }
 
   setActiveTab(tab: 'directory' | 'groups' | 'matrix' | 'skills'): void {
@@ -809,6 +924,13 @@ export class UsersRbacComponent implements OnInit {
     this.newTfaEnabled = false;
     this.isTemporaryPassword = true;
     this.temporaryPassword = `TempPass#${randomNum}`;
+    if (this.isSuperUser) {
+      if (this.warehouses.length > 0 && !this.newSite) {
+        this.newSite = this.warehouses[0].name || this.warehouses[0].code;
+      }
+    } else {
+      this.newSite = this.currentUser?.site || 'CFS Bhiwandi';
+    }
     this.showCreateUserModal = true;
   }
 
@@ -832,6 +954,10 @@ export class UsersRbacComponent implements OnInit {
 
     const inheritedRole = selectedGroup.assignedRoles && selectedGroup.assignedRoles.length > 0 ? selectedGroup.assignedRoles[0] : 'Pick Operator';
 
+    const assignedSite = this.isSuperUser
+      ? (this.newSite || (this.warehouses.length > 0 ? (this.warehouses[0].name || this.warehouses[0].code) : 'CFS Bhiwandi'))
+      : (this.currentUser?.site || 'CFS Bhiwandi');
+
     this.wmsService.addUser({
       username: this.newUsername,
       name: this.newFullName,
@@ -841,12 +967,12 @@ export class UsersRbacComponent implements OnInit {
       role: inheritedRole,
       groupId: selectedGroup.id,
       groupName: selectedGroup.name,
-      site: 'CFS Bhiwandi',
+      site: assignedSite as any,
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
       tfaEnabled: this.newTfaEnabled,
-      password: this.isTemporaryPassword ? this.temporaryPassword : 'Pass@123',
-      mustChangePassword: this.isTemporaryPassword,
-      isTemporaryPassword: this.isTemporaryPassword,
+      password: this.temporaryPassword || 'TempPass#2026',
+      mustChangePassword: true,
+      isTemporaryPassword: true,
     });
 
     this.showCreateUserModal = false;

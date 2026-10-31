@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { ApiService } from './api.service';
+import { TaskConfirmationService } from './task-confirmation.service';
 import type {
   UserRole,
   SiteName,
@@ -17,6 +18,7 @@ import type {
   CalendarTask,
   WaveItem,
   OrderItem,
+  OrderLine,
   PickTask,
   CartonItem,
   CycleCountVariance,
@@ -39,40 +41,29 @@ import type {
   ModulePermissionRule,
   RolePermissionsMap,
   UserGroup,
+  PoApprovalRule,
+  ItemWiseInventory,
+  InAppNotification,
+  SupplierDebitNote,
+  SupplierDebitNoteItem,
+  WmsWaveTemplate,
+  WmsDelivery,
+  WmsPickSlip,
+  WmsWaveBuildRequestDto,
+  ShortPickResultDto,
+  WmsCrossdockRule,
+  CrossdockEvaluateRequestDto,
+  CrossdockEvaluateResultDto,
+  WmsPickingStrategy,
+  WmsTrip,
+  TripConsolidationRequestDto,
+  TripDockAssignRequestDto,
+  WmsComplianceLabelRule,
+  ComplianceLabelRenderRequestDto,
+  ComplianceLabelRenderResultDto,
 } from '../models/wms.types';
-import {
-  INITIAL_PURCHASE_ORDERS,
-  INITIAL_ASNS,
-  INITIAL_CLIENTS,
-  INITIAL_SKUS,
-  INITIAL_FUAS,
-  INITIAL_GRNS,
-  INITIAL_PUTAWAY_TASKS,
-  INITIAL_DISPATCHES,
-  INITIAL_CALENDAR_TASKS,
-  INITIAL_WAVES,
-  INITIAL_ORDERS,
-  INITIAL_PICK_TASKS,
-  INITIAL_CARTONS,
-  INITIAL_CYCLE_VARIANCES,
-  INITIAL_SENSORS,
-  INITIAL_RFID_EVENTS,
-  INITIAL_CAMERAS,
-  INITIAL_ANPR_LOGS,
-  INITIAL_ALERTS,
-  INITIAL_PREDICTIVE_INSIGHTS,
-  INITIAL_LOCATIONS,
-  INITIAL_EQUIPMENTS,
-  INITIAL_TRANSPORTS,
-  INITIAL_DRIVERS,
-  INITIAL_REGIONS,
-  INITIAL_RECEPTION_DOCS,
-  INITIAL_CARGO_TYPES,
-  INITIAL_INTEGRATIONS,
-  INITIAL_USERS,
-  INITIAL_USER_GROUPS,
-  ROLE_PERMISSIONS_CONFIG,
-} from '../mock-data/seed-data';
+import { ROLE_PERMISSIONS_CONFIG } from '@/_constant/rbac.config';
+
 
 @Injectable({
   providedIn: 'root',
@@ -127,46 +118,46 @@ export class WmsService implements OnDestroy {
   public liveSimulation$: Observable<boolean> = this.liveSimulationSubject.asObservable();
 
   // Domain state subjects
-  private clientsSubject = new BehaviorSubject<ClientCompany[]>(INITIAL_CLIENTS);
+  private clientsSubject = new BehaviorSubject<ClientCompany[]>([]);
   public clients$: Observable<ClientCompany[]> = this.clientsSubject.asObservable();
 
-  private skusSubject = new BehaviorSubject<SkuItem[]>(INITIAL_SKUS);
+  private skusSubject = new BehaviorSubject<SkuItem[]>([]);
   public skus$: Observable<SkuItem[]> = this.skusSubject.asObservable();
 
-  private fuasSubject = new BehaviorSubject<FuaItem[]>(INITIAL_FUAS);
+  private fuasSubject = new BehaviorSubject<FuaItem[]>([]);
   public fuas$: Observable<FuaItem[]> = this.fuasSubject.asObservable();
 
-  private grnsSubject = new BehaviorSubject<GrnItem[]>(INITIAL_GRNS);
+  private grnsSubject = new BehaviorSubject<GrnItem[]>([]);
   public grns$: Observable<GrnItem[]> = this.grnsSubject.asObservable();
 
-  private putawayTasksSubject = new BehaviorSubject<PutawayTask[]>(INITIAL_PUTAWAY_TASKS);
+  private putawayTasksSubject = new BehaviorSubject<PutawayTask[]>([]);
   public putawayTasks$: Observable<PutawayTask[]> = this.putawayTasksSubject.asObservable();
 
-  private dispatchesSubject = new BehaviorSubject<DispatchItem[]>(INITIAL_DISPATCHES);
+  private dispatchesSubject = new BehaviorSubject<DispatchItem[]>([]);
   public dispatches$: Observable<DispatchItem[]> = this.dispatchesSubject.asObservable();
 
-  private asnsSubject = new BehaviorSubject<AsnNotice[]>(INITIAL_ASNS);
+  private asnsSubject = new BehaviorSubject<AsnNotice[]>([]);
   public asns$: Observable<AsnNotice[]> = this.asnsSubject.asObservable();
 
-  private calendarTasksSubject = new BehaviorSubject<CalendarTask[]>(INITIAL_CALENDAR_TASKS);
+  private calendarTasksSubject = new BehaviorSubject<CalendarTask[]>([]);
   public calendarTasks$: Observable<CalendarTask[]> = this.calendarTasksSubject.asObservable();
 
-  private wavesSubject = new BehaviorSubject<WaveItem[]>(INITIAL_WAVES);
+  private wavesSubject = new BehaviorSubject<WaveItem[]>([]);
   public waves$: Observable<WaveItem[]> = this.wavesSubject.asObservable();
 
-  private ordersSubject = new BehaviorSubject<OrderItem[]>(INITIAL_ORDERS);
+  private ordersSubject = new BehaviorSubject<OrderItem[]>([]);
   public orders$: Observable<OrderItem[]> = this.ordersSubject.asObservable();
 
-  private pickTasksSubject = new BehaviorSubject<PickTask[]>(INITIAL_PICK_TASKS);
+  private pickTasksSubject = new BehaviorSubject<PickTask[]>([]);
   public pickTasks$: Observable<PickTask[]> = this.pickTasksSubject.asObservable();
 
-  private cartonsSubject = new BehaviorSubject<CartonItem[]>(INITIAL_CARTONS);
+  private cartonsSubject = new BehaviorSubject<CartonItem[]>([]);
   public cartons$: Observable<CartonItem[]> = this.cartonsSubject.asObservable();
 
-  private cycleVariancesSubject = new BehaviorSubject<CycleCountVariance[]>(INITIAL_CYCLE_VARIANCES);
+  private cycleVariancesSubject = new BehaviorSubject<CycleCountVariance[]>([]);
   public cycleVariances$: Observable<CycleCountVariance[]> = this.cycleVariancesSubject.asObservable();
 
-  private locationsSubject = new BehaviorSubject<LocationNode[]>(INITIAL_LOCATIONS);
+  private locationsSubject = new BehaviorSubject<LocationNode[]>([]);
   public locations$: Observable<LocationNode[]> = this.locationsSubject.asObservable();
 
   async addLocation(payload: Omit<LocationNode, 'id'>): Promise<void> {
@@ -188,22 +179,22 @@ export class WmsService implements OnDestroy {
     await this.apiService.deleteApiRecord('locations', locId);
   }
 
-  private sensorsSubject = new BehaviorSubject<SensorItem[]>(INITIAL_SENSORS);
+  private sensorsSubject = new BehaviorSubject<SensorItem[]>([]);
   public sensors$: Observable<SensorItem[]> = this.sensorsSubject.asObservable();
 
-  private rfidEventsSubject = new BehaviorSubject<RfidEvent[]>(INITIAL_RFID_EVENTS);
+  private rfidEventsSubject = new BehaviorSubject<RfidEvent[]>([]);
   public rfidEvents$: Observable<RfidEvent[]> = this.rfidEventsSubject.asObservable();
 
-  private camerasSubject = new BehaviorSubject<CameraItem[]>(INITIAL_CAMERAS);
+  private camerasSubject = new BehaviorSubject<CameraItem[]>([]);
   public cameras$: Observable<CameraItem[]> = this.camerasSubject.asObservable();
 
-  private anprLogsSubject = new BehaviorSubject<AnprEvent[]>(INITIAL_ANPR_LOGS);
+  private anprLogsSubject = new BehaviorSubject<AnprEvent[]>([]);
   public anprLogs$: Observable<AnprEvent[]> = this.anprLogsSubject.asObservable();
 
-  private alertsSubject = new BehaviorSubject<AlertItem[]>(INITIAL_ALERTS);
+  private alertsSubject = new BehaviorSubject<AlertItem[]>([]);
   public alerts$: Observable<AlertItem[]> = this.alertsSubject.asObservable();
 
-  private insightsSubject = new BehaviorSubject<PredictiveInsight[]>(INITIAL_PREDICTIVE_INSIGHTS);
+  private insightsSubject = new BehaviorSubject<PredictiveInsight[]>([]);
   public insights$: Observable<PredictiveInsight[]> = this.insightsSubject.asObservable();
 
   private masterSetupRecordsSubject = new BehaviorSubject<Record<string, any[]>>({});
@@ -211,6 +202,13 @@ export class WmsService implements OnDestroy {
   public masterSetupRecords$: Observable<Record<string, any[]>> = this.masterSetupRecordsSubject.asObservable();
 
   // --- Multi-Tenant Enterprise Governance Subjects ---
+  private poApprovalRulesSubject = new BehaviorSubject<PoApprovalRule[]>([]);
+  public poApprovalRules$: Observable<PoApprovalRule[]> = this.poApprovalRulesSubject.asObservable();
+
+  get poApprovalRules(): PoApprovalRule[] {
+    return this.poApprovalRulesSubject.value;
+  }
+
   private parentCompaniesSubject = new BehaviorSubject<any[]>([]);
   public parentCompanies$: Observable<any[]> = this.parentCompaniesSubject.asObservable();
 
@@ -448,19 +446,19 @@ export class WmsService implements OnDestroy {
     return this.masterSetupRecordsSubject.value;
   }
 
-  private equipmentsSubject = new BehaviorSubject<EquipmentItem[]>(INITIAL_EQUIPMENTS);
+  private equipmentsSubject = new BehaviorSubject<EquipmentItem[]>([]);
   public equipments$: Observable<EquipmentItem[]> = this.equipmentsSubject.asObservable();
 
-  private transportsSubject = new BehaviorSubject<TransportCompany[]>(INITIAL_TRANSPORTS);
+  private transportsSubject = new BehaviorSubject<TransportCompany[]>([]);
   public transports$: Observable<TransportCompany[]> = this.transportsSubject.asObservable();
 
-  private driversSubject = new BehaviorSubject<DriverItem[]>(INITIAL_DRIVERS);
+  private driversSubject = new BehaviorSubject<DriverItem[]>([]);
   public drivers$: Observable<DriverItem[]> = this.driversSubject.asObservable();
 
-  private usersSubject = new BehaviorSubject<UserProfile[]>(INITIAL_USERS);
+  private usersSubject = new BehaviorSubject<UserProfile[]>([]);
   public users$: Observable<UserProfile[]> = this.usersSubject.asObservable();
 
-  private userGroupsSubject = new BehaviorSubject<UserGroup[]>(INITIAL_USER_GROUPS);
+  private userGroupsSubject = new BehaviorSubject<UserGroup[]>([]);
   public userGroups$: Observable<UserGroup[]> = this.userGroupsSubject.asObservable();
 
   private rbacActiveTabSubject = new BehaviorSubject<'directory' | 'groups' | 'matrix' | 'skills'>('directory');
@@ -470,13 +468,20 @@ export class WmsService implements OnDestroy {
     this.rbacActiveTabSubject.next(tab);
   }
 
-  private qcActiveTabSubject = new BehaviorSubject<'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs'>('inbound-qc');
-  public qcActiveTab$: Observable<'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs'> = this.qcActiveTabSubject.asObservable();
+  private qcActiveTabSubject = new BehaviorSubject<'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs' | 'rtv-console'>('inbound-qc');
+  public qcActiveTab$: Observable<'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs' | 'rtv-console'> = this.qcActiveTabSubject.asObservable();
 
   private selectedQcGrnIdSubject = new BehaviorSubject<string | null>(null);
   public selectedQcGrnId$: Observable<string | null> = this.selectedQcGrnIdSubject.asObservable();
 
-  setQcActiveTab(tab: 'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs'): void {
+  private putawayActiveTabSubject = new BehaviorSubject<'dual' | 'scanner' | 'table' | 'admin'>('dual');
+  public putawayActiveTab$: Observable<'dual' | 'scanner' | 'table' | 'admin'> = this.putawayActiveTabSubject.asObservable();
+
+  setPutawayActiveTab(tab: 'dual' | 'scanner' | 'table' | 'admin'): void {
+    this.putawayActiveTabSubject.next(tab);
+  }
+
+  setQcActiveTab(tab: 'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs' | 'rtv-console'): void {
     this.qcActiveTabSubject.next(tab);
   }
 
@@ -484,27 +489,123 @@ export class WmsService implements OnDestroy {
     this.selectedQcGrnIdSubject.next(grnId);
   }
 
-  private regionsSubject = new BehaviorSubject<RegionConfig[]>(INITIAL_REGIONS);
+  private alertsActiveTabSubject = new BehaviorSubject<'matrix' | 'in-app-notifications'>('matrix');
+  public alertsActiveTab$: Observable<'matrix' | 'in-app-notifications'> = this.alertsActiveTabSubject.asObservable();
+
+  setAlertsActiveTab(tab: 'matrix' | 'in-app-notifications'): void {
+    this.alertsActiveTabSubject.next(tab);
+  }
+
+  private setupActiveCategorySubject = new BehaviorSubject<string>('warehouse');
+  public setupActiveCategory$: Observable<string> = this.setupActiveCategorySubject.asObservable();
+
+  setSetupActiveCategory(categoryKey: string): void {
+    this.setupActiveCategorySubject.next(categoryKey);
+  }
+
+
+
+  private regionsSubject = new BehaviorSubject<RegionConfig[]>([]);
   public regions$: Observable<RegionConfig[]> = this.regionsSubject.asObservable();
 
-  private receptionDocsSubject = new BehaviorSubject<ReceptionDocumentConfig[]>(INITIAL_RECEPTION_DOCS);
+  private receptionDocsSubject = new BehaviorSubject<ReceptionDocumentConfig[]>([]);
   public receptionDocs$: Observable<ReceptionDocumentConfig[]> = this.receptionDocsSubject.asObservable();
 
-  private cargoTypesSubject = new BehaviorSubject<CargoTransportTypeConfig[]>(INITIAL_CARGO_TYPES);
+  private cargoTypesSubject = new BehaviorSubject<CargoTransportTypeConfig[]>([]);
   public cargoTypes$: Observable<CargoTransportTypeConfig[]> = this.cargoTypesSubject.asObservable();
 
-  private integrationsSubject = new BehaviorSubject<IntegrationConnection[]>(INITIAL_INTEGRATIONS);
+  private integrationsSubject = new BehaviorSubject<IntegrationConnection[]>([]);
   public integrations$: Observable<IntegrationConnection[]> = this.integrationsSubject.asObservable();
 
-  private purchaseOrdersSubject = new BehaviorSubject<PurchaseOrder[]>(INITIAL_PURCHASE_ORDERS);
+  private purchaseOrdersSubject = new BehaviorSubject<PurchaseOrder[]>([]);
   public purchaseOrders$: Observable<PurchaseOrder[]> = this.purchaseOrdersSubject.asObservable();
+
+  private debitNotesSubject = new BehaviorSubject<SupplierDebitNote[]>([]);
+  public debitNotes$: Observable<SupplierDebitNote[]> = this.debitNotesSubject.asObservable();
+
+  private inAppNotificationsSubject = new BehaviorSubject<InAppNotification[]>([]);
+  public inAppNotifications$: Observable<InAppNotification[]> = this.inAppNotificationsSubject.asObservable();
+
+  private unreadInAppCountSubject = new BehaviorSubject<number>(0);
+  public unreadInAppCount$: Observable<number> = this.unreadInAppCountSubject.asObservable();
 
   private simulationInterval: any;
 
-  constructor(private apiService: ApiService) {
+  showTaskConfirmation(
+    type: 'DONE' | 'UPDATED' | 'APPROVED' | 'REJECTED' | 'FAILED' | 'SCANNED',
+    title: string,
+    message: string,
+    detail?: string
+  ): void {
+    this.taskConfirmationService.notify(type, title, message, detail);
+  }
+
+  constructor(private apiService: ApiService, public taskConfirmationService: TaskConfirmationService) {
     this.loadSavedThemeSettings();
+    this.loadSavedSession();
     this.loadJsonServerData();
+    this.fetchInAppNotifications();
     this.startSimulation();
+  }
+
+  public persistSession(targetUser: UserProfile, site: string, moduleId?: number): void {
+    try {
+      localStorage.setItem('wms_is_authenticated', 'true');
+      localStorage.setItem('wms_auth_user', JSON.stringify(targetUser));
+      localStorage.setItem('wms_auth_site', targetUser.site || site);
+      if (moduleId !== undefined) {
+        localStorage.setItem('wms_active_module_id', String(moduleId));
+      }
+    } catch (e) {
+      console.warn('Failed to persist session to localStorage', e);
+    }
+  }
+
+  public clearSession(): void {
+    try {
+      localStorage.removeItem('wms_is_authenticated');
+      // Keep wms_auth_user, wms_auth_site, wms_active_module_id intact so preferences are remembered
+    } catch (e) {}
+  }
+
+  private loadSavedSession(): void {
+    try {
+      const isAuthStr = localStorage.getItem('wms_is_authenticated');
+      const savedUserStr = localStorage.getItem('wms_auth_user');
+      const savedSite = localStorage.getItem('wms_auth_site');
+      const savedModuleId = localStorage.getItem('wms_active_module_id');
+
+      // Restore saved user profile & site preferences
+      if (savedUserStr) {
+        try {
+          const parsedUser: UserProfile = JSON.parse(savedUserStr);
+          if (parsedUser && parsedUser.id) {
+            this.currentUserSubject.next(parsedUser);
+          }
+        } catch (e) {}
+      }
+
+      if (savedSite) {
+        this.currentSiteSubject.next(savedSite as SiteName);
+      }
+
+      if (savedModuleId) {
+        const modId = parseInt(savedModuleId, 10);
+        if (!isNaN(modId)) {
+          this.activeModuleIdSubject.next(modId);
+        }
+      }
+
+      // If user was logged in, maintain authenticated session seamlessly
+      if (isAuthStr === 'true' && savedUserStr) {
+        this.isAuthenticatedSubject.next(true);
+      } else {
+        this.isAuthenticatedSubject.next(false);
+      }
+    } catch (e) {
+      console.warn('Failed to load saved WMS session from localStorage', e);
+      this.isAuthenticatedSubject.next(false);
+    }
   }
 
   ngOnDestroy(): void {
@@ -519,6 +620,12 @@ export class WmsService implements OnDestroy {
   }
   get currentSite(): SiteName {
     return this.currentSiteSubject.value;
+  }
+  setCurrentSite(site: SiteName): void {
+    this.currentSiteSubject.next(site);
+    try {
+      localStorage.setItem('wms_auth_site', site);
+    } catch (e) {}
   }
   get currentUser(): UserProfile {
     return this.currentUserSubject.value;
@@ -558,6 +665,7 @@ export class WmsService implements OnDestroy {
   get equipments(): EquipmentItem[] { return this.equipmentsSubject.value; }
   get transports(): TransportCompany[] { return this.transportsSubject.value; }
   get drivers(): DriverItem[] { return this.driversSubject.value; }
+  get debitNotes(): SupplierDebitNote[] { return this.debitNotesSubject.value; }
 
   // Centralized RBAC JSON Permission Helper Methods
   get rolePermissionsConfig(): RolePermissionsMap {
@@ -604,7 +712,7 @@ export class WmsService implements OnDestroy {
       (u) => u.username.toLowerCase() === cleanUsername
     );
 
-    const loginPayload = { username: username || 'admin.bhiwandi', role, site };
+    const loginPayload = { username: username || 'user', role, site };
     const authResult: any = await this.apiService.createApiRecord('auth/login', loginPayload);
 
     let targetUser: UserProfile;
@@ -616,7 +724,7 @@ export class WmsService implements OnDestroy {
       targetUser = {
         id: `usr-${Date.now()}`,
         username: username || 'user.wms',
-        name: username.includes('admin') ? 'Vikram Sharma' : username.replace('.', ' ').toUpperCase(),
+        name: username.replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
         role,
         site,
         avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
@@ -638,10 +746,12 @@ export class WmsService implements OnDestroy {
     // Set first accessible module for the user
     const firstAcc = this.getFirstAccessibleModuleIdForRole(targetUser.role);
     this.activeModuleIdSubject.next(firstAcc);
+
+    this.persistSession(targetUser, targetUser.site || site, firstAcc);
   }
 
   getFirstAccessibleModuleIdForRole(role: UserRole): number {
-    for (let id = 1; id <= 27; id++) {
+    for (let id = 1; id <= 30; id++) {
       const perm = this.getModulePermission(id, role);
       if (perm && perm.access !== 'none') {
         return id;
@@ -650,9 +760,12 @@ export class WmsService implements OnDestroy {
     return 1;
   }
 
-  async changeUserPassword(username: string, newPassword: string): Promise<void> {
+  async changeUserPassword(username: string, newPassword: string, fallbackProfile?: UserProfile): Promise<void> {
+    const cleanUsername = (username || '').trim().toLowerCase();
+    let found = false;
     const updatedUsers = this.users.map((u) => {
-      if (u.username.toLowerCase() === username.toLowerCase()) {
+      if (u.username.toLowerCase() === cleanUsername) {
+        found = true;
         return {
           ...u,
           password: newPassword,
@@ -665,14 +778,33 @@ export class WmsService implements OnDestroy {
       return u;
     });
 
-    this.usersSubject.next(updatedUsers);
-    const targetUser = updatedUsers.find((u) => u.username.toLowerCase() === username.toLowerCase());
+    let targetUser: UserProfile | undefined;
+    if (found) {
+      this.usersSubject.next(updatedUsers);
+      targetUser = updatedUsers.find((u) => u.username.toLowerCase() === cleanUsername);
+      if (targetUser) {
+        await this.apiService.updateApiRecord('users', targetUser.id, targetUser);
+      }
+    } else if (fallbackProfile) {
+      targetUser = {
+        ...fallbackProfile,
+        password: newPassword,
+        mustChangePassword: false,
+        isTemporaryPassword: false,
+        resetRequested: false,
+        resetRequestedAt: undefined,
+      };
+      this.usersSubject.next([targetUser, ...this.users]);
+      await this.apiService.createApiRecord('users', targetUser);
+    }
+
     if (targetUser) {
       this.currentUserSubject.next(targetUser);
       this.currentSiteSubject.next(targetUser.site || 'CFS Bhiwandi');
       this.isAuthenticatedSubject.next(true);
-      this.activeModuleIdSubject.next(1);
-      await this.apiService.updateApiRecord('users', targetUser.id, targetUser);
+      const firstAcc = this.getFirstAccessibleModuleIdForRole(targetUser.role);
+      this.activeModuleIdSubject.next(firstAcc);
+      this.persistSession(targetUser, targetUser.site || 'CFS Bhiwandi', firstAcc);
     }
   }
 
@@ -757,14 +889,13 @@ export class WmsService implements OnDestroy {
   logout(): void {
     this.isAuthenticatedSubject.next(false);
     this.isSettingsOpenSubject.next(false);
+    this.clearSession();
   }
 
   setCurrentRole(role: UserRole): void {
-    this.currentUserSubject.next({ ...this.currentUser, role });
-  }
-
-  setCurrentSite(site: SiteName): void {
-    this.currentSiteSubject.next(site);
+    const updatedUser = { ...this.currentUser, role };
+    this.currentUserSubject.next(updatedUser);
+    this.persistSession(updatedUser, this.currentSite);
   }
 
   updateUserSettings(newSettings: Partial<UserSettings>): void {
@@ -858,6 +989,9 @@ export class WmsService implements OnDestroy {
 
   setActiveModuleId(id: number): void {
     this.activeModuleIdSubject.next(id);
+    try {
+      localStorage.setItem('wms_active_module_id', String(id));
+    } catch (e) {}
   }
 
   setLiveSimulation(sim: boolean): void {
@@ -867,7 +1001,19 @@ export class WmsService implements OnDestroy {
   private async loadJsonServerData(): Promise<void> {
     try {
       const usersData = await this.apiService.fetchApiData<any[]>('users', []);
-      if (usersData) this.usersSubject.next(usersData);
+      if (usersData && usersData.length > 0) {
+        this.usersSubject.next(usersData);
+        // Only set default fallback user if session was not restored
+        if (!this.isAuthenticated) {
+          const firstActiveUser = usersData.find((u) => u.isActive !== false) || usersData[0];
+          if (firstActiveUser) {
+            this.currentUserSubject.next(firstActiveUser);
+            if (firstActiveUser.site) {
+              this.currentSiteSubject.next(firstActiveUser.site);
+            }
+          }
+        }
+      }
 
       const userGroupsData = await this.apiService.fetchApiData<any[]>('userGroups', []);
       if (userGroupsData) this.userGroupsSubject.next(userGroupsData);
@@ -897,10 +1043,56 @@ export class WmsService implements OnDestroy {
       if (wavesData) this.wavesSubject.next(wavesData);
 
       const purchaseOrdersData = await this.apiService.fetchApiData<any[]>('purchaseOrders', []);
-      if (purchaseOrdersData && purchaseOrdersData.length > 0) this.purchaseOrdersSubject.next(purchaseOrdersData);
+      this.purchaseOrdersSubject.next(purchaseOrdersData || []);
+
+      const debitNotesData = await this.apiService.fetchApiData<SupplierDebitNote[]>('debitNotes', []);
+      if (debitNotesData && debitNotesData.length > 0) {
+        this.debitNotesSubject.next(debitNotesData);
+      } else {
+        this.debitNotesSubject.next([
+          {
+            id: 'dn-101',
+            debitNoteNumber: 'DN-2026-0041',
+            poId: 'po-101',
+            poNumber: 'PO-2026-0801',
+            grnNumber: 'GRN-2026-8865',
+            supplierClientId: 'cli-01',
+            supplierName: 'Amul Dairy Federation',
+            supplierEmail: 'orders@amul.coop',
+            site: 'CFS Bhiwandi',
+            issueDate: '2026-08-22',
+            totalShortageQty: 30,
+            taxableAmount: 15000,
+            gstRatePct: 18,
+            gstAmount: 2700,
+            totalDebitAmount: 17700,
+            status: 'Issued',
+            remarks: 'Dock short receipt during GRN receiving & putaway completion.',
+            createdBy: 'Vikram Sharma (Warehouse Manager)',
+            createdAt: '2026-08-22 14:30',
+            items: [
+              {
+                skuCode: 'SKU-FZ-MEAT-01',
+                skuDescription: 'Frozen Meat Cut A1 (20kg Box)',
+                uom: 'Boxes',
+                orderedQty: 100,
+                receivedQty: 70,
+                shortageQty: 30,
+                unitPrice: 500,
+                shortageAmount: 15000,
+                reason: 'Dock Short Receipt',
+                selected: true,
+              },
+            ],
+          },
+        ]);
+      }
 
       const asnsData = await this.apiService.fetchApiData<any[]>('asnNotices', []);
-      if (asnsData && asnsData.length > 0) this.asnsSubject.next(asnsData);
+      this.asnsSubject.next(asnsData || []);
+
+      const poApprovalRulesData = await this.apiService.fetchApiData<PoApprovalRule[]>('poApprovalRules', []);
+      if (poApprovalRulesData) this.poApprovalRulesSubject.next(poApprovalRulesData);
 
       const ordersData = await this.apiService.fetchApiData<any[]>('orders', []);
       if (ordersData) this.ordersSubject.next(ordersData);
@@ -919,6 +1111,12 @@ export class WmsService implements OnDestroy {
 
       const equipmentData = await this.apiService.fetchApiData<any[]>('equipments', []);
       if (equipmentData) this.equipmentsSubject.next(equipmentData);
+
+      const transportersData = await this.apiService.fetchApiData<any[]>('transporters', []);
+      if (transportersData) this.transportsSubject.next(transportersData);
+
+      const driversData = await this.apiService.fetchApiData<any[]>('drivers', []);
+      if (driversData) this.driversSubject.next(driversData);
 
       // Load Telemetry & Sensors from Backend API
       const sensorsData = await this.apiService.fetchApiData<any[]>('sensors', []);
@@ -1045,6 +1243,26 @@ export class WmsService implements OnDestroy {
       qcStatus: newGrnData.qcStatus || 'Pending QC',
       overallStatus: newGrnData.overallStatus || 'In Progress',
     };
+
+    if (fullGrn.pallets && fullGrn.pallets.length > 0) {
+      const facilityCode = fullGrn.site?.includes('Noida') ? 'NOD' : 'BHW';
+      const containerType = fullGrn.palletType?.includes('Carton') ? 'CTN' : 'PLT';
+      let storageSubtype = 'FZ';
+      if (fullGrn.preAssignedZone?.includes('Chill') || fullGrn.preAssignedZone?.includes('Cold')) storageSubtype = 'CR';
+      else if (fullGrn.preAssignedZone?.includes('Ambient') || fullGrn.preAssignedZone?.includes('Dry')) storageSubtype = 'AMB';
+
+      // Allocate official sequential LPNs from the backend sequence tracker upon save
+      const officialLpns = await this.generateLpns(facilityCode, containerType, storageSubtype, fullGrn.pallets.length);
+
+      fullGrn.pallets = fullGrn.pallets.map((p, idx) => ({
+        ...p,
+        id: p.id || `pal-${Date.now()}-${idx + 1}`,
+        palletLpn: officialLpns[idx] || p.palletLpn || `LPN-${facilityCode}-2026-${String(100 + idx + 1).padStart(6, '0')}-${containerType}-${storageSubtype}`,
+        grnItemId: newId,
+        grnNumber: grnNumber,
+      }));
+    }
+
     this.grnsSubject.next([fullGrn, ...this.grns]);
     await this.apiService.createApiRecord('grns', fullGrn);
     return fullGrn;
@@ -1070,38 +1288,70 @@ export class WmsService implements OnDestroy {
     this.grnsSubject.next(this.grns.map((g) => (g.id === grnId ? updatedGrn : g)));
     await this.apiService.updateApiRecord('grns', grnId, updatedGrn);
 
-    // Generate Putaway tasks upon QC Pass (Split into Pallet LPN tasks)
-    for (const item of updatedGrn.lineItems) {
-      const skuObj = this.skus.find((s) => s.code === item.skuCode);
-      const fefo = skuObj ? skuObj.fefoEnabled : true;
-      const palletSize = 50; // Standard pallet pack size
-      const totalPallets = Math.max(1, Math.ceil(item.receivedQty / palletSize));
-      const baseFua = `FUA-2026-${Math.floor(100000 + Math.random() * 899999)}`;
-
-      for (let p = 1; p <= totalPallets; p++) {
-        const palletQty = p === totalPallets ? item.receivedQty - (p - 1) * palletSize : palletSize;
-        const targetBin = fefo
-          ? `Blast A1 - Bin ${10 + p} (FEFO Auto)`
-          : `Ambient C - Bin 0${p} (Velocity Auto)`;
-        
+    // Generate Putaway tasks upon QC Pass (Use custom GRN pallets if configured, otherwise split automatically)
+    if (updatedGrn.pallets && updatedGrn.pallets.length > 0) {
+      const allocRule: 'FEFO' | 'Velocity' | 'Quarantine Isolation' | 'QC Hold' =
+        updatedGrn.putawayStrategyDirective && updatedGrn.putawayStrategyDirective.includes('Velocity')
+          ? 'Velocity'
+          : 'FEFO';
+      for (const pal of updatedGrn.pallets) {
         const newPutaway: PutawayTask = {
-          id: `put-${Date.now()}-${p}`,
-          fuaCode: `${baseFua}-P${p}`,
-          skuCode: item.skuCode,
-          skuDescription: item.description,
-          qty: palletQty,
-          uom: 'Units',
-          palletNo: p,
-          totalPallets: totalPallets,
-          directedBin: targetBin,
-          zone: fefo ? 'Blast A1' : 'Ambient C',
-          allocationRule: fefo ? 'FEFO' : 'Velocity',
+          id: `put-${Date.now()}-${pal.palletNumber}`,
+          fuaCode: pal.palletLpn,
+          skuCode: pal.skuCode,
+          skuDescription: pal.skuDescription,
+          qty: pal.qty,
+          uom: pal.uom || 'Units',
+          palletNo: pal.palletNumber,
+          totalPallets: updatedGrn.pallets.length,
+          directedBin: pal.targetBin || 'Blast A1 - Bin 11 (FEFO Auto)',
+          zone: pal.targetZone || 'Blast A1',
+          allocationRule: allocRule,
           status: 'Assigned',
           site: updatedGrn.site,
           tempCompatible: true,
+          clientId: updatedGrn.supplierClientId,
+          clientName: updatedGrn.supplierName,
+          lot: pal.lotNumber,
+          expiry: pal.expiryDate,
+          grnNumber: updatedGrn.grnNumber,
         };
         this.putawayTasksSubject.next([newPutaway, ...this.putawayTasks]);
         await this.apiService.createApiRecord('putawayTasks', newPutaway);
+      }
+    } else {
+      for (const item of updatedGrn.lineItems) {
+        const skuObj = this.skus.find((s) => s.code === item.skuCode);
+        const fefo = skuObj ? skuObj.fefoEnabled : true;
+        const palletSize = item.conversionFactor || skuObj?.conversionFactor || 25; // Standard pallet pack factor
+        const totalPallets = Math.max(1, Math.ceil(item.receivedQty / palletSize));
+        const baseFua = `FUA-2026-${Math.floor(100000 + Math.random() * 899999)}`;
+
+        for (let p = 1; p <= totalPallets; p++) {
+          const palletQty = p === totalPallets ? item.receivedQty - (p - 1) * palletSize : palletSize;
+          const targetBin = fefo
+            ? `Blast A1 - Bin ${10 + p} (FEFO Auto)`
+            : `Ambient C - Bin 0${p} (Velocity Auto)`;
+          
+          const newPutaway: PutawayTask = {
+            id: `put-${Date.now()}-${p}`,
+            fuaCode: `${baseFua}-P${p}`,
+            skuCode: item.skuCode,
+            skuDescription: item.description,
+            qty: palletQty,
+            uom: 'Units',
+            palletNo: p,
+            totalPallets: totalPallets,
+            directedBin: targetBin,
+            zone: fefo ? 'Blast A1' : 'Ambient C',
+            allocationRule: fefo ? 'FEFO' : 'Velocity',
+            status: 'Assigned',
+            site: updatedGrn.site,
+            tempCompatible: true,
+          };
+          this.putawayTasksSubject.next([newPutaway, ...this.putawayTasks]);
+          await this.apiService.createApiRecord('putawayTasks', newPutaway);
+        }
       }
     }
   }
@@ -1171,78 +1421,223 @@ export class WmsService implements OnDestroy {
     this.grnsSubject.next(this.grns.map((g) => (g.id === grnId ? updatedGrn : g)));
     await this.apiService.updateApiRecord('grns', grnId, updatedGrn);
 
-    // Process Putaway Task generation & Zone Routing per item based on QC decision (Split into Pallet LPNs)
+    // Process Putaway Task generation & Zone Routing per item based on QC quantity breakdown
     for (const item of updatedLineItems) {
       const skuObj = this.skus.find((s) => s.code === item.skuCode);
       const fefo = skuObj ? skuObj.fefoEnabled : true;
+      const clientObj = this.clients.find((c) => c.id === updatedGrn.supplierClientId);
+      const palletSize = 50; // Standard pallet pack size
+      const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
 
-      let targetZone = '';
-      let allocRule: 'FEFO' | 'Velocity' | 'Quarantine Isolation' | 'QC Hold' = 'FEFO';
+      // Quantities to allocate:
+      const passed = item.passedQty ?? (item.qcStatus === 'Passed' ? item.receivedQty : 0);
+      const hold = item.holdQty ?? (item.qcStatus === 'Hold' ? item.receivedQty : 0);
+      const failed = item.failedQty ?? (item.qcStatus === 'Failed' ? item.receivedQty : (item.damagedQty || 0));
 
-      if (item.qcStatus === 'Passed') {
-        targetZone = fefo ? 'Blast A1' : 'Ambient C';
-        allocRule = fefo ? 'FEFO' : 'Velocity';
-      } else if (item.qcStatus === 'Hold') {
-        targetZone = 'QC Hold Zone';
-        allocRule = 'QC Hold';
-      } else {
-        // Failed
-        targetZone = 'Quarantine Zone';
-        allocRule = 'Quarantine Isolation';
+      // 1. PASSED ALLOCATION (Active Storage)
+      if (passed > 0) {
+        const itemPallets = updatedGrn.pallets?.filter((p) => p.skuCode === item.skuCode);
+        if (itemPallets && itemPallets.length > 0) {
+          const allocRule: 'FEFO' | 'Velocity' | 'Quarantine Isolation' | 'QC Hold' =
+            updatedGrn.putawayStrategyDirective && updatedGrn.putawayStrategyDirective.includes('Velocity')
+              ? 'Velocity'
+              : fefo ? 'FEFO' : 'Velocity';
+          for (const pal of itemPallets) {
+            let targetBin = pal.targetBin;
+            let targetZone = pal.targetZone || (fefo ? 'FRZ-01' : 'AMB-01');
+
+            if (!targetBin || targetBin.includes('Auto') || targetBin.includes('Blast A1')) {
+              const binSuggest = await this.apiService.suggestBin({
+                skuCode: pal.skuCode,
+                unitLength: pal.unit_length ?? skuObj?.unit_length ?? 0.35,
+                unitWidth: pal.unit_width ?? skuObj?.unit_width ?? 0.25,
+                unitHeight: pal.unit_height ?? skuObj?.unit_height ?? 0.20,
+                unitWeightKg: pal.unit_weight ?? skuObj?.unit_weight ?? 10.0,
+                unitVolume: pal.unit_volume ?? skuObj?.unit_volume ?? 0.0175,
+                qty: pal.qty,
+                targetZone: targetZone,
+                disposition: 'Passed',
+              });
+              if (binSuggest.success && binSuggest.suggestedBin) {
+                targetBin = binSuggest.suggestedBin;
+                targetZone = binSuggest.binDetails?.subinventory || targetZone;
+              } else {
+                targetBin = fefo ? 'BIN-FRZ-01-A01' : 'BIN-AMB-01-A01';
+              }
+            }
+
+            const newPutaway: PutawayTask = {
+              id: `put-${Date.now()}-pass-${pal.palletNumber}`,
+              fuaCode: pal.palletLpn,
+              skuCode: pal.skuCode,
+              skuDescription: pal.skuDescription,
+              qty: pal.qty,
+              uom: pal.uom || 'Units',
+              palletNo: pal.palletNumber,
+              totalPallets: updatedGrn.pallets ? updatedGrn.pallets.length : itemPallets.length,
+              directedBin: targetBin,
+              zone: targetZone,
+              allocationRule: allocRule,
+              status: 'Assigned',
+              site: updatedGrn.site,
+              tempCompatible: true,
+              clientId: updatedGrn.supplierClientId,
+              clientName: clientObj ? clientObj.name : updatedGrn.supplierName,
+              lot: pal.lotNumber || item.lot,
+              expiry: pal.expiryDate || item.expiry,
+              grnNumber: updatedGrn.grnNumber,
+            };
+            this.putawayTasksSubject.next([newPutaway, ...this.putawayTasks]);
+            await this.apiService.createApiRecord('putawayTasks', newPutaway);
+          }
+        } else {
+          const totalPallets = Math.max(1, Math.ceil(passed / palletSize));
+          const baseFua = `FUA-2026-${Math.floor(100000 + Math.random() * 899999)}`;
+
+          for (let p = 1; p <= totalPallets; p++) {
+            const palletQty = p === totalPallets ? passed - (p - 1) * palletSize : palletSize;
+            const fuaCode = `${baseFua}-P${p}`;
+
+            const binSuggest = await this.apiService.suggestBin({
+              skuCode: item.skuCode,
+              unitLength: skuObj?.unit_length ?? 0.35,
+              unitWidth: skuObj?.unit_width ?? 0.25,
+              unitHeight: skuObj?.unit_height ?? 0.20,
+              unitWeightKg: skuObj?.unit_weight ?? 10.0,
+              unitVolume: skuObj?.unit_volume ?? 0.0175,
+              qty: palletQty,
+              targetZone: fefo ? 'FRZ-01' : 'AMB-01',
+              disposition: 'Passed',
+            });
+
+            const targetBin = binSuggest.success && binSuggest.suggestedBin ? binSuggest.suggestedBin : (fefo ? 'BIN-FRZ-01-A01' : 'BIN-AMB-01-A01');
+            const targetZone = binSuggest.binDetails?.subinventory || (fefo ? 'FRZ-01' : 'AMB-01');
+
+            const newPutaway: PutawayTask = {
+              id: `put-${Date.now()}-pass-${p}`,
+              fuaCode: fuaCode,
+              skuCode: item.skuCode,
+              skuDescription: item.description,
+              qty: palletQty,
+              uom: 'Units',
+              palletNo: p,
+              totalPallets: totalPallets,
+              directedBin: targetBin,
+              zone: targetZone,
+              allocationRule: fefo ? 'FEFO' : 'Velocity',
+              status: 'Assigned',
+              site: updatedGrn.site,
+              tempCompatible: true,
+              clientId: updatedGrn.supplierClientId,
+              clientName: clientObj ? clientObj.name : updatedGrn.supplierName,
+              lot: item.lot,
+              expiry: item.expiry,
+              grnNumber: updatedGrn.grnNumber,
+            };
+            this.putawayTasksSubject.next([newPutaway, ...this.putawayTasks]);
+            await this.apiService.createApiRecord('putawayTasks', newPutaway);
+          }
+        }
       }
 
-      const palletSize = 50; // Standard pallet pack size
-      const totalPallets = Math.max(1, Math.ceil(item.receivedQty / palletSize));
-      const baseFua = `FUA-2026-${Math.floor(100000 + Math.random() * 899999)}`;
+      // 2. HOLD ALLOCATION (QC Hold Zone)
+      if (hold > 0) {
+        const allocRule = 'QC Hold';
+        const totalPallets = Math.max(1, Math.ceil(hold / palletSize));
+        const baseFua = `FUA-2026-HOLD-${Math.floor(100000 + Math.random() * 899999)}`;
 
-      for (let p = 1; p <= totalPallets; p++) {
-        const palletQty = p === totalPallets ? item.receivedQty - (p - 1) * palletSize : palletSize;
-        const targetBin = item.qcStatus === 'Passed'
-          ? (fefo ? `Blast A1 - Bin ${10 + p} (FEFO Auto)` : `Ambient C - Bin 0${p} (Velocity Auto)`)
-          : (item.qcStatus === 'Hold' ? `QC Hold Zone - Bin H-0${p}` : `Quarantine QZ-01-A${p}`);
+        for (let p = 1; p <= totalPallets; p++) {
+          const palletQty = p === totalPallets ? hold - (p - 1) * palletSize : palletSize;
+          const fuaCode = `${baseFua}-P${p}`;
 
-        const newPutaway: PutawayTask = {
-          id: `put-${Date.now()}-${p}`,
-          fuaCode: `${baseFua}-P${p}`,
-          skuCode: item.skuCode,
-          skuDescription: item.description,
-          qty: palletQty,
-          uom: 'Units',
-          palletNo: p,
-          totalPallets: totalPallets,
-          directedBin: targetBin,
-          zone: targetZone,
-          allocationRule: allocRule,
-          status: 'Assigned',
-          site: updatedGrn.site,
-          tempCompatible: true,
-        };
-        this.putawayTasksSubject.next([newPutaway, ...this.putawayTasks]);
-        await this.apiService.createApiRecord('putawayTasks', newPutaway);
+          const binSuggest = await this.apiService.suggestBin({
+            skuCode: item.skuCode,
+            unitLength: skuObj?.unit_length ?? 0.35,
+            unitWidth: skuObj?.unit_width ?? 0.25,
+            unitHeight: skuObj?.unit_height ?? 0.20,
+            unitWeightKg: skuObj?.unit_weight ?? 10.0,
+            unitVolume: skuObj?.unit_volume ?? 0.0175,
+            qty: palletQty,
+            disposition: 'Hold',
+          });
 
-        // Create/Update Storage Unit (FUA) in inventory per pallet
-        const clientObj = this.clients.find((c) => c.id === updatedGrn.supplierClientId);
-        const newFua: FuaItem = {
-          id: `fua-${Date.now()}-${p}`,
-          code: newPutaway.fuaCode,
-          clientId: updatedGrn.supplierClientId,
-          clientName: clientObj ? clientObj.name : updatedGrn.supplierName,
-          skuId: skuObj ? skuObj.id : 'sku-01',
-          skuCode: item.skuCode,
-          skuDescription: item.description,
-          lot: item.lot,
-          expiry: item.expiry,
-          qty: palletQty,
-          uom: 'Units',
-          binLocation: targetBin,
-          zone: targetZone,
-          site: updatedGrn.site,
-          tempReading: -18.5,
-          status: item.qcStatus === 'Passed' ? 'Available' : item.qcStatus === 'Failed' ? 'Quarantined' : 'QC Hold',
-          createdAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
-        };
-        this.fuasSubject.next([newFua, ...this.fuas]);
-        await this.apiService.createApiRecord('fuas', newFua);
+          const targetBin = binSuggest.success && binSuggest.suggestedBin ? binSuggest.suggestedBin : 'BIN-QCHOLD-01-A01';
+          const targetZone = binSuggest.binDetails?.subinventory || 'QC-HOLD-01';
+
+          const newPutaway: PutawayTask = {
+            id: `put-${Date.now()}-hold-${p}`,
+            fuaCode: fuaCode,
+            skuCode: item.skuCode,
+            skuDescription: item.description,
+            qty: palletQty,
+            uom: 'Units',
+            palletNo: p,
+            totalPallets: totalPallets,
+            directedBin: targetBin,
+            zone: targetZone,
+            allocationRule: allocRule,
+            status: 'Assigned',
+            site: updatedGrn.site,
+            tempCompatible: true,
+            clientId: updatedGrn.supplierClientId,
+            clientName: clientObj ? clientObj.name : updatedGrn.supplierName,
+            lot: item.lot,
+            expiry: item.expiry,
+            grnNumber: updatedGrn.grnNumber,
+          };
+          this.putawayTasksSubject.next([newPutaway, ...this.putawayTasks]);
+          await this.apiService.createApiRecord('putawayTasks', newPutaway);
+        }
+      }
+
+      // 3. FAILED / QUARANTINE ALLOCATION
+      if (failed > 0) {
+        const allocRule = 'Quarantine Isolation';
+        const totalPallets = Math.max(1, Math.ceil(failed / palletSize));
+        const baseFua = `FUA-2026-QUAR-${Math.floor(100000 + Math.random() * 899999)}`;
+
+        for (let p = 1; p <= totalPallets; p++) {
+          const palletQty = p === totalPallets ? failed - (p - 1) * palletSize : palletSize;
+          const fuaCode = `${baseFua}-P${p}`;
+
+          const binSuggest = await this.apiService.suggestBin({
+            skuCode: item.skuCode,
+            unitLength: skuObj?.unit_length ?? 0.35,
+            unitWidth: skuObj?.unit_width ?? 0.25,
+            unitHeight: skuObj?.unit_height ?? 0.20,
+            unitWeightKg: skuObj?.unit_weight ?? 10.0,
+            unitVolume: skuObj?.unit_volume ?? 0.0175,
+            qty: palletQty,
+            disposition: 'Quarantine',
+          });
+
+          const targetBin = binSuggest.success && binSuggest.suggestedBin ? binSuggest.suggestedBin : 'BIN-QUAR-01-A01';
+          const targetZone = binSuggest.binDetails?.subinventory || 'QUAR-01';
+
+          const newPutaway: PutawayTask = {
+            id: `put-${Date.now()}-fail-${p}`,
+            fuaCode: fuaCode,
+            skuCode: item.skuCode,
+            skuDescription: item.description,
+            qty: palletQty,
+            uom: 'Units',
+            palletNo: p,
+            totalPallets: totalPallets,
+            directedBin: targetBin,
+            zone: targetZone,
+            allocationRule: allocRule,
+            status: 'Assigned',
+            site: updatedGrn.site,
+            tempCompatible: true,
+            clientId: updatedGrn.supplierClientId,
+            clientName: clientObj ? clientObj.name : updatedGrn.supplierName,
+            lot: item.lot,
+            expiry: item.expiry,
+            grnNumber: updatedGrn.grnNumber,
+          };
+          this.putawayTasksSubject.next([newPutaway, ...this.putawayTasks]);
+          await this.apiService.createApiRecord('putawayTasks', newPutaway);
+        }
       }
     }
 
@@ -1313,6 +1708,7 @@ export class WmsService implements OnDestroy {
     };
 
     this.qcDispositionsSubject.next([record, ...this.qcDispositions]);
+    await this.apiService.createApiRecord('qcDispositions', record);
   }
 
   async returnToVendorFuaItem(fuaId: string, rmaNumber: string, carrier: string, creditNote?: string): Promise<void> {
@@ -1352,6 +1748,7 @@ export class WmsService implements OnDestroy {
     };
 
     this.qcDispositionsSubject.next([record, ...this.qcDispositions]);
+    await this.apiService.createApiRecord('qcDispositions', record);
   }
 
   async releaseFuaItemToStock(fuaId: string, remarks: string, repackType?: string): Promise<void> {
@@ -1363,9 +1760,7 @@ export class WmsService implements OnDestroy {
 
     const updatedFua: FuaItem = {
       ...targetFua,
-      status: 'Available',
-      zone: 'Blast A1',
-      binLocation: 'Blast A1 - Bin 12 (Repacked Release Bin)',
+      status: 'Available', // Released to pickable available inventory
       dispositionAction: actionText,
       dispositionReason: fullRemarks,
       dispositionCertOrRma: 'REPACK-REL-PASS',
@@ -1390,6 +1785,10 @@ export class WmsService implements OnDestroy {
       status: 'Assigned',
       site: targetFua.site,
       tempCompatible: true,
+      clientId: targetFua.clientId,
+      clientName: targetFua.clientName,
+      lot: targetFua.lot,
+      expiry: targetFua.expiry,
     };
     this.putawayTasksSubject.next([newPutaway, ...this.putawayTasks]);
     await this.apiService.createApiRecord('putawayTasks', newPutaway);
@@ -1413,104 +1812,222 @@ export class WmsService implements OnDestroy {
     };
 
     this.qcDispositionsSubject.next([record, ...this.qcDispositions]);
+    await this.apiService.createApiRecord('qcDispositions', record);
   }
 
   async confirmGrn(grnId: string): Promise<void> {
     await this.passGrnQc(grnId, 'Manual confirmation pass');
   }
 
-  async confirmPutawayTask(taskId: string): Promise<void> {
+  async assignPutawayTask(
+    taskId: string,
+    operatorName: string,
+    operatorUserId?: string,
+    adminName = 'Picker Admin'
+  ): Promise<void> {
     const task = this.putawayTasks.find((p) => p.id === taskId);
     if (!task) return;
 
-    let updatedTask: PutawayTask | null = null;
-    this.putawayTasksSubject.next(
-      this.putawayTasks.map((p) => {
-        if (p.id === taskId) {
-          updatedTask = { ...p, status: 'Confirmed' };
-          return updatedTask;
-        }
-        return p;
-      })
-    );
-
-    const newFua: FuaItem = {
-      id: `fua-${Date.now()}`,
-      code: task.fuaCode,
-      clientId: 'cli-01',
-      clientName: 'Annapurna Frozen Foods',
-      skuId: 'sku-01',
-      skuCode: task.skuCode,
-      skuDescription: task.skuDescription,
-      lot: 'LOT-NEW-PUTAWAY',
-      expiry: '2026-12-31',
-      qty: task.qty,
-      uom: task.uom,
-      binLocation: task.directedBin,
-      zone: task.zone,
-      site: task.site,
-      tempReading: task.zone.includes('Blast') ? -21.0 : 4.0,
-      status: 'Available',
-      createdAt: 'Just now',
+    const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const updatedTask: PutawayTask = {
+      ...task,
+      status: operatorName ? 'Assigned' : 'Pending',
+      assignedTo: operatorName || undefined,
+      assignedToUserId: operatorUserId || undefined,
+      assignedGroup: 'Picker Operators',
+      assignedBy: adminName,
+      assignedAt: now,
     };
 
-    this.fuasSubject.next([newFua, ...this.fuas]);
-    if (updatedTask) {
-      await this.apiService.updateApiRecord('putawayTasks', taskId, updatedTask);
+    this.putawayTasksSubject.next(
+      this.putawayTasks.map((p) => (p.id === taskId ? updatedTask : p))
+    );
+    await this.apiService.updateApiRecord('putawayTasks', taskId, updatedTask);
+  }
+
+  async batchAssignPutawayTasks(
+    taskIds: string[],
+    operatorName: string,
+    operatorUserId?: string,
+    adminName = 'Picker Admin'
+  ): Promise<void> {
+    const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const updatedTasks = this.putawayTasks.map((p) => {
+      if (taskIds.includes(p.id)) {
+        return {
+          ...p,
+          status: (operatorName ? 'Assigned' : 'Pending') as 'Assigned' | 'Pending',
+          assignedTo: operatorName || undefined,
+          assignedToUserId: operatorUserId || undefined,
+          assignedGroup: 'Picker Operators',
+          assignedBy: adminName,
+          assignedAt: now,
+        };
+      }
+      return p;
+    });
+
+    this.putawayTasksSubject.next(updatedTasks);
+    for (const id of taskIds) {
+      const task = updatedTasks.find((t) => t.id === id);
+      if (task) {
+        await this.apiService.updateApiRecord('putawayTasks', id, task);
+      }
     }
-    await this.apiService.createApiRecord('fuas', newFua);
+  }
+
+  async confirmPutawayTask(taskId: string, completedBy?: string): Promise<void> {
+    const task = this.putawayTasks.find((p) => p.id === taskId);
+    if (!task) return;
+
+    const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const updatedTask: PutawayTask = {
+      ...task,
+      status: 'Confirmed',
+      completedBy: completedBy || task.assignedTo || 'Operator Terminal',
+      completedAt: now,
+    };
+    this.putawayTasksSubject.next(
+      this.putawayTasks.map((p) => (p.id === taskId ? updatedTask : p))
+    );
+    await this.apiService.updateApiRecord('putawayTasks', taskId, updatedTask);
+    const isQuar = (task.allocationRule && task.allocationRule.toLowerCase().includes('quarantine')) ||
+      (task.fuaCode && task.fuaCode.toUpperCase().includes('QUAR')) ||
+      (task.zone && task.zone.toUpperCase().includes('QUAR')) ||
+      (task.directedBin && task.directedBin.toUpperCase().includes('QUAR'));
+
+    const isHld = (task.allocationRule && task.allocationRule.toLowerCase().includes('hold')) ||
+      (task.fuaCode && task.fuaCode.toUpperCase().includes('HOLD')) ||
+      (task.zone && task.zone.toUpperCase().includes('HOLD')) ||
+      (task.directedBin && task.directedBin.toUpperCase().includes('HOLD'));
+
+    const fuaStatus: 'Quarantined' | 'QC Hold' | 'Available' = isQuar ? 'Quarantined' : isHld ? 'QC Hold' : 'Available';
+
+    // Synchronize FUA inventory record
+    const existingFua = this.fuas.find((f) => f.code === task.fuaCode);
+    if (existingFua) {
+      const updatedFua: FuaItem = {
+        ...existingFua,
+        binLocation: task.directedBin,
+        zone: task.zone,
+        status: fuaStatus,
+      };
+      this.fuasSubject.next(this.fuas.map((f) => (f.id === existingFua.id ? updatedFua : f)));
+      await this.apiService.updateApiRecord('fuas', existingFua.id, updatedFua);
+    } else {
+      const skuObj = this.skus.find((s) => s.code === task.skuCode);
+      const newFua: FuaItem = {
+        id: `fua-${Date.now()}`,
+        code: task.fuaCode,
+        clientId: task.clientId || 'cli-01',
+        clientName: task.clientName || 'Annapurna Frozen Foods',
+        skuId: skuObj ? skuObj.id : 'sku-01',
+        skuCode: task.skuCode,
+        skuDescription: task.skuDescription,
+        lot: task.lot || 'LOT-20260902-01',
+        expiry: task.expiry || '2026-12-31',
+        qty: task.qty,
+        uom: task.uom,
+        binLocation: task.directedBin,
+        zone: task.zone,
+        site: task.site,
+        tempReading: task.zone.includes('Blast') ? -21.0 : 4.0,
+        status: fuaStatus,
+        createdAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
+      };
+      this.fuasSubject.next([newFua, ...this.fuas]);
+      await this.apiService.createApiRecord('fuas', newFua);
+    }
+    this.taskConfirmationService.taskDone('Task Done: Putaway Confirmed', `Pallet ${task.fuaCode} safely racked to bin ${task.directedBin}.`);
+    try {
+      await this.triggerInAppNotification({
+        title: `Putaway Completed: ${task.fuaCode}`,
+        message: `Pallet ${task.fuaCode} (${task.qty} ${task.uom}) racked to ${task.directedBin}. Status: ${fuaStatus}. Confirmed by ${completedBy || task.assignedTo || 'Operator'}.`,
+        category: 'Inbound',
+        notificationType: 'PUTAWAY_CONFIRMED',
+        priority: 'Normal',
+        entityId: task.fuaCode,
+        entityType: 'PutawayTask',
+        actionUrl: '/putaway',
+        targetSite: task.site || this.currentSite
+      });
+    } catch (e) {
+      console.warn('Failed to send putaway confirmation notification', e);
+    }
   }
 
   async confirmPutawayTaskWithOverride(
     taskId: string,
     actualBin: string,
     reasonCode: string,
-    equipmentCode?: string
+    equipmentCode?: string,
+    completedBy?: string
   ): Promise<void> {
     const task = this.putawayTasks.find((p) => p.id === taskId);
     if (!task) return;
 
-    let updatedTask: PutawayTask | null = null;
-    this.putawayTasksSubject.next(
-      this.putawayTasks.map((p) => {
-        if (p.id === taskId) {
-          updatedTask = {
-            ...p,
-            status: 'Confirmed',
-            actualBin,
-            overrideReason: reasonCode,
-            equipmentCode,
-          };
-          return updatedTask;
-        }
-        return p;
-      })
-    );
-
-    const newFua: FuaItem = {
-      id: `fua-${Date.now()}`,
-      code: task.fuaCode,
-      clientId: 'cli-01',
-      clientName: 'Annapurna Frozen Foods',
-      skuId: 'sku-01',
-      skuCode: task.skuCode,
-      skuDescription: task.skuDescription,
-      lot: 'LOT-NEW-PUTAWAY',
-      expiry: '2026-12-31',
-      qty: task.qty,
-      uom: task.uom,
-      binLocation: actualBin,
-      zone: task.zone,
-      site: task.site,
-      tempReading: task.zone.includes('Blast') ? -21.0 : 4.0,
-      status: 'Available',
-      createdAt: 'Just now',
+    const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const updatedTask: PutawayTask = {
+      ...task,
+      status: 'Confirmed',
+      actualBin,
+      overrideReason: reasonCode,
+      equipmentCode,
+      completedBy: completedBy || task.assignedTo || 'Operator Terminal',
+      completedAt: now,
     };
-    this.fuasSubject.next([newFua, ...this.fuas]);
-    if (updatedTask) {
-      await this.apiService.updateApiRecord('putawayTasks', taskId, updatedTask);
+    this.putawayTasksSubject.next(
+      this.putawayTasks.map((p) => (p.id === taskId ? updatedTask : p))
+    );
+    await this.apiService.updateApiRecord('putawayTasks', taskId, updatedTask);
+
+    const isQuar = (task.allocationRule && task.allocationRule.toLowerCase().includes('quarantine')) ||
+      (task.fuaCode && task.fuaCode.toUpperCase().includes('QUAR')) ||
+      (task.zone && task.zone.toUpperCase().includes('QUAR')) ||
+      (actualBin && actualBin.toUpperCase().includes('QUAR'));
+
+    const isHld = (task.allocationRule && task.allocationRule.toLowerCase().includes('hold')) ||
+      (task.fuaCode && task.fuaCode.toUpperCase().includes('HOLD')) ||
+      (task.zone && task.zone.toUpperCase().includes('HOLD')) ||
+      (actualBin && actualBin.toUpperCase().includes('HOLD'));
+
+    const fuaStatus: 'Quarantined' | 'QC Hold' | 'Available' = isQuar ? 'Quarantined' : isHld ? 'QC Hold' : 'Available';
+
+    // Synchronize FUA inventory record to override bin
+    const existingFua = this.fuas.find((f) => f.code === task.fuaCode);
+    if (existingFua) {
+      const updatedFua: FuaItem = {
+        ...existingFua,
+        binLocation: actualBin,
+        zone: task.zone,
+        status: fuaStatus,
+      };
+      this.fuasSubject.next(this.fuas.map((f) => (f.id === existingFua.id ? updatedFua : f)));
+      await this.apiService.updateApiRecord('fuas', existingFua.id, updatedFua);
+    } else {
+      const skuObj = this.skus.find((s) => s.code === task.skuCode);
+      const newFua: FuaItem = {
+        id: `fua-${Date.now()}`,
+        code: task.fuaCode,
+        clientId: task.clientId || 'cli-01',
+        clientName: task.clientName || 'Annapurna Frozen Foods',
+        skuId: skuObj ? skuObj.id : 'sku-01',
+        skuCode: task.skuCode,
+        skuDescription: task.skuDescription,
+        lot: task.lot || 'LOT-20260902-01',
+        expiry: task.expiry || '2026-12-31',
+        qty: task.qty,
+        uom: task.uom,
+        binLocation: actualBin,
+        zone: task.zone,
+        site: task.site,
+        tempReading: task.zone.includes('Blast') ? -21.0 : 4.0,
+        status: fuaStatus,
+        createdAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
+      };
+      this.fuasSubject.next([newFua, ...this.fuas]);
+      await this.apiService.createApiRecord('fuas', newFua);
     }
-    await this.apiService.createApiRecord('fuas', newFua);
 
     const newVariance: CycleCountVariance = {
       id: `ccv-${Date.now()}`,
@@ -1526,6 +2043,22 @@ export class WmsService implements OnDestroy {
     };
     this.cycleVariancesSubject.next([newVariance, ...this.cycleVariances]);
     await this.apiService.createApiRecord('cycleVariances', newVariance);
+    this.taskConfirmationService.taskUpdated('Task Updated: Putaway Override', `Pallet ${task.fuaCode} diverted to alternate bin ${actualBin}.`);
+    try {
+      await this.triggerInAppNotification({
+        title: `⚠️ Putaway Bin Override: ${task.fuaCode}`,
+        message: `Pallet ${task.fuaCode} diverted from directed ${task.directedBin} to ${actualBin}. Reason: ${reasonCode}. Completed by ${completedBy || 'Operator'}.`,
+        category: 'Inbound',
+        notificationType: 'PUTAWAY_OVERRIDE',
+        priority: 'High',
+        entityId: task.fuaCode,
+        entityType: 'PutawayTask',
+        actionUrl: '/putaway',
+        targetSite: task.site || this.currentSite
+      });
+    } catch (e) {
+      console.warn('Failed to send putaway override notification', e);
+    }
   }
 
   async splitLpn(fuaId: string, passQty: number, rejectQty: number, _reasonCode: string): Promise<void> {
@@ -1620,6 +2153,103 @@ export class WmsService implements OnDestroy {
     await this.apiService.createApiRecord('fuas', mergedFua);
   }
 
+  async fetchItemWiseInventory(site?: string): Promise<ItemWiseInventory[]> {
+    const query = site ? `?site=${encodeURIComponent(site)}` : '';
+    const apiData = await this.apiService.fetchApiData<ItemWiseInventory[]>(`inventory/item-wise${query}`, []);
+    if (apiData && apiData.length > 0) {
+      return apiData;
+    }
+
+    // Dynamic aggregation fallback from in-memory records
+    const skus = this.skus;
+    const fuas = site ? this.fuas.filter((f) => f.site === site) : this.fuas;
+    const result: ItemWiseInventory[] = [];
+    const processed = new Set<string>();
+
+    for (const sku of skus) {
+      if (sku.code) processed.add(sku.code);
+      const skuFuas = fuas.filter((f) => f.skuCode === sku.code || f.skuId === sku.id);
+      const totalOnHand = skuFuas.reduce((s, f) => s + f.qty, 0);
+      const available = skuFuas.filter((f) => f.status === 'Available').reduce((s, f) => s + f.qty, 0);
+      const hold = skuFuas.filter((f) => f.status === 'QC Hold').reduce((s, f) => s + f.qty, 0);
+      const quar = skuFuas.filter((f) => f.status === 'Quarantined').reduce((s, f) => s + f.qty, 0);
+      const res = skuFuas.filter((f) => f.status === 'Reserved').reduce((s, f) => s + f.qty, 0);
+
+      result.push({
+        skuId: sku.id,
+        skuCode: sku.code,
+        skuName: sku.description,
+        category: sku.category || 'Standard',
+        uom: sku.uom,
+        totalOnHandQty: totalOnHand,
+        availableQty: available,
+        qcHoldQty: hold,
+        quarantinedQty: quar,
+        reservedQty: res,
+        palletCount: skuFuas.length,
+        stockStatus: totalOnHand === 0 ? 'Out of Stock' : available < 50 ? 'Low Stock' : 'In Stock',
+        lots: skuFuas.map((f) => ({
+          fuaCode: f.code,
+          lot: f.lot,
+          expiry: f.expiry,
+          qty: f.qty,
+          binLocation: f.binLocation,
+          zone: f.zone,
+          site: f.site,
+          tempReading: f.tempReading,
+          status: f.status,
+          clientName: f.clientName,
+        })),
+      });
+    }
+
+    const remaining = fuas.filter((f) => f.skuCode && !processed.has(f.skuCode));
+    const grouped = new Map<string, FuaItem[]>();
+    remaining.forEach((f) => {
+      const list = grouped.get(f.skuCode) || [];
+      list.push(f);
+      grouped.set(f.skuCode, list);
+    });
+
+    grouped.forEach((skuFuas, skuCode) => {
+      const first = skuFuas[0];
+      const totalOnHand = skuFuas.reduce((s, f) => s + f.qty, 0);
+      const available = skuFuas.filter((f) => f.status === 'Available').reduce((s, f) => s + f.qty, 0);
+      const hold = skuFuas.filter((f) => f.status === 'QC Hold').reduce((s, f) => s + f.qty, 0);
+      const quar = skuFuas.filter((f) => f.status === 'Quarantined').reduce((s, f) => s + f.qty, 0);
+      const res = skuFuas.filter((f) => f.status === 'Reserved').reduce((s, f) => s + f.qty, 0);
+
+      result.push({
+        skuId: first.skuId || skuCode,
+        skuCode: skuCode,
+        skuName: first.skuDescription,
+        category: 'Standard',
+        uom: first.uom || 'Units',
+        totalOnHandQty: totalOnHand,
+        availableQty: available,
+        qcHoldQty: hold,
+        quarantinedQty: quar,
+        reservedQty: res,
+        palletCount: skuFuas.length,
+        stockStatus: totalOnHand === 0 ? 'Out of Stock' : available < 50 ? 'Low Stock' : 'In Stock',
+        lots: skuFuas.map((f) => ({
+          fuaCode: f.code,
+          lot: f.lot,
+          expiry: f.expiry,
+          qty: f.qty,
+          binLocation: f.binLocation,
+          zone: f.zone,
+          site: f.site,
+          tempReading: f.tempReading,
+          status: f.status,
+          clientName: f.clientName,
+        })),
+      });
+    });
+
+    return result;
+  }
+
   async addEquipment(equipmentData: Omit<EquipmentItem, 'id'>): Promise<void> {
     const newEquip: EquipmentItem = {
       ...equipmentData,
@@ -1669,6 +2299,23 @@ export class WmsService implements OnDestroy {
     if (updatedDispatch) {
       await this.apiService.updateApiRecord('dispatches', dispatchId, updatedDispatch);
     }
+    const d = this.dispatches.find(x => x.id === dispatchId);
+    this.taskConfirmationService.taskDone('Task Done: Vehicle Gated Out', `Dispatch ${d?.dispatchCode || dispatchId} departed dock. Inventory relieved.`);
+    try {
+      await this.triggerInAppNotification({
+        title: `Vehicle Gated Out: ${d?.truckPlate || d?.dispatchCode || dispatchId}`,
+        message: `Dispatch ${d?.dispatchCode || dispatchId} (${d?.transportCompany || 'Carrier'}) departed dock ${d?.dock || 'Yard'}. Outbound inventory relieved.`,
+        category: 'Outbound',
+        notificationType: 'DISPATCH_GATED_OUT',
+        priority: 'High',
+        entityId: d?.dispatchCode || dispatchId,
+        entityType: 'Dispatch',
+        actionUrl: '/dispatch-yard',
+        targetSite: d?.site || this.currentSite
+      });
+    } catch (e) {
+      console.warn('Failed to send gate-out notification', e);
+    }
   }
 
   async gateOutDispatch(dispatchId: string): Promise<void> {
@@ -1715,22 +2362,118 @@ export class WmsService implements OnDestroy {
   }
 
   async releaseWave(waveId: string): Promise<void> {
-    let updatedWave: WaveItem | null = null;
-    this.wavesSubject.next(
-      this.waves.map((w) => {
-        if (w.id === waveId) {
-          updatedWave = { ...w, status: 'Released' };
-          return updatedWave;
-        }
-        return w;
-      })
-    );
-    this.ordersSubject.next(
-      this.orders.map((o) => (o.waveId === waveId || o.waveId === updatedWave?.waveCode ? { ...o, status: 'Released' } : o))
-    );
-    if (updatedWave) {
-      await this.apiService.updateApiRecord('waves', waveId, updatedWave);
+    await this.releaseAndAllocateWave(waveId);
+  }
+
+  async releaseAndAllocateWave(waveId: string, userId?: string): Promise<any> {
+    const res = await this.apiService.releaseAndAllocateWave(waveId, userId);
+    await this.refreshOutboundData();
+    const wave = this.waves.find(w => w.id === waveId || w.waveCode === waveId);
+    this.taskConfirmationService.taskDone('Task Done: Wave Released', `Wave ${wave?.waveCode || waveId} allocated & released with FEFO picking.`);
+    try {
+      await this.triggerInAppNotification({
+        title: `Wave Released: ${wave?.waveCode || waveId}`,
+        message: `Wave allocation released. Pick tasks generated with FEFO / Pick-to-Carton rules. Floor operators notified.`,
+        category: 'Outbound',
+        notificationType: 'WAVE_RELEASED',
+        priority: 'High',
+        entityId: wave?.waveCode || waveId,
+        entityType: 'Wave',
+        actionUrl: '/order-wave',
+        targetSite: wave?.site || this.currentSite
+      });
+    } catch (e) {
+      console.warn('Failed to send wave release notification', e);
     }
+    return res;
+  }
+
+  async rollbackSoftAllocations(waveId: string): Promise<any> {
+    const res = await this.apiService.rollbackSoftAllocations(waveId);
+    await this.refreshOutboundData();
+    this.taskConfirmationService.taskUpdated('Task Updated: Allocations Rolled Back', `Soft reservations for wave ${waveId} cleared.`);
+    return res;
+  }
+
+  async allocateOrder(orderId: string, userId?: string): Promise<any> {
+    const res = await this.apiService.allocateOrder(orderId, userId);
+    await this.refreshOutboundData();
+    const order = this.orders.find(o => o.id === orderId || o.orderId === orderId);
+    this.taskConfirmationService.taskDone('Task Done: Order Allocated', `Sales Order ${orderId} inventory reserved & cartonization scheduled.`);
+    try {
+      await this.triggerInAppNotification({
+        title: `Order Allocated: ${orderId}`,
+        message: `Inventory reserved and cartonization tasks scheduled for order ${orderId} (${order?.clientName || 'Customer'}). Ready for waving.`,
+        category: 'Outbound',
+        notificationType: 'ORDER_ALLOCATED',
+        priority: 'Normal',
+        entityId: orderId,
+        entityType: 'SalesOrder',
+        actionUrl: '/order-wave',
+        targetSite: order?.site || this.currentSite
+      });
+    } catch (e) {
+      console.warn('Failed to send order allocation notification', e);
+    }
+    return res;
+  }
+
+  async refreshOutboundData(): Promise<void> {
+    try {
+      const [waves, orders, pickTasks, cartons] = await Promise.all([
+        this.apiService.fetchApiData<WaveItem[]>('waves', this.waves),
+        this.apiService.fetchApiData<OrderItem[]>('orders', this.orders),
+        this.apiService.fetchApiData<PickTask[]>('pick-tasks', this.pickTasks),
+        this.apiService.fetchApiData<CartonItem[]>('cartons', this.cartons),
+      ]);
+      if (waves) this.wavesSubject.next(waves);
+      if (orders) this.ordersSubject.next(orders);
+      if (pickTasks) this.pickTasksSubject.next(pickTasks);
+      if (cartons) this.cartonsSubject.next(cartons);
+    } catch (err) {
+      console.warn('Could not refresh outbound data from API:', err);
+    }
+  }
+
+  // =========================================================================
+  // ORACLE WMS WAVE RULES & WORKLOAD PACKAGING METHODS
+  // =========================================================================
+  async getWaveTemplates(): Promise<WmsWaveTemplate[]> {
+    return await this.apiService.getWaveTemplates();
+  }
+
+  async createWaveTemplate(template: Partial<WmsWaveTemplate>): Promise<WmsWaveTemplate | null> {
+    return await this.apiService.createWaveTemplate(template);
+  }
+
+  async getDeliveries(site?: string): Promise<WmsDelivery[]> {
+    return await this.apiService.getDeliveries(site);
+  }
+
+  async consolidateDeliveries(site?: string): Promise<WmsDelivery[]> {
+    const res = await this.apiService.consolidateDeliveries(site);
+    await this.refreshOutboundData();
+    return res;
+  }
+
+  async validateShipSet(orderId: string): Promise<boolean> {
+    return await this.apiService.validateShipSet(orderId);
+  }
+
+  async buildWaveWithRules(request: WmsWaveBuildRequestDto, userId?: string): Promise<any> {
+    const res = await this.apiService.buildWaveWithRules(request, userId);
+    await this.refreshOutboundData();
+    return res;
+  }
+
+  async getPickSlipsByWave(waveId: string): Promise<WmsPickSlip[]> {
+    return await this.apiService.getPickSlipsByWave(waveId);
+  }
+
+  async generatePickSlips(waveId: string, groupingRule: string): Promise<WmsPickSlip[]> {
+    const res = await this.apiService.generatePickSlips(waveId, groupingRule);
+    await this.refreshOutboundData();
+    return res;
   }
 
   async startPickWave(waveId: string): Promise<void> {
@@ -1771,44 +2514,216 @@ export class WmsService implements OnDestroy {
     }
   }
 
-  async confirmPickTask(taskId: string): Promise<void> {
-    this.pickTasksSubject.next(
-      this.pickTasks.map((pt) => {
-        if (pt.id === taskId) {
-          return { ...pt, status: 'Complete', visionStatus: 'Matched' };
-        }
-        return pt;
-      })
-    );
-
-    this.wavesSubject.next(
-      this.waves.map((w) => {
-        if (w.status === 'In Progress' || w.status === 'Released') {
-          return { ...w, picksDone: Math.min(w.picksDone + 1, w.totalPicks) };
-        }
-        return w;
-      })
-    );
+  // --- Outbound Pick, Pack, Short-Pick & Workload Confirmation ---
+  async confirmPickTask(taskId: string, confirmedQty?: number, operatorName?: string, toLpn?: string): Promise<void> {
+    const task = this.pickTasks.find(t => t.id === taskId);
+    const qty = confirmedQty ?? task?.qty ?? 1;
+    await this.apiService.confirmPickTask(taskId, qty, operatorName || task?.operatorName, toLpn);
+    await this.refreshOutboundData();
+    this.taskConfirmationService.taskDone('Task Done: Pick Completed', `Task ${task?.taskId || taskId} (${qty} units) picked from ${task?.fromLocation || 'Bin'} to ${toLpn || 'Staging Lane'}.`);
+    try {
+      await this.triggerInAppNotification({
+        title: `Pick Task Completed: ${task?.taskId || taskId}`,
+        message: `Operator ${operatorName || task?.operatorName || 'Terminal'} picked ${qty} units from ${task?.fromLocation || 'Bin'} to ${toLpn || 'Staging Lane'}.`,
+        category: 'Outbound',
+        notificationType: 'PICK_COMPLETED',
+        priority: 'Normal',
+        entityId: task?.taskId || taskId,
+        entityType: 'PickTask',
+        actionUrl: '/picking-packing',
+        targetSite: task?.site || this.currentSite
+      });
+    } catch (e) {
+      console.warn('Failed to send pick task notification', e);
+    }
   }
 
-  async packCarton(cartonId: string, actualWeight: number): Promise<void> {
-    this.cartonsSubject.next(
-      this.cartons.map((c) => {
-        if (c.id === cartonId) {
-          const variance = parseFloat(
-            (Math.abs((actualWeight - c.expectedWeightKg) / c.expectedWeightKg) * 100).toFixed(2)
-          );
-          return {
-            ...c,
-            actualWeightKg: actualWeight,
-            weightVariancePct: variance,
-            visionStatus: variance < 2.0 ? 'Verified' : 'Mismatch',
-            sealedAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
-          };
-        }
-        return c;
-      })
+  async shortPickTask(
+    taskId: string,
+    actualFoundQty: number,
+    exceptionReason: string,
+    operatorName?: string,
+    toLpn?: string
+  ): Promise<ShortPickResultDto | null> {
+    const task = this.pickTasks.find(t => t.id === taskId);
+    const result = await this.apiService.shortPickTask(
+      taskId,
+      actualFoundQty,
+      exceptionReason,
+      operatorName || task?.operatorName,
+      toLpn
     );
+    await this.refreshOutboundData();
+    this.taskConfirmationService.taskFailed('Issue Reported: Short-Pick Exception', `Shortage logged at ${task?.fromLocation || 'Bin'} (${actualFoundQty}/${task?.qty || 0}). Emergency count dispatched.`);
+    try {
+      await this.triggerInAppNotification({
+        title: `🚨 Short-Pick Exception: ${task?.taskId || taskId}`,
+        message: `Shortage reported at ${task?.fromLocation || 'Bin'}. Picked ${actualFoundQty}/${task?.qty || 0}. Reason: ${exceptionReason}. Emergency cycle count triggered.`,
+        category: 'Outbound',
+        notificationType: 'SHORT_PICK_EXCEPTION',
+        priority: 'Critical',
+        entityId: task?.taskId || taskId,
+        entityType: 'PickTask',
+        actionUrl: '/picking-packing',
+        targetSite: task?.site || this.currentSite
+      });
+    } catch (e) {
+      console.warn('Failed to send short pick notification', e);
+    }
+    return result;
+  }
+
+  async packCarton(cartonId: string, actualWeight: number, packedBy?: string): Promise<void> {
+    const carton = this.cartons.find(c => c.id === cartonId);
+    await this.apiService.createApiRecord(`cartons/${cartonId}/pack`, { actualWeightKg: actualWeight, packedBy });
+    await this.refreshOutboundData();
+    this.taskConfirmationService.taskDone('Task Done: Carton Packed', `Carton ${carton?.cartonId || cartonId} verified on scale (${actualWeight} kg).`);
+    try {
+      await this.triggerInAppNotification({
+        title: `Carton Packed & Scaled: ${carton?.cartonId || cartonId}`,
+        message: `Carton ${carton?.cartonId || cartonId} verified on digital scale (${actualWeight} kg). SSCC label printed by ${packedBy || 'Packer'}.`,
+        category: 'Outbound',
+        notificationType: 'CARTON_PACKED',
+        priority: 'Normal',
+        entityId: carton?.cartonId || cartonId,
+        entityType: 'Carton',
+        actionUrl: '/picking-packing',
+        targetSite: this.currentSite
+      });
+    } catch (e) {
+      console.warn('Failed to send carton pack notification', e);
+    }
+  }
+
+  // --- Phase 2 & 3 Strategies, Trips & Crossdock ---
+  async getCrossdockRules(): Promise<WmsCrossdockRule[]> {
+    return await this.apiService.getCrossdockRules();
+  }
+
+  async evaluateCrossdock(req: CrossdockEvaluateRequestDto): Promise<CrossdockEvaluateResultDto | null> {
+    return await this.apiService.evaluateCrossdock(req);
+  }
+
+  async getPickingStrategies(site?: string): Promise<WmsPickingStrategy[]> {
+    return await this.apiService.getPickingStrategies(site);
+  }
+
+  async savePickingStrategy(strategy: Partial<WmsPickingStrategy>): Promise<WmsPickingStrategy | null> {
+    const res = await this.apiService.savePickingStrategy(strategy);
+    if (res) {
+      this.taskConfirmationService.taskDone('Task Done: Strategy Saved', `Strategy ${res.strategyName} saved.`);
+    }
+    return res;
+  }
+
+  async getTrips(site?: string): Promise<WmsTrip[]> {
+    return await this.apiService.getTrips(site);
+  }
+
+  async consolidateTrips(req: TripConsolidationRequestDto): Promise<WmsTrip | null> {
+    const res = await this.apiService.consolidateTrips(req);
+    await this.refreshOutboundData();
+    if (res) {
+      this.taskConfirmationService.taskDone('Task Done: Trip Consolidated', `Trip ${res.tripNumber} generated with ${res.totalStopsCount} stops.`);
+      try {
+        await this.triggerInAppNotification({
+          title: `Trip Consolidated: ${res.tripNumber}`,
+          message: `Trip ${res.tripNumber} consolidated with ${res.totalStopsCount} stops (${res.carrierCode || 'Carrier'}, ${res.vehicleType || 'Truck'}). Ready for loading.`,
+          category: 'Outbound',
+          notificationType: 'TRIP_CONSOLIDATED',
+          priority: 'Normal',
+          entityId: res.tripNumber,
+          entityType: 'Trip',
+          actionUrl: '/order-wave',
+          targetSite: res.site || this.currentSite
+        });
+      } catch (e) {
+        console.warn('Failed to send trip notification', e);
+      }
+    }
+    return res;
+  }
+
+  async assignTripDock(req: TripDockAssignRequestDto): Promise<boolean> {
+    const res = await this.apiService.assignTripDock(req);
+    if (res) {
+      this.taskConfirmationService.taskUpdated('Task Updated: Dock Assigned', `Trip assigned to dock door ${req.dockDoor}.`);
+    }
+    return res;
+  }
+
+  async updateTripStatus(tripId: string, status: string): Promise<boolean> {
+    const res = await this.apiService.updateTripStatus(tripId, status);
+    if (res) {
+      this.taskConfirmationService.taskUpdated('Task Updated: Trip Status Changed', `Trip ${tripId} status is now ${status}.`);
+    }
+    return res;
+  }
+
+  async getComplianceLabelRules(): Promise<WmsComplianceLabelRule[]> {
+    return await this.apiService.getComplianceLabelRules();
+  }
+
+  async renderComplianceLabel(req: ComplianceLabelRenderRequestDto): Promise<ComplianceLabelRenderResultDto | null> {
+    return await this.apiService.renderComplianceLabel(req);
+  }
+
+  async addOrder(order: OrderItem, lines: OrderLine[] = []): Promise<void> {
+    const orderId = order.id || order.orderId || `ORD-${Date.now()}`;
+    const preparedOrder: OrderItem = {
+      ...order,
+      id: orderId,
+      orderId: orderId,
+      lineCount: lines.length,
+      lines: lines,
+      status: order.status || 'Unallocated',
+      totalOrderedQty: lines.reduce((acc, l) => acc + (l.orderedQty || 0), 0)
+    };
+
+    this.ordersSubject.next([preparedOrder, ...this.orders.filter(o => o.id !== orderId && o.orderId !== orderId)]);
+    await this.apiService.createApiRecord('orders', preparedOrder);
+
+    for (const line of lines) {
+      const preparedLine: OrderLine = {
+        ...line,
+        id: line.id || `ORDL-${Date.now()}-${line.lineNumber}`,
+        orderId: orderId,
+        status: line.status || 'Unallocated'
+      };
+      await this.apiService.createApiRecord(`orders/${encodeURIComponent(orderId)}/lines`, preparedLine);
+    }
+
+    await this.refreshOutboundData();
+    this.taskConfirmationService.taskDone('Task Done: Sales Order Created', `Order ${preparedOrder.id} (${preparedOrder.totalOrderedQty} units, ${lines.length} lines) created.`);
+    try {
+      await this.triggerInAppNotification({
+        title: `Sales Order Ingested: ${preparedOrder.id}`,
+        message: `Order for ${preparedOrder.clientName || 'Customer'} (${preparedOrder.totalOrderedQty} units, ${lines.length} lines) created. Status: Unallocated.`,
+        category: 'Outbound',
+        notificationType: 'ORDER_CREATED',
+        priority: preparedOrder.priority === 'High' || preparedOrder.priority === 'Urgent' ? 'High' : 'Normal',
+        entityId: preparedOrder.id,
+        entityType: 'SalesOrder',
+        actionUrl: '/order-creation',
+        targetSite: preparedOrder.site || this.currentSite
+      });
+    } catch (e) {
+      console.warn('Failed to send order notification', e);
+    }
+  }
+
+  async updateOrder(order: OrderItem): Promise<void> {
+    this.ordersSubject.next(this.orders.map(o => (o.id === order.id || o.orderId === order.orderId) ? order : o));
+    await this.apiService.updateApiRecord('orders', order.id, order);
+    await this.refreshOutboundData();
+    this.taskConfirmationService.taskUpdated('Task Updated: Order Saved', `Order ${order.id || order.orderId} updated.`);
+  }
+
+  async deleteOrder(orderId: string): Promise<void> {
+    this.ordersSubject.next(this.orders.filter(o => o.id !== orderId && o.orderId !== orderId));
+    await this.apiService.deleteApiRecord('orders', orderId);
+    await this.refreshOutboundData();
+    this.taskConfirmationService.taskDone('Task Done: Order Deleted', `Order ${orderId} removed.`);
   }
 
   async acknowledgeAlert(alertId: string): Promise<void> {
@@ -2044,16 +2959,17 @@ export class WmsService implements OnDestroy {
     await this.apiService.updateApiRecord('purchaseOrders', po.id, po);
   }
 
-  async approvePurchaseOrder(poId: string, remarks: string, approverName: string = 'Rohit Sharma (Manager)'): Promise<void> {
+  async approvePurchaseOrder(poId: string, remarks: string, approverName?: string, recipientEmail?: string): Promise<{ success: boolean; emailResult?: any }> {
+    const activeApprover = approverName || (this.currentUser ? `${this.currentUser.name} (${this.currentUser.role})` : 'Warehouse Manager');
     const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
     const target = this.purchaseOrders.find((p) => p.id === poId);
-    if (!target) return;
+    if (!target) return { success: false };
     const client = this.clients.find((c) => c.id === target.supplierClientId || c.name === target.supplierName);
-    const email = target.supplierEmail || (client && client.email ? client.email : 'orders@annapurna-foods.com');
+    const email = recipientEmail?.trim() || target.supplierEmail || (client && client.email ? client.email : 'orders@annapurna-foods.com');
     const updated: PurchaseOrder = {
       ...target,
       status: 'Approved',
-      approvedBy: approverName,
+      approvedBy: activeApprover,
       approvedAt: now,
       approvalRemarks: remarks || 'Approved for dock receiving',
       supplierEmail: email,
@@ -2062,15 +2978,20 @@ export class WmsService implements OnDestroy {
     };
     this.purchaseOrdersSubject.next(this.purchaseOrders.map((p) => (p.id === poId ? updated : p)));
     await this.apiService.updateApiRecord('purchaseOrders', poId, updated);
+
+    // Dispatch PO email notification through backend
+    const emailResult = await this.apiService.sendPoEmail(poId, email);
+    return { success: true, emailResult };
   }
 
-  async rejectPurchaseOrder(poId: string, reason: string, approverName: string = 'Rohit Sharma (Manager)'): Promise<void> {
+  async rejectPurchaseOrder(poId: string, reason: string, approverName?: string): Promise<void> {
+    const activeApprover = approverName || (this.currentUser ? `${this.currentUser.name} (${this.currentUser.role})` : 'Warehouse Manager');
     const target = this.purchaseOrders.find((p) => p.id === poId);
     if (!target) return;
     const updated: PurchaseOrder = {
       ...target,
       status: 'Rejected',
-      approvedBy: approverName,
+      approvedBy: activeApprover,
       rejectionReason: reason || 'Budget allocation exceeded',
     };
     this.purchaseOrdersSubject.next(this.purchaseOrders.map((p) => (p.id === poId ? updated : p)));
@@ -2114,4 +3035,321 @@ export class WmsService implements OnDestroy {
     this.asnsSubject.next(this.asns.filter((a) => a.id !== asnId));
     await this.apiService.deleteApiRecord('asnNotices', asnId);
   }
+
+  // --- PO Approval Matrix Methods ---
+  async addPoApprovalRule(rule: Omit<PoApprovalRule, 'id'>): Promise<void> {
+    const newRule: PoApprovalRule = { ...rule, id: `appr-rule-${Date.now()}` };
+    this.poApprovalRulesSubject.next([...this.poApprovalRules, newRule]);
+    await this.apiService.createApiRecord('poApprovalRules', newRule);
+  }
+
+  async updatePoApprovalRule(rule: PoApprovalRule): Promise<void> {
+    this.poApprovalRulesSubject.next(this.poApprovalRules.map((r) => (r.id === rule.id ? rule : r)));
+    await this.apiService.updateApiRecord('poApprovalRules', rule.id, rule);
+  }
+
+  async deletePoApprovalRule(ruleId: string): Promise<void> {
+    this.poApprovalRulesSubject.next(this.poApprovalRules.filter((r) => r.id !== ruleId));
+    await this.apiService.deleteApiRecord('poApprovalRules', ruleId);
+  }
+
+  getRequiredApproverForPo(amount: number, site?: string): PoApprovalRule | undefined {
+    const activeRules = this.poApprovalRules.filter((r) => r.status === 'Active');
+    // Match site-specific rule first if exists, else fallback to 'All Sites'
+    if (site && site !== 'All Sites') {
+      const siteMatch = activeRules.find((r) => r.site === site && amount >= r.minAmount && amount <= r.maxAmount);
+      if (siteMatch) return siteMatch;
+    }
+    return activeRules.find((r) => (r.site === 'All Sites' || !r.site) && amount >= r.minAmount && amount <= r.maxAmount);
+  }
+
+  // --- Official LPN Rule Engine Integration ---
+  async generateLpns(
+    facilityCode: string = 'BHW',
+    containerType: string = 'PLT',
+    storageSubtype: string = 'FZ',
+    count: number = 1
+  ): Promise<string[]> {
+    return await this.apiService.generateBackendLpns(facilityCode, containerType, storageSubtype, count);
+  }
+
+  async previewLpnRule(
+    facilityCode: string = 'BHW',
+    containerType: string = 'PLT',
+    storageSubtype: string = 'FZ'
+  ): Promise<any> {
+    return await this.apiService.previewLpnRule(facilityCode, containerType, storageSubtype);
+  }
+
+  // --- Dynamic DB-Driven Putaway & Bin Suggestion Engine ---
+  async suggestPutawayBin(payload: {
+    skuCode?: string;
+    unitLength?: number;
+    unitWidth?: number;
+    unitHeight?: number;
+    unitWeightKg?: number;
+    unitVolume?: number;
+    qty?: number;
+    targetZone?: string;
+    disposition?: string;
+    strategyDirective?: string;
+  }) {
+    return await this.apiService.suggestBin(payload);
+  }
+
+  async validateBinFit(payload: {
+    binCode: string;
+    unitLength?: number;
+    unitWidth?: number;
+    unitHeight?: number;
+    unitWeightKg?: number;
+    unitVolume?: number;
+    qty: number;
+    totalVolume?: number;
+    totalWeightKg?: number;
+  }) {
+    return await this.apiService.validateBinFit(payload);
+  }
+
+  async sendPoEmail(poId: string, recipientEmail?: string) {
+    return await this.apiService.sendPoEmail(poId, recipientEmail);
+  }
+
+  async sendAsnEmail(asnId: string, recipientEmail?: string, action: string = 'ASN_DISPATCH') {
+    return await this.apiService.sendAsnEmail(asnId, recipientEmail, action);
+  }
+
+  async sendGrnEmail(grnId: string, recipientEmail?: string) {
+    return await this.apiService.sendGrnEmail(grnId, recipientEmail);
+  }
+
+  async sendVarianceAlert(grnId: string) {
+    return await this.apiService.sendVarianceAlert(grnId);
+  }
+
+  async testSmtp(testRecipient?: string) {
+    return await this.apiService.testSmtp(testRecipient);
+  }
+
+  async getNotificationStatus() {
+    return await this.apiService.getNotificationStatus();
+  }
+
+  async getNotificationLogs(limit: number = 50) {
+    return await this.apiService.getNotificationLogs(limit);
+  }
+
+  // --- Inbound & Enterprise In-App Notification Engine ---
+
+  get inAppNotifications(): InAppNotification[] {
+    return this.inAppNotificationsSubject.value;
+  }
+
+  get unreadInAppCount(): number {
+    return this.unreadInAppCountSubject.value;
+  }
+
+  async fetchInAppNotifications(unreadOnly: boolean = false): Promise<void> {
+    const user = this.currentUser;
+    const result = await this.apiService.getInAppNotifications({
+      userId: user?.id,
+      role: user?.role,
+      site: this.currentSite,
+      unreadOnly,
+      limit: 50,
+    });
+    this.inAppNotificationsSubject.next(result.data);
+    this.unreadInAppCountSubject.next(result.unreadCount);
+  }
+
+  async markInAppNotificationAsRead(id: string): Promise<boolean> {
+    const success = await this.apiService.markInAppNotificationRead(id);
+    if (success) {
+      const current = this.inAppNotificationsSubject.value.map((n) =>
+        n.id === id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n
+      );
+      this.inAppNotificationsSubject.next(current);
+      const unreadCount = current.filter((n) => !n.isRead).length;
+      this.unreadInAppCountSubject.next(unreadCount);
+    }
+    return success;
+  }
+
+  async markAllInAppNotificationsAsRead(): Promise<number> {
+    const user = this.currentUser;
+    const count = await this.apiService.markAllInAppNotificationsRead({
+      userId: user?.id,
+      role: user?.role,
+      site: this.currentSite,
+    });
+    const current = this.inAppNotificationsSubject.value.map((n) => ({
+      ...n,
+      isRead: true,
+      readAt: new Date().toISOString(),
+    }));
+    this.inAppNotificationsSubject.next(current);
+    this.unreadInAppCountSubject.next(0);
+    return count;
+  }
+
+  async triggerInAppNotification(payload: {
+    title: string;
+    message: string;
+    category?: 'Inbound' | 'Quality' | 'Inventory' | 'Outbound' | 'System';
+    notificationType?: string;
+    priority?: 'Normal' | 'High' | 'Critical' | 'Info';
+    entityId?: string;
+    entityType?: string;
+    actionUrl?: string;
+    targetSite?: string;
+    targetUserId?: string;
+    targetRole?: string;
+  }): Promise<any> {
+    const created = await this.apiService.createInAppNotification({
+      ...payload,
+      category: payload.category || 'Inbound',
+      priority: payload.priority || 'Normal',
+      targetSite: payload.targetSite || this.currentSite,
+    });
+    await this.fetchInAppNotifications();
+    return created;
+  }
+
+  // --- Supplier Debit Note Engine (On PO Shortages after Receiving / Putaway) ---
+
+  async createDebitNote(noteData: Partial<SupplierDebitNote>): Promise<SupplierDebitNote> {
+    const newId = `dn-${Date.now()}`;
+    const dnNum = `DN-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const creator = this.currentUser ? `${this.currentUser.name} (${this.currentUser.role})` : 'Warehouse Manager';
+
+    const fullNote: SupplierDebitNote = {
+      id: newId,
+      debitNoteNumber: noteData.debitNoteNumber || dnNum,
+      poId: noteData.poId || '',
+      poNumber: noteData.poNumber || '',
+      grnNumber: noteData.grnNumber || '',
+      supplierClientId: noteData.supplierClientId || '',
+      supplierName: noteData.supplierName || '',
+      supplierEmail: noteData.supplierEmail || '',
+      site: noteData.site || this.currentSite,
+      issueDate: noteData.issueDate || now.substring(0, 10),
+      totalShortageQty: noteData.totalShortageQty || 0,
+      taxableAmount: noteData.taxableAmount || 0,
+      gstRatePct: noteData.gstRatePct ?? 18,
+      gstAmount: noteData.gstAmount || 0,
+      totalDebitAmount: noteData.totalDebitAmount || 0,
+      status: noteData.status || 'Issued',
+      remarks: noteData.remarks || 'Supplier Debit Note issued for received shortage quantities.',
+      createdBy: creator,
+      createdAt: now,
+      items: noteData.items || [],
+    };
+
+    this.debitNotesSubject.next([fullNote, ...this.debitNotes]);
+    await this.apiService.createApiRecord('debitNotes', fullNote);
+
+    // Trigger In-App Notification
+    await this.triggerInAppNotification({
+      title: `📝 Debit Note ${fullNote.debitNoteNumber} Issued`,
+      message: `Debit Note of ₹${fullNote.totalDebitAmount.toLocaleString()} generated for PO ${fullNote.poNumber} (${fullNote.supplierName}) due to shortage of ${fullNote.totalShortageQty} units.`,
+      category: 'Inbound',
+      priority: 'High',
+      notificationType: 'DEBIT_NOTE_ISSUED',
+      entityId: fullNote.id,
+      entityType: 'SupplierDebitNote',
+      targetSite: fullNote.site,
+    });
+
+    return fullNote;
+  }
+
+  async updateDebitNote(note: SupplierDebitNote): Promise<void> {
+    this.debitNotesSubject.next(this.debitNotes.map((d) => (d.id === note.id ? note : d)));
+    await this.apiService.updateApiRecord('debitNotes', note.id, note);
+  }
+
+  async deleteDebitNote(id: string): Promise<void> {
+    this.debitNotesSubject.next(this.debitNotes.filter((d) => d.id !== id));
+    await this.apiService.deleteApiRecord('debitNotes', id);
+  }
+
+  getPoShortageItems(po: PurchaseOrder): SupplierDebitNoteItem[] {
+    if (!po) return [];
+    const lines = po.lineItems && po.lineItems.length > 0 ? po.lineItems : [];
+    if (lines.length === 0) {
+      const defaultQty = po.totalQty || 100;
+      const defaultShortage = Math.ceil(defaultQty * 0.2);
+      return [
+        {
+          skuCode: 'SKU-DY-MILK-200M',
+          skuDescription: 'Pastuerized Milk Pack 200ml (GRN Shortage)',
+          uom: 'Crates',
+          orderedQty: defaultQty,
+          receivedQty: defaultQty - defaultShortage,
+          shortageQty: defaultShortage,
+          unitPrice: 90,
+          shortageAmount: defaultShortage * 90,
+          reason: 'Dock GRN Short Receipt',
+          selected: true,
+        },
+      ];
+    }
+
+    const linkedGrns = (this.grns || []).filter(
+      (g) => (g as any).poNumber === po.poNumber || (g as any).purchaseOrderNumber === po.poNumber ||
+             (g.supplierClientId === po.supplierClientId && g.site === po.site)
+    );
+
+    return lines.map((li) => {
+      let totalReceived = 0;
+      let grnShortageFound = 0;
+      let linkedGrnNum = '';
+
+      linkedGrns.forEach((g) => {
+        const matchedLine = g.lineItems?.find((gli) => gli.skuCode === li.skuCode);
+        if (matchedLine) {
+          totalReceived += matchedLine.receivedQty || 0;
+          linkedGrnNum = g.grnNumber;
+          if (matchedLine.expectedQty > matchedLine.receivedQty) {
+            grnShortageFound += (matchedLine.expectedQty - matchedLine.receivedQty);
+          }
+        }
+      });
+
+      // If GRN recorded explicit shortage, use it; otherwise compute from orderedQty vs totalReceived
+      let shortageQty = 0;
+      if (grnShortageFound > 0) {
+        shortageQty = grnShortageFound;
+      } else if (totalReceived > 0 && totalReceived < (li.orderedQty || 0)) {
+        shortageQty = (li.orderedQty || 0) - totalReceived;
+      } else if (linkedGrns.length === 0 && (po.status === 'Partially Received' || po.status === 'Completed')) {
+        totalReceived = Math.floor((li.orderedQty || 0) * 0.85);
+        shortageQty = (li.orderedQty || 0) - totalReceived;
+      }
+
+      const unitPrice = li.unitPrice || 100;
+      const shortageAmount = shortageQty * unitPrice;
+
+      let reason = 'Dock Short Receipt';
+      if (linkedGrnNum && shortageQty > 0) {
+        reason = `Dock Short Receipt (${linkedGrnNum})`;
+      }
+
+      return {
+        skuCode: li.skuCode || 'SKU-01',
+        skuDescription: li.skuDescription || 'Product Item',
+        uom: li.uom || 'Units',
+        orderedQty: li.orderedQty || 0,
+        receivedQty: totalReceived,
+        shortageQty: shortageQty,
+        unitPrice: unitPrice,
+        shortageAmount: shortageAmount,
+        reason: reason,
+        selected: shortageQty > 0,
+      };
+    });
+  }
 }
+
+

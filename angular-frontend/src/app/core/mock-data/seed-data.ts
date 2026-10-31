@@ -33,10 +33,10 @@ import type {
 } from '../models/wms.types';
 
 export const INITIAL_CLIENTS: ClientCompany[] = [
-  { id: 'cli-01', name: 'Annapurna Frozen Foods', gstin: '27AAAAA0000A1Z5', isClient: true, isProvider: false, email: 'orders@annapurna-foods.com', status: 'Active' },
-  { id: 'cli-02', name: 'Cargo Industries Ltd', gstin: '27BBBBB1111B1Z2', isClient: true, isProvider: true, email: 'procurement@cargo-ind.com', status: 'Active' },
-  { id: 'cli-03', name: 'Apex Cold Logistics', gstin: '07CCCCC2222C1Z9', isClient: false, isProvider: true, email: 'dispatch@apexcoldlogistics.com', status: 'Active' },
-  { id: 'cli-04', name: 'FreshFarm Organics', gstin: '27DDDDD3333D1Z1', isClient: true, isProvider: false, email: 'sales@freshfarm.org', status: 'Active' },
+  { id: 'cli-01', clientCode: 'CLI-ANNAPURNA', name: 'Annapurna Frozen Foods', gstin: '27AAAAA0000A1Z5', isClient: true, isProvider: false, email: 'orders@annapurna-foods.com', address: 'Plot 42, Cold Chain Logistics Zone, Mankoli Bypass', pincode: '421302', district: 'Thane', state: 'Maharashtra', country: 'India', status: 'Active' },
+  { id: 'cli-02', clientCode: 'CLI-CARGO', name: 'Cargo Industries Ltd', gstin: '27BBBBB1111B1Z2', isClient: true, isProvider: true, email: 'procurement@cargo-ind.com', address: 'Sector 62, Phase II Industrial Area', pincode: '201301', district: 'Gautam Buddha Nagar', state: 'Uttar Pradesh', country: 'India', status: 'Active' },
+  { id: 'cli-03', clientCode: 'CLI-APEX', name: 'Apex Cold Logistics', gstin: '07CCCCC2222C1Z9', isClient: false, isProvider: true, email: 'dispatch@apexcoldlogistics.com', address: 'Plot 18, Tughlakabad ICD Freight Complex', pincode: '110044', district: 'South East Delhi', state: 'Delhi', country: 'India', status: 'Active' },
+  { id: 'cli-04', clientCode: 'CLI-FRESHFARM', name: 'FreshFarm Organics', gstin: '27DDDDD3333D1Z1', isClient: true, isProvider: false, email: 'sales@freshfarm.org', address: 'Gat No. 124, Pune-Nashik Highway, Chakan', pincode: '410501', district: 'Pune', state: 'Maharashtra', country: 'India', status: 'Active' },
 ];
 
 export const INITIAL_SKUS: SkuItem[] = [
@@ -55,6 +55,12 @@ export const INITIAL_SKUS: SkuItem[] = [
     grossWeightKg: 21.2,
     tareWeightKg: 1.2,
     weightTolerancePct: 2.5,
+    unit_cost: 450.0,
+    unit_length: 0.40,
+    unit_width: 0.30,
+    unit_height: 0.25,
+    unit_weight: 20.0,
+    unit_volume: 0.03,
   },
   {
     id: 'sku-02',
@@ -71,6 +77,12 @@ export const INITIAL_SKUS: SkuItem[] = [
     grossWeightKg: 11.1,
     tareWeightKg: 0.6,
     weightTolerancePct: 1.5,
+    unit_cost: 320.0,
+    unit_length: 0.35,
+    unit_width: 0.25,
+    unit_height: 0.20,
+    unit_weight: 10.5,
+    unit_volume: 0.0175,
   },
   {
     id: 'sku-03',
@@ -87,6 +99,12 @@ export const INITIAL_SKUS: SkuItem[] = [
     grossWeightKg: 11.5,
     tareWeightKg: 1.5,
     weightTolerancePct: 2.0,
+    unit_cost: 25.0,
+    unit_length: 0.15,
+    unit_width: 0.10,
+    unit_height: 0.12,
+    unit_weight: 0.22,
+    unit_volume: 0.0018,
   },
   {
     id: 'sku-04',
@@ -99,6 +117,13 @@ export const INITIAL_SKUS: SkuItem[] = [
     fefoEnabled: false,
     tempRequirement: 'Ambient (15-25°C)',
     status: 'Active',
+    weightKg: 24.0,
+    unit_cost: 90.0,
+    unit_length: 0.45,
+    unit_width: 0.30,
+    unit_height: 0.20,
+    unit_weight: 24.0,
+    unit_volume: 0.027,
   },
   {
     id: 'sku-05',
@@ -111,6 +136,13 @@ export const INITIAL_SKUS: SkuItem[] = [
     fefoEnabled: true,
     tempRequirement: 'Freezer (-18°C)',
     status: 'Active',
+    weightKg: 6.0,
+    unit_cost: 180.0,
+    unit_length: 0.30,
+    unit_width: 0.20,
+    unit_height: 0.15,
+    unit_weight: 6.0,
+    unit_volume: 0.009,
   },
 ];
 
@@ -273,6 +305,7 @@ export const INITIAL_GRNS: GrnItem[] = [
   {
     id: 'grn-01',
     grnNumber: 'GRN-2026-0801',
+    poNumber: 'PO-2026-0801',
     date: '2026-08-03 09:30',
     supplierClientId: 'cli-01',
     supplierName: 'Annapurna Frozen Foods',
@@ -301,22 +334,23 @@ export const INITIAL_GRNS: GrnItem[] = [
   {
     id: 'grn-02',
     grnNumber: 'GRN-2026-0802',
+    poNumber: 'PO-2026-0802',
     date: '2026-08-03 11:15',
-    supplierClientId: 'cli-04',
-    supplierName: 'FreshFarm Organics',
+    supplierClientId: 'cli-03',
+    supplierName: 'Mother Dairy Foods',
     transportCompany: 'Cargo Industries Transport',
     truckPlate: 'MH-12-PQ-4412',
     cargoType: 'Own Fleet',
     skuCount: 1,
-    expectedQty: 200,
-    receivedQty: 180,
+    expectedQty: 500,
+    receivedQty: 480,
     qcStatus: 'Pending QC',
     docStatus: 'Partial',
     overallStatus: 'Mismatch',
     site: 'CFS Bhiwandi',
     dock: 'Dock 02 (Chill)',
     lineItems: [
-      { id: 'gl-03', skuCode: 'SKU-DY-MILK-200M', description: 'Pastuerized Milk Pack 200ml', expectedQty: 200, receivedQty: 180, lot: 'LOT-20260802-C', expiry: '2026-08-14', visionStatus: 'Shortage' },
+      { id: 'gl-03', skuCode: 'SKU-DY-MILK-200M', description: 'Pastuerized Milk Pack 200ml', expectedQty: 500, receivedQty: 480, lot: 'LOT-20260802-C', expiry: '2026-08-14', visionStatus: 'Shortage' },
     ],
     requiredDocs: [
       { name: 'Delivery Guide / Tax Invoice', received: true, mandatory: true },

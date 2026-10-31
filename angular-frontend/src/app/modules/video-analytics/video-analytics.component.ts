@@ -1,10 +1,15 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { CameraItem, AnprEvent, SiteName } from '../../core/models/wms.types';
 
 @Component({
   selector: 'app-video-analytics',
-  standalone: false,
+  standalone: true,
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, IconComponent],
   templateUrl: './video-analytics.component.html',
   styleUrl: './video-analytics.component.css',
 })

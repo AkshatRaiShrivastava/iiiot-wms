@@ -1,0 +1,5 @@
+/* Sales Order Creation & Demand Modern Styles */
+:host {
+  display: block;
+  width: 100%;
+}

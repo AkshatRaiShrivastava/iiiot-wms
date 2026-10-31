@@ -25,6 +25,7 @@ public class WmsDbContext : DbContext
     public DbSet<FuaItem> Fuas => Set<FuaItem>();
     public DbSet<GrnItem> Grns => Set<GrnItem>();
     public DbSet<GrnLineItem> GrnLineItems => Set<GrnLineItem>();
+    public DbSet<GrnPalletLpn> GrnPalletLpns => Set<GrnPalletLpn>();
     public DbSet<PutawayTask> PutawayTasks => Set<PutawayTask>();
     public DbSet<DispatchItem> Dispatches => Set<DispatchItem>();
     public DbSet<CalendarTask> CalendarTasks => Set<CalendarTask>();
@@ -32,6 +33,9 @@ public class WmsDbContext : DbContext
     public DbSet<OrderItem> Orders => Set<OrderItem>();
     public DbSet<PickTask> PickTasks => Set<PickTask>();
     public DbSet<CartonItem> Cartons => Set<CartonItem>();
+    public DbSet<WmsWaveTemplate> WaveTemplates => Set<WmsWaveTemplate>();
+    public DbSet<WmsDelivery> Deliveries => Set<WmsDelivery>();
+    public DbSet<WmsPickSlip> PickSlips => Set<WmsPickSlip>();
     public DbSet<CycleCountVariance> CycleVariances => Set<CycleCountVariance>();
     public DbSet<SensorItem> Sensors => Set<SensorItem>();
     public DbSet<RfidEvent> RfidEvents => Set<RfidEvent>();
@@ -66,13 +70,148 @@ public class WmsDbContext : DbContext
     public DbSet<ParentCompany> ParentCompanies => Set<ParentCompany>();
     public DbSet<AdminScopeAssignment> AdminScopeAssignments => Set<AdminScopeAssignment>();
     public DbSet<RootSuperuser> RootSuperusers => Set<RootSuperuser>();
+    public DbSet<PoApprovalRule> PoApprovalRules => Set<PoApprovalRule>();
+    public DbSet<LpnSequenceTracker> LpnSequenceTrackers => Set<LpnSequenceTracker>();
+    public DbSet<EmailNotificationLog> EmailNotificationLogs => Set<EmailNotificationLog>();
+    public DbSet<InAppNotification> InAppNotifications => Set<InAppNotification>();
+    public DbSet<SupplierDebitNote> DebitNotes => Set<SupplierDebitNote>();
+    public DbSet<SupplierDebitNoteItem> DebitNoteItems => Set<SupplierDebitNoteItem>();
+    public DbSet<NavigationMenuItem> NavigationMenuItems => Set<NavigationMenuItem>();
+
+    // New Modular Additions (Option A)
+    public DbSet<WmsQaRejectionDetail> QaRejectionDetails => Set<WmsQaRejectionDetail>();
+    public DbSet<WmsRmaHeader> RmaHeaders => Set<WmsRmaHeader>();
+    public DbSet<WmsRmaLine> RmaLines => Set<WmsRmaLine>();
+    public DbSet<WmsInventoryTransactionHistory> InventoryTransactionHistories => Set<WmsInventoryTransactionHistory>();
+
+    // Security & Diagnostic Logs
+    public DbSet<UserAccessLog> UserAccessLogs => Set<UserAccessLog>();
+    public DbSet<SystemErrorLog> SystemErrorLogs => Set<SystemErrorLog>();
+    public DbSet<SecurityAuditLog> SecurityAuditLogs => Set<SecurityAuditLog>();
+
+    // Advanced Intralogistics & Genealogy
+    public DbSet<WmsLpnNestingHistory> LpnNestingHistories => Set<WmsLpnNestingHistory>();
+    public DbSet<WmsLotGenealogy> LotGenealogies => Set<WmsLotGenealogy>();
+
+    // Reverse Logistics (Return to Vendor)
+    public DbSet<WmsRtvOrder> RtvOrders => Set<WmsRtvOrder>();
+    public DbSet<WmsRtvLine> RtvLines => Set<WmsRtvLine>();
+    public DbSet<WmsRtvPickTask> RtvPickTasks => Set<WmsRtvPickTask>();
+
+    // Hardware & Device Topology (Oracle WMS Contextual Architecture)
+    public DbSet<WmsDeviceSpatialMapping> DeviceSpatialMappings => Set<WmsDeviceSpatialMapping>();
+    public DbSet<WmsUserDeviceSession> UserDeviceSessions => Set<WmsUserDeviceSession>();
+    public DbSet<WmsBusinessFlowLabelAssignment> BusinessFlowLabelAssignments => Set<WmsBusinessFlowLabelAssignment>();
+
+    // Outbound Core Framework (Oracle WMS Standard)
+    public DbSet<OrderLine> OrderLines => Set<OrderLine>();
+    public DbSet<WmsSoftAllocation> SoftAllocations => Set<WmsSoftAllocation>();
+    public DbSet<WmsCartonBoxMaster> CartonBoxMasters => Set<WmsCartonBoxMaster>();
+    public DbSet<CartonLineItem> CartonLineItems => Set<CartonLineItem>();
+    public DbSet<WmsDockStagingMapping> DockStagingMappings => Set<WmsDockStagingMapping>();
+    public DbSet<WmsPickingRule> PickingRules => Set<WmsPickingRule>();
+    public DbSet<WmsTaskTypeRule> TaskTypeRules => Set<WmsTaskTypeRule>();
+    public DbSet<WmsOrderCartonAllocation> OrderCartonAllocations => Set<WmsOrderCartonAllocation>();
+    public DbSet<WmsCrossdockRule> CrossdockRules => Set<WmsCrossdockRule>();
+    public DbSet<WmsPickingStrategy> PickingStrategies => Set<WmsPickingStrategy>();
+    public DbSet<WmsTrip> Trips => Set<WmsTrip>();
+    public DbSet<WmsTripStop> TripStops => Set<WmsTripStop>();
+    public DbSet<WmsComplianceLabelRule> ComplianceLabelRules => Set<WmsComplianceLabelRule>();
+    public DbSet<WmsOutboundCallbackLog> OutboundCallbackLogs => Set<WmsOutboundCallbackLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<WmsTrip>(e =>
+        {
+            e.HasMany(t => t.Stops)
+             .WithOne()
+             .HasForeignKey(s => s.TripId);
+        });
+
+        modelBuilder.Entity<OrderItem>(e =>
+        {
+            e.HasMany(o => o.Lines)
+             .WithOne()
+             .HasForeignKey(l => l.OrderId);
+        });
+
+        modelBuilder.Entity<CartonItem>(e =>
+        {
+            e.HasMany(c => c.Items)
+             .WithOne()
+             .HasForeignKey(i => i.CartonId);
+        });
+
+        modelBuilder.Entity<OrderLine>(e =>
+        {
+            e.ToTable("OrderLines");
+            e.HasKey(l => l.Id);
+        });
+
+        modelBuilder.Entity<WmsSoftAllocation>(e =>
+        {
+            e.ToTable("WmsSoftAllocations");
+            e.HasKey(s => s.AllocationId);
+        });
+
+        modelBuilder.Entity<WmsCartonBoxMaster>(e =>
+        {
+            e.ToTable("WmsCartonBoxMaster");
+            e.HasKey(b => b.BoxTypeCode);
+        });
+
+        modelBuilder.Entity<CartonLineItem>(e =>
+        {
+            e.ToTable("CartonLineItems");
+            e.HasKey(c => c.Id);
+        });
+
+        modelBuilder.Entity<WmsDockStagingMapping>(e =>
+        {
+            e.ToTable("WmsDockStagingMappings");
+            e.HasKey(m => m.Id);
+        });
+
+        modelBuilder.Entity<WmsPickingRule>(e =>
+        {
+            e.ToTable("WmsPickingRules");
+            e.HasKey(r => r.RuleId);
+        });
+
+        modelBuilder.Entity<WmsDeviceSpatialMapping>(e =>
+        {
+            e.ToTable("Wms_Device_Spatial_Mappings");
+            e.HasKey(m => m.Id);
+        });
+
+        modelBuilder.Entity<WmsUserDeviceSession>(e =>
+        {
+            e.ToTable("Wms_User_Device_Sessions");
+            e.HasKey(s => s.Id);
+        });
+
+        modelBuilder.Entity<WmsBusinessFlowLabelAssignment>(e =>
+        {
+            e.ToTable("Wms_Business_Flow_Label_Assignments");
+            e.HasKey(b => b.Id);
+        });
+
         modelBuilder.Entity<SetupMasterRecord>()
             .HasKey(s => new { s.Id, s.ScreenId });
+
+        modelBuilder.Entity<WmsRtvOrder>()
+            .HasMany(o => o.Lines)
+            .WithOne()
+            .HasForeignKey(l => l.RtvOrderId);
+
+        modelBuilder.Entity<NavigationMenuItem>()
+            .Property(n => n.AllowedRoles)
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>()
+            );
 
         // Permissions conversion for RoleMaster
         modelBuilder.Entity<RoleMaster>()
@@ -129,6 +268,19 @@ public class WmsDbContext : DbContext
                 v => JsonSerializer.Deserialize<List<PoRevisionLog>>(v, (JsonSerializerOptions?)null)
             );
 
+        // SupplierDebitNote items relationship
+        modelBuilder.Entity<SupplierDebitNote>()
+            .HasMany(d => d.Items)
+            .WithOne()
+            .HasForeignKey(i => i.DebitNoteId);
+
+        // WmsRmaHeader lines relationship
+        modelBuilder.Entity<WmsRmaHeader>()
+            .HasMany(r => r.Lines)
+            .WithOne()
+            .HasForeignKey(l => l.RmaHeaderId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         // RevisionHistory conversion for AsnNotice
         modelBuilder.Entity<AsnNotice>()
             .Property(a => a.RevisionHistory)
@@ -143,6 +295,12 @@ public class WmsDbContext : DbContext
             .HasForeignKey(l => l.GrnItemId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        modelBuilder.Entity<GrnItem>()
+            .HasMany(g => g.Pallets)
+            .WithOne()
+            .HasForeignKey(p => p.GrnItemId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         modelBuilder.Entity<PurchaseOrder>()
             .HasMany(p => p.LineItems)
             .WithOne()
@@ -154,6 +312,43 @@ public class WmsDbContext : DbContext
             .WithOne()
             .HasForeignKey(l => l.AsnNoticeId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Location Master Decimal Configurations
+        modelBuilder.Entity<ZoneStorageLine>(e => {
+            e.Property(p => p.LengthM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.WidthM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.HeightM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.VolumeM3).HasColumnType("decimal(18,4)");
+            e.Property(p => p.MaxWeightCapacityKg).HasColumnType("decimal(18,2)");
+        });
+
+        modelBuilder.Entity<AisleRack>(e => {
+            e.Property(p => p.LengthM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.WidthM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.HeightM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.VolumeM3).HasColumnType("decimal(18,4)");
+            e.Property(p => p.MaxWeightCapacityKg).HasColumnType("decimal(18,2)");
+        });
+
+        modelBuilder.Entity<RackLayer>(e => {
+            e.Property(p => p.LengthM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.WidthM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.HeightM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.VolumeM3).HasColumnType("decimal(18,4)");
+            e.Property(p => p.MaxWeightCapacityKg).HasColumnType("decimal(18,2)");
+        });
+
+        modelBuilder.Entity<StockLocator>(e => {
+            e.Property(p => p.LengthM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.WidthM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.HeightM).HasColumnType("decimal(18,4)");
+            e.Property(p => p.VolumeM3).HasColumnType("decimal(18,4)");
+            e.Property(p => p.MaxWeightKgVal).HasColumnType("decimal(18,2)");
+        });
+
+        modelBuilder.Entity<WmsWaveTemplate>().ToTable("WmsWaveTemplates");
+        modelBuilder.Entity<WmsDelivery>().ToTable("WmsDeliveries");
+        modelBuilder.Entity<WmsPickSlip>().ToTable("WmsPickSlips");
     }
 
     private string GetCurrentUserId()
@@ -166,7 +361,7 @@ public class WmsDbContext : DbContext
                        ?? httpContext.User?.FindFirst("id")?.Value
                        ?? httpContext.User?.FindFirst("userId")?.Value;
 
-            if (!string.IsNullOrEmpty(claimId)) return claimId;
+            if (!string.IsNullOrEmpty(claimId) && Users.Any(u => u.Id == claimId)) return claimId;
 
             // 2. Try HTTP Request Headers (X-User-Id or Current-User-Id)
             if (httpContext.Request.Headers.TryGetValue("X-User-Id", out var headerUserId) && !string.IsNullOrEmpty(headerUserId))
@@ -181,8 +376,9 @@ public class WmsDbContext : DbContext
             }
         }
 
-        // 3. Fallback to Singleton Root Superuser ONLY if unauthenticated or running system background task
-        return "usr-00";
+        // 3. Fallback to first existing user in Users table
+        var firstValidUserId = Users.Select(u => u.Id).FirstOrDefault();
+        return firstValidUserId ?? "usr-00";
     }
 
     public override int SaveChanges()
@@ -208,17 +404,41 @@ public class WmsDbContext : DbContext
             {
                 if (string.IsNullOrEmpty(entry.Entity.CreatedAt))
                     entry.Entity.CreatedAt = now;
-                if (string.IsNullOrEmpty(entry.Entity.CreatedBy))
+                if (string.IsNullOrEmpty(entry.Entity.CreatedBy) || !Users.Any(u => u.Id == entry.Entity.CreatedBy))
                     entry.Entity.CreatedBy = activeUserId;
                 if (string.IsNullOrEmpty(entry.Entity.UpdatedAt))
                     entry.Entity.UpdatedAt = now;
-                if (string.IsNullOrEmpty(entry.Entity.UpdatedBy))
+                if (string.IsNullOrEmpty(entry.Entity.UpdatedBy) || !Users.Any(u => u.Id == entry.Entity.UpdatedBy))
                     entry.Entity.UpdatedBy = activeUserId;
             }
             else if (entry.State == EntityState.Modified)
             {
                 entry.Entity.UpdatedAt = now;
                 entry.Entity.UpdatedBy = activeUserId;
+
+                // Preserve original CreatedAt and CreatedBy on UPDATE so they are never wiped to NULL
+                var originalCreatedAt = entry.OriginalValues.GetValue<string?>(nameof(AuditableEntity.CreatedAt));
+                var originalCreatedBy = entry.OriginalValues.GetValue<string?>(nameof(AuditableEntity.CreatedBy));
+
+                if (!string.IsNullOrEmpty(originalCreatedAt))
+                {
+                    entry.Entity.CreatedAt = originalCreatedAt;
+                    entry.Property(e => e.CreatedAt).IsModified = false;
+                }
+                else if (string.IsNullOrEmpty(entry.Entity.CreatedAt))
+                {
+                    entry.Entity.CreatedAt = now;
+                }
+
+                if (!string.IsNullOrEmpty(originalCreatedBy) && Users.Any(u => u.Id == originalCreatedBy))
+                {
+                    entry.Entity.CreatedBy = originalCreatedBy;
+                    entry.Property(e => e.CreatedBy).IsModified = false;
+                }
+                else if (string.IsNullOrEmpty(entry.Entity.CreatedBy) || !Users.Any(u => u.Id == entry.Entity.CreatedBy))
+                {
+                    entry.Entity.CreatedBy = activeUserId;
+                }
             }
         }
     }

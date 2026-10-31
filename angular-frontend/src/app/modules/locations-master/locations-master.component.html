@@ -1,383 +1,728 @@
-<div class="locations-master-wrapper">
+<div class="flex flex-col gap-5 w-full p-4 lg:p-6 bg-slate-50 dark:bg-slate-900 min-h-screen">
   <!-- Header Row -->
-  <div class="header-row">
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
     <div>
-      <h2 class="page-title">Locations Hierarchy Master (3-Tier & 3D Coordinates)</h2>
-      <p class="page-desc">Complex → Building → Chamber/Zone → Bin addressing scheme with 3D Spatial Coordinates (X, Y, Z) and Live Stored Bin Cargo Drill-Down</p>
+      <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Locations Hierarchy Master (3-Tier &amp; 3D Coordinates)</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Complex &rarr; Building &rarr; Chamber/Zone &rarr; Bin addressing scheme with 3D Spatial Coordinates (X, Y, Z) and Live Stored Bin Cargo Drill-Down</p>
     </div>
-    <div>
-      <button class="btn btn-primary" (click)="openCreateModal()">
-        <app-icon name="plus" [size]="16"></app-icon> Add New Location Zone
+    <button
+      type="button"
+      class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
+      (click)="openCreateModal()"
+    >
+      <app-icon name="plus" [size]="16"></app-icon> Add New Location Zone
+    </button>
+  </div>
+
+  <!-- KPI Metrics Grid (Strictly One Line) -->
+  <div class="grid grid-cols-4 gap-3.5 w-full">
+    <!-- Card 1: Total Zones -->
+    <div
+      class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-indigo-600 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1"
+      (click)="resetFilters()"
+      title="Click to reset filters and view all zones"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase truncate">Total Zones</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">Topology</span>
+      </div>
+      <div class="text-2xl font-black text-slate-900 dark:text-slate-100 mt-0.5">{{ siteLocations.length }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Active in {{ currentSite }}</span>
+    </div>
+
+    <!-- Card 2: Total Bins -->
+    <div
+      class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-blue-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-blue-600 dark:text-blue-400 uppercase truncate">Total Bins</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">3D Grid</span>
+      </div>
+      <div class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-0.5">{{ totalBins }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Across {{ siteLocations.length }} Configured Chambers</span>
+    </div>
+
+    <!-- Card 3: Avg Zone Utilization -->
+    <div
+      class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-emerald-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1"
+      (click)="setOccupancyFilter('High')"
+      title="Click to view high-utilization zones (>80%)"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase truncate">Avg Utilization</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">Capacity</span>
+      </div>
+      <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">{{ avgUtilization }}%</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Cold Room Space Occupancy</span>
+    </div>
+
+    <!-- Card 4: Cold Chain / Deep Freeze -->
+    <div
+      class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-amber-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1"
+      (click)="setZoneTypeFilter('Freezer')"
+      title="Click to filter by Freezer chambers"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-amber-600 dark:text-amber-400 uppercase truncate">Deep Freeze (-18°C)</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">Sub-Zero</span>
+      </div>
+      <div class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5">{{ freezerChambersCount }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Sub-Zero Regulated Zones</span>
+    </div>
+  </div>
+
+  <!-- Standardized Filter Toolbar & Search Bar (Pure Tailwind CSS) -->
+  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm p-3 flex flex-col gap-2.5">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap">
+      <!-- Search Input -->
+      <div class="relative flex-1 min-w-[240px]">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+        <input
+          type="text"
+          class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
+          [(ngModel)]="searchTerm"
+          placeholder="Search by Zone name, Building Block, Chamber Type, 3D Dims..."
+        />
+      </div>
+
+      <!-- Right Controls: Counter, View Mode Toggle, Filter Popover -->
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+          Total: {{ filteredLocations.length }} / {{ siteLocations.length }}
+        </span>
+
+        <!-- View Mode Toggle (Grid vs Table) -->
+        <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-0.5">
+          <button
+            type="button"
+            class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1.5"
+            [ngClass]="viewMode === 'grid' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'"
+            (click)="viewMode = 'grid'"
+            title="3D Spatial Cards Grid"
+          >
+            <span>⊞</span> <span>Cards</span>
+          </button>
+          <button
+            type="button"
+            class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1.5"
+            [ngClass]="viewMode === 'table' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'"
+            (click)="viewMode = 'table'"
+            title="Data Table View"
+          >
+            <span>☰</span> <span>Table</span>
+          </button>
+        </div>
+
+        <!-- Filter Popover Component -->
+        <div class="filter-popover-container relative">
+          <button
+            type="button"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700/60"
+            [ngClass]="activeFiltersCount > 0 ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+            (click)="toggleFilterPopover()"
+            title="Filter Location Zones"
+          >
+            <app-icon name="sliders" [size]="14"></app-icon>
+            <span>Filter</span>
+            <span *ngIf="activeFiltersCount > 0" class="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">{{ activeFiltersCount }}</span>
+          </button>
+
+          <!-- Filter Popover Panel -->
+          <div *ngIf="showFilterPopover" class="absolute right-0 top-[calc(100%+0.5rem)] w-[320px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 flex flex-col">
+            <div class="flex justify-between items-center px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-t-xl">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Filter Location Zones</span>
+              <button type="button" class="text-[11px] font-semibold text-slate-500 hover:text-rose-500 underline bg-transparent border-0 cursor-pointer" (click)="resetFilters()">Reset All</button>
+            </div>
+
+            <div class="p-3.5 flex flex-col gap-3.5 max-h-[420px] overflow-y-auto">
+              <!-- Chamber Zone Type Section -->
+              <div class="flex flex-col gap-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Chamber Zone Type</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="zoneTypeFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setZoneTypeFilter('ALL')"
+                  >
+                    All Types
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="zoneTypeFilter === 'Freezer' ? '!bg-rose-600 !text-white !border-rose-600' : ''"
+                    (click)="setZoneTypeFilter('Freezer')"
+                  >
+                    Freezer (-18°C)
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="zoneTypeFilter === 'Cold Room' ? '!bg-blue-600 !text-white !border-blue-600' : ''"
+                    (click)="setZoneTypeFilter('Cold Room')"
+                  >
+                    Cold Room (2°C - 8°C)
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="zoneTypeFilter === 'Chilled' ? '!bg-amber-600 !text-white !border-amber-600' : ''"
+                    (click)="setZoneTypeFilter('Chilled')"
+                  >
+                    Chilled (8°C - 15°C)
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="zoneTypeFilter === 'Ambient' ? '!bg-slate-700 !text-white !border-slate-700' : ''"
+                    (click)="setZoneTypeFilter('Ambient')"
+                  >
+                    Ambient
+                  </button>
+                </div>
+              </div>
+
+              <!-- Building Block Section -->
+              <div class="flex flex-col gap-1.5" *ngIf="distinctBuildings.length > 0">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Building Block</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="buildingFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setBuildingFilter('ALL')"
+                  >
+                    All Buildings
+                  </button>
+                  <button
+                    *ngFor="let b of distinctBuildings"
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="buildingFilter === b ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setBuildingFilter(b)"
+                  >
+                    {{ b }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Occupancy Status Section -->
+              <div class="flex flex-col gap-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Occupancy / Capacity Level</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="occupancyFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setOccupancyFilter('ALL')"
+                  >
+                    All Levels
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="occupancyFilter === 'Vacant' ? '!bg-emerald-600 !text-white !border-emerald-600' : ''"
+                    (click)="setOccupancyFilter('Vacant')"
+                  >
+                    Vacant (&lt;20%)
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="occupancyFilter === 'Moderate' ? '!bg-blue-600 !text-white !border-blue-600' : ''"
+                    (click)="setOccupancyFilter('Moderate')"
+                  >
+                    Moderate (20% - 80%)
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="occupancyFilter === 'High' ? '!bg-rose-600 !text-white !border-rose-600' : ''"
+                    (click)="setOccupancyFilter('High')"
+                  >
+                    High (&gt;80%)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-b-xl flex justify-end">
+              <button
+                type="button"
+                class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors cursor-pointer"
+                (click)="showFilterPopover = false"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW MODE A: 3D Spatial Cards Grid View -->
+  <div *ngIf="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div
+      *ngFor="let loc of filteredLocations"
+      class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-indigo-400 transition-all flex flex-col gap-3"
+    >
+      <!-- Card Top: Zone Name & Type Badge -->
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-black text-slate-900 dark:text-slate-100">{{ loc.zone }}</span>
+        <p-tag
+          [value]="loc.zoneType"
+          [severity]="getZoneTypeSeverity(loc.zoneType)"
+          styleClass="text-[11px] font-bold"
+        ></p-tag>
+      </div>
+
+      <!-- Building & Bins Info -->
+      <div class="text-xs text-slate-600 dark:text-slate-300">
+        Building: <strong class="font-bold text-slate-800 dark:text-slate-100">{{ loc.building }}</strong> | Bins: <strong class="font-bold text-slate-800 dark:text-slate-100">{{ loc.binCount }} Bins</strong>
+      </div>
+
+      <!-- 3D Spatial Path Coordinates -->
+      <div class="bg-slate-50 dark:bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+        📍 3D Coords: X: <strong>{{ loc.coordX || 10 }}m</strong>, Y: <strong>{{ loc.coordY || 5 }}m</strong>, Z: <strong>{{ loc.coordZ || 2 }}m</strong>
+      </div>
+
+      <!-- 3D Volumetric Single Bin Size -->
+      <div class="bg-slate-50 dark:bg-slate-900/70 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] flex flex-col gap-1">
+        <div class="text-slate-600 dark:text-slate-300">
+          📦 Bin Dimensions: <strong>{{ loc.binLengthM || 1.2 }}m &times; {{ loc.binWidthM || 1.2 }}m &times; {{ loc.binHeightM || 1.8 }}m</strong>
+        </div>
+        <div class="text-slate-600 dark:text-slate-300">
+          ⚖️ Max Payload: <strong>{{ loc.maxWeightKg || 1500 }} kg / bin</strong>
+        </div>
+      </div>
+
+      <!-- Temp & Live Occupancy Meter -->
+      <div class="flex items-center justify-between text-xs font-semibold p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/40">
+        <div class="text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+          <app-icon name="check-circle" [size]="14" color="#10B981"></app-icon> <span>Target: {{ loc.tempSetpoint }}°C</span>
+        </div>
+        <div class="text-emerald-700 dark:text-emerald-400 font-bold">
+          Occupancy: {{ getLiveUtilizationForZone(loc) }}%
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col gap-2 mt-auto pt-2 border-t border-slate-200 dark:border-slate-700">
+        <button
+          type="button"
+          class="w-full py-1.5 px-3 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 dark:text-indigo-300 text-xs font-bold transition-colors text-center cursor-pointer"
+          (click)="openLocationInventoryModal(loc)"
+        >
+          🔍 View Stored Bins &amp; Cargo ({{ getStoredItemsForZone(loc.zone).length }} Stored)
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="flex-1 py-1 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+            (click)="openEditModal(loc)"
+          >
+            Edit Zone
+          </button>
+          <button
+            type="button"
+            class="px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 text-xs font-semibold transition-colors cursor-pointer"
+            (click)="onDelete(loc.id)"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State for Grid -->
+    <div *ngIf="filteredLocations.length === 0" class="col-span-full bg-white dark:bg-slate-800 rounded-xl p-12 text-center border border-slate-200 dark:border-slate-700">
+      <div class="text-3xl mb-2">🔍</div>
+      <div class="text-sm font-bold text-slate-700 dark:text-slate-300">No Location Zones Match Filter Criteria</div>
+      <p class="text-xs text-slate-500 mt-1">Try resetting search parameters or modifying filter options.</p>
+      <button
+        type="button"
+        class="mt-3 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer"
+        (click)="resetFilters()"
+      >
+        Reset Filters
       </button>
     </div>
   </div>
 
-  <!-- KPI Summary Bar -->
-  <div class="kpi-grid">
-    <div class="kpi-card card-navy">
-      <div class="kpi-label">Active Site Complex</div>
-      <div class="kpi-value text-navy">{{ currentSite }}</div>
-      <div class="kpi-sub">{{ siteLocations.length }} Configured Zones</div>
-    </div>
-    <div class="kpi-card card-blue">
-      <div class="kpi-label">Total Bins Defined</div>
-      <div class="kpi-value text-blue">
-        {{ totalBins }} Bins
-      </div>
-      <div class="kpi-sub">Across {{ siteLocations.length }} Chambers</div>
-    </div>
-    <div class="kpi-card card-amber">
-      <div class="kpi-label">Average Zone Utilization</div>
-      <div class="kpi-value text-amber">
-        {{ avgUtilization }}%
-      </div>
-      <div class="kpi-sub">Cold Room Capacity Utilization</div>
-    </div>
+  <!-- VIEW MODE B: PrimeNG Data Table View -->
+  <div *ngIf="viewMode === 'table'" class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+    <p-table
+      [value]="filteredLocations"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[10, 20, 50]"
+      styleClass="p-datatable-sm p-datatable-striped"
+      responsiveLayout="scroll"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="zone">
+            Zone / Chamber Name <p-sortIcon field="zone"></p-sortIcon>
+          </th>
+          <th pSortableColumn="building">
+            Building Block <p-sortIcon field="building"></p-sortIcon>
+          </th>
+          <th pSortableColumn="zoneType">
+            Zone Type <p-sortIcon field="zoneType"></p-sortIcon>
+          </th>
+          <th pSortableColumn="tempSetpoint" class="text-center">
+            Target Temp (°C) <p-sortIcon field="tempSetpoint"></p-sortIcon>
+          </th>
+          <th>3D Coords (X, Y, Z)</th>
+          <th>Bin Size (L×W×H)</th>
+          <th pSortableColumn="binCount" class="text-center">
+            Total Bins <p-sortIcon field="binCount"></p-sortIcon>
+          </th>
+          <th class="text-center">Occupancy</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-loc>
+        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors">
+          <td class="font-bold text-slate-900 dark:text-slate-100">{{ loc.zone }}</td>
+          <td class="text-slate-700 dark:text-slate-300">{{ loc.building }}</td>
+          <td>
+            <p-tag
+              [value]="loc.zoneType"
+              [severity]="getZoneTypeSeverity(loc.zoneType)"
+              styleClass="text-[10px] font-bold"
+            ></p-tag>
+          </td>
+          <td class="text-center font-mono font-bold text-slate-800 dark:text-slate-200">{{ loc.tempSetpoint }}°C</td>
+          <td class="font-mono text-xs text-slate-600 dark:text-slate-300">
+            X:{{ loc.coordX || 10 }}m, Y:{{ loc.coordY || 5 }}m, Z:{{ loc.coordZ || 2 }}m
+          </td>
+          <td class="text-xs text-slate-600 dark:text-slate-300">
+            {{ loc.binLengthM || 1.2 }}m &times; {{ loc.binWidthM || 1.2 }}m &times; {{ loc.binHeightM || 1.8 }}m
+          </td>
+          <td class="text-center font-bold text-slate-800 dark:text-slate-100">{{ loc.binCount }}</td>
+          <td class="text-center">
+            <span
+              class="inline-block px-2 py-0.5 rounded text-[11px] font-bold"
+              [ngClass]="
+                getLiveUtilizationForZone(loc) > 80
+                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
+                  : getLiveUtilizationForZone(loc) >= 20
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                  : 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
+              "
+            >
+              {{ getLiveUtilizationForZone(loc) }}%
+            </span>
+          </td>
+          <td class="text-right">
+            <div class="flex items-center justify-end gap-1.5">
+              <button
+                type="button"
+                class="px-2 py-1 text-xs font-semibold rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 cursor-pointer"
+                (click)="openLocationInventoryModal(loc)"
+                title="View Stored Bins & Cargo"
+              >
+                🔍 Cargo ({{ getStoredItemsForZone(loc.zone).length }})
+              </button>
+              <button
+                type="button"
+                class="px-2 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer flex items-center gap-1"
+                (click)="onPrintBinQr(loc)"
+                title="Print 4x2 Shelf Rack Bin Tag"
+              >
+                <i class="pi pi-qrcode"></i> Bin Tag
+              </button>
+              <button
+                type="button"
+                class="px-2 py-1 text-xs font-semibold rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 text-slate-700 dark:text-slate-300 cursor-pointer"
+                (click)="openEditModal(loc)"
+                title="Edit Zone"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                class="px-2 py-1 text-xs font-semibold rounded bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
+                (click)="onDelete(loc.id)"
+                title="Delete Zone"
+              >
+                Delete
+              </button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="9" class="text-center py-8 text-slate-400">
+            No location zones found matching filter criteria.
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
   </div>
 
-  <!-- Grid Card of Location Zones -->
-  <div class="card">
-    <div class="complex-title">
-      <app-icon name="map-pin" [size]="18" color="var(--brand-red)"></app-icon> Active Complex Topology: {{ currentSite }}
-    </div>
+  <!-- PRIME NG DIALOG: Add / Edit Location Zone Modal -->
+  <p-dialog
+    [(visible)]="showModal"
+    [modal]="true"
+    [header]="isEditMode ? 'Edit Location Zone: ' + zone : 'Add New Location Zone (3-Tier & 3D Coordinates)'"
+    [style]="{ width: '640px', maxWidth: '95vw' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div class="flex flex-col gap-3.5 text-xs py-2">
+      <!-- Zone Name & Building Block -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-slate-700 dark:text-slate-300">Zone / Chamber Name *</label>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="zone"
+            class="w-full text-xs"
+            placeholder="e.g. Blast Freezer B2 / Cold Room C3"
+            required
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-slate-700 dark:text-slate-300">Building / Block *</label>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="building"
+            class="w-full text-xs"
+            placeholder="e.g. Pegasus Building Block A"
+            required
+          />
+        </div>
+      </div>
 
-    <div class="location-cards-grid">
-      <div *ngFor="let loc of siteLocations" class="location-card">
-        <div class="card-top-row">
-          <span class="zone-title">{{ loc.zone }}</span>
-          <span
-            [class]="
-              'badge ' +
-              (loc.zoneType === 'Freezer'
-                ? 'badge-red'
-                : loc.zoneType === 'Cold Room'
-                ? 'badge-blue'
-                : loc.zoneType === 'Chilled'
-                ? 'badge-amber'
-                : 'badge-gray')
-            "
+      <!-- 3D Spatial Coordinates (X, Y, Z meters) -->
+      <div class="pt-2 border-t border-slate-100 dark:border-slate-700">
+        <span class="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px] block mb-2">
+          1. 3D Spatial Path Coordinates (X, Y, Z meters)
+        </span>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300">X Coord (m) *</label>
+            <input type="number" step="0.1" pInputText [(ngModel)]="coordX" class="w-full text-xs" required />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300">Y Coord (m) *</label>
+            <input type="number" step="0.1" pInputText [(ngModel)]="coordY" class="w-full text-xs" required />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300">Z Height (m) *</label>
+            <input type="number" step="0.1" pInputText [(ngModel)]="coordZ" class="w-full text-xs" required />
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D Volumetric Single Bin Size (Length, Width, Height, Weight) -->
+      <div class="pt-2 border-t border-slate-100 dark:border-slate-700">
+        <span class="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px] block mb-2">
+          2. Individual Bin 3D Dimensions &amp; Weight Limits
+        </span>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300">Length (m) *</label>
+            <input type="number" step="0.1" pInputText [(ngModel)]="binLengthM" class="w-full text-xs" required />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300">Width (m) *</label>
+            <input type="number" step="0.1" pInputText [(ngModel)]="binWidthM" class="w-full text-xs" required />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300">Height (m) *</label>
+            <input type="number" step="0.1" pInputText [(ngModel)]="binHeightM" class="w-full text-xs" required />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300">Max Load (kg) *</label>
+            <input type="number" pInputText [(ngModel)]="maxWeightKg" class="w-full text-xs" required />
+          </div>
+        </div>
+      </div>
+
+      <!-- Capacity & Temperature -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-slate-700 dark:text-slate-300">Total Bins *</label>
+          <input type="number" pInputText [(ngModel)]="binCount" class="w-full text-xs" required />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-slate-700 dark:text-slate-300">Target Temp (°C) *</label>
+          <input type="number" step="0.1" pInputText [(ngModel)]="tempSetpoint" class="w-full text-xs" required />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-slate-700 dark:text-slate-300">Zone Type *</label>
+          <select
+            [(ngModel)]="zoneType"
+            class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
           >
-            {{ loc.zoneType }}
-          </span>
-        </div>
-
-        <div class="building-info">
-          Building: <strong>{{ loc.building }}</strong> | Bins: <strong>{{ loc.binCount }} Bins</strong>
-        </div>
-
-        <div class="coords-tag">
-          📍 3D Coords: X: <strong>{{ loc.coordX || 10 }}m</strong>, Y: <strong>{{ loc.coordY || 5 }}m</strong>, Z: <strong>{{ loc.coordZ || 2 }}m</strong>
-        </div>
-
-        <!-- Individual Bin Dimensions (3D Volumetric Fit) -->
-        <div class="bin-dim-box">
-          <div class="dim-label">
-            📦 Single Bin Size (L×W×H): <strong>{{ loc.binLengthM || 1.2 }}m × {{ loc.binWidthM || 1.2 }}m × {{ loc.binHeightM || 1.8 }}m</strong>
-          </div>
-          <div class="weight-label">
-            ⚖️ Max Load: <strong>{{ loc.maxWeightKg || 1500 }} kg / bin</strong>
-          </div>
-        </div>
-
-        <div class="temp-util-box">
-          <div class="temp-label">
-            <app-icon name="check-circle" [size]="14" color="var(--brand-red)"></app-icon> Target: {{ loc.tempSetpoint }}°C
-          </div>
-          <div class="util-label">
-            Occupancy: {{ getLiveUtilizationForZone(loc) }}%
-          </div>
-        </div>
-
-        <!-- Action Buttons Bar -->
-        <div class="action-buttons-stack">
-          <!-- Button to inspect stored SKUs, Bin Numbers, PO Numbers & Item IDs -->
-          <button class="btn btn-primary btn-sm btn-full" (click)="openLocationInventoryModal(loc)">
-            🔍 View Stored Bins & Cargo SKUs ({{ getStoredItemsForZone(loc.zone).length }} Stored)
-          </button>
-          
-          <div class="action-buttons-row">
-            <button class="btn btn-secondary btn-sm" (click)="openEditModal(loc)">Edit Zone Config</button>
-            <button class="btn btn-secondary btn-sm btn-red" (click)="onDelete(loc.id)">Delete</button>
-          </div>
+            <option value="Freezer">Freezer (-18°C to -25°C)</option>
+            <option value="Cold Room">Cold Room (2°C to 8°C)</option>
+            <option value="Chilled">Chilled (8°C to 15°C)</option>
+            <option value="Ambient">Ambient (15°C to 25°C)</option>
+          </select>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- Modal 1: Stored Cargo Bins & Item Inspection Drill-Down Modal -->
-  <div *ngIf="showInventoryModal && selectedLocationForInventory" class="modal-overlay" (click)="showInventoryModal = false">
-    <div class="modal-card inv-modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header header-inventory">
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="showModal = false"
+        ></p-button>
+        <p-button
+          [label]="isEditMode ? 'Update Zone Config' : 'Save Zone Master'"
+          icon="pi pi-check"
+          severity="primary"
+          size="small"
+          (onClick)="onSave()"
+        ></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- PRIME NG DIALOG: Stored Cargo Inventory Inspection Drill-Down Modal -->
+  <p-dialog
+    [(visible)]="showInventoryModal"
+    [modal]="true"
+    [header]="'Stored Inventory & Bin Master Drill-Down: ' + (selectedLocationForInventory?.zone || '')"
+    [style]="{ width: '1050px', maxWidth: '95vw' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div *ngIf="selectedLocationForInventory" class="flex flex-col gap-4 py-2">
+      <!-- Zone Summary Metadata Bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300">
+        <div>Building: <strong class="text-slate-900 dark:text-slate-100">{{ selectedLocationForInventory.building }}</strong></div>
+        <div>Target Temp: <strong class="text-slate-900 dark:text-slate-100">{{ selectedLocationForInventory.tempSetpoint }}°C</strong></div>
         <div>
-          <span class="modal-tag text-white">Stored Inventory & Bin Master Drill-Down</span>
-          <h3 class="modal-title text-white">Location Zone: {{ selectedLocationForInventory.zone }} ({{ selectedLocationForInventory.building }})</h3>
+          Occupancy:
+          <strong class="text-slate-900 dark:text-slate-100">{{ getLiveUtilizationForZone(selectedLocationForInventory) }}%</strong>
+          ({{ selectedLocationForInventory.binCount }} Total Bins)
         </div>
-        <button class="close-btn text-white" (click)="showInventoryModal = false">
-          <app-icon name="x" [size]="18"></app-icon>
-        </button>
+        <div>
+          Bin Dims:
+          <strong class="text-slate-900 dark:text-slate-100">
+            {{ selectedLocationForInventory.binLengthM || 1.2 }}m &times; {{ selectedLocationForInventory.binWidthM || 1.2 }}m &times; {{ selectedLocationForInventory.binHeightM || 1.8 }}m
+          </strong>
+        </div>
       </div>
 
-      <div class="modal-body">
-        <!-- Zone Metadata Bar -->
-        <div class="zone-summary-bar">
-          <div>Building Block: <strong>{{ selectedLocationForInventory.building }}</strong></div>
-          <div>Target Temp: <strong>{{ selectedLocationForInventory.tempSetpoint }}°C</strong></div>
-          <div>Occupancy: <strong>{{ getLiveUtilizationForZone(selectedLocationForInventory) }}%</strong> ({{ selectedLocationForInventory.binCount }} Total Bins)</div>
-          <div>Single Bin Dimensions: <strong>{{ selectedLocationForInventory.binLengthM || 1.2 }}m × {{ selectedLocationForInventory.binWidthM || 1.2 }}m × {{ selectedLocationForInventory.binHeightM || 1.8 }}m</strong></div>
+      <!-- Search in Inventory Items -->
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Active Stored SKUs, Bins, PO Numbers &amp; Pallet Item IDs ({{ filteredLocationInventoryItems.length }} Items)
+        </span>
+        <div class="relative w-72">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="inventorySearchTerm"
+            placeholder="Search by SKU, Bin, Lot, PO..."
+            class="w-full pl-8 pr-3 py-1 text-xs"
+          />
         </div>
+      </div>
 
-        <!-- Stored Items Table -->
-        <div class="section-title margin-top">
-          Active Stored SKUs, Bins, PO Numbers &amp; Pallet Item IDs
-        </div>
+      <!-- PrimeNG Stored Items Table -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <p-table
+          [value]="filteredLocationInventoryItems"
+          [paginator]="true"
+          [rows]="8"
+          [rowsPerPageOptions]="[8, 15, 30]"
+          styleClass="p-datatable-sm p-datatable-striped"
+          responsiveLayout="scroll"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th pSortableColumn="binLocation">Bin ID / Location <p-sortIcon field="binLocation"></p-sortIcon></th>
+              <th pSortableColumn="skuCode">SKU Code <p-sortIcon field="skuCode"></p-sortIcon></th>
+              <th>Product Description</th>
+              <th pSortableColumn="code">Pallet FUA / LPN <p-sortIcon field="code"></p-sortIcon></th>
+              <th pSortableColumn="poNumber">Linked PO # <p-sortIcon field="poNumber"></p-sortIcon></th>
+              <th pSortableColumn="qty" class="text-center">Qty Stored <p-sortIcon field="qty"></p-sortIcon></th>
+              <th pSortableColumn="lot">Lot # <p-sortIcon field="lot"></p-sortIcon></th>
+              <th pSortableColumn="expiry">Expiry <p-sortIcon field="expiry"></p-sortIcon></th>
+              <th pSortableColumn="status" class="text-center">Status <p-sortIcon field="status"></p-sortIcon></th>
+            </tr>
+          </ng-template>
 
-        <div class="table-responsive-wrapper">
-          <table class="wms-table">
-            <thead>
-              <tr>
-                <th style="width: 160px; text-align: left;">Bin ID / Bin Number</th>
-                <th style="width: 140px; text-align: left;">SKU Code</th>
-                <th style="text-align: left;">Product Description</th>
-                <th style="width: 160px; text-align: left;">Item ID (Pallet FUA)</th>
-                <th style="width: 130px; text-align: left;">Linked PO #</th>
-                <th style="width: 100px; text-align: center;">Qty Stored</th>
-                <th style="width: 120px; text-align: left;">Lot / Batch #</th>
-                <th style="width: 110px; text-align: left;">Expiry Date</th>
-                <th style="width: 110px; text-align: center;">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let item of locationInventoryItems">
-                <td style="text-align: left;">
-                  <span class="badge badge-navy">📍 {{ item.binLocation }}</span>
-                </td>
-                <td class="sku-code-highlight" style="text-align: left;">{{ item.skuCode }}</td>
-                <td style="text-align: left;">{{ item.skuDescription }}</td>
-                <td class="fua-code" style="text-align: left;">{{ item.code }}</td>
-                <td style="text-align: left;">
-                  <span class="badge badge-blue">{{ item.poNumber || 'PO-2026-9001' }}</span>
-                </td>
-                <td style="text-align: center;">
-                  <strong>{{ item.qty }} {{ item.uom }}</strong>
-                </td>
-                <td style="text-align: left;">
-                  <span class="badge badge-gray">{{ item.lot }}</span>
-                </td>
-                <td style="text-align: left;">{{ item.expiry }}</td>
-                <td style="text-align: center;">
-                  <span
-                    [class]="
-                      'badge ' +
-                      (item.status === 'Available'
-                        ? 'badge-green'
-                        : item.status === 'QC Hold'
-                        ? 'badge-amber'
-                        : item.status === 'Quarantined'
-                        ? 'badge-red'
-                        : 'badge-blue')
-                    "
-                  >
-                    {{ item.status }}
+          <ng-template pTemplate="body" let-item>
+            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors">
+              <td>
+                <div class="flex items-center gap-1.5">
+                  <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-900 text-white dark:bg-slate-700">
+                    📍 {{ item.binLocation }}
                   </span>
-                </td>
-              </tr>
-              <tr *ngIf="locationInventoryItems.length === 0">
-                <td colSpan="9" class="empty-cell">
-                  No active cargo items stored in {{ selectedLocationForInventory.zone }}. All bins currently vacant.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+                  <button
+                    type="button"
+                    class="p-1 rounded hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
+                    (click)="onPrintBinQr(item)"
+                    title="Print 4x2 Shelf Tag for this Bin"
+                  >
+                    <i class="pi pi-qrcode text-xs"></i>
+                  </button>
+                </div>
+              </td>
+              <td class="font-bold text-indigo-700 dark:text-indigo-400">{{ item.skuCode }}</td>
+              <td class="text-slate-700 dark:text-slate-200 font-medium">{{ item.skuDescription }}</td>
+              <td class="font-mono font-semibold text-slate-600 dark:text-slate-300">{{ item.code }}</td>
+              <td>
+                <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
+                  {{ item.poNumber || 'PO-2026-9001' }}
+                </span>
+              </td>
+              <td class="text-center font-bold text-slate-800 dark:text-slate-100">{{ item.qty }} {{ item.uom }}</td>
+              <td>
+                <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                  {{ item.lot }}
+                </span>
+              </td>
+              <td class="text-slate-600 dark:text-slate-300 text-xs">{{ item.expiry }}</td>
+              <td class="text-center">
+                <p-tag
+                  [value]="item.status"
+                  [severity]="getStatusSeverity(item.status)"
+                  styleClass="text-[10px] font-bold"
+                ></p-tag>
+              </td>
+            </tr>
+          </ng-template>
 
-      <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="showInventoryModal = false">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal 2: Create New Location Zone Modal -->
-  <div *ngIf="showAddModal" class="modal-overlay" (click)="showAddModal = false">
-    <div class="modal-card loc-modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div>
-          <span class="modal-tag">Spatial Master Definition</span>
-          <h3 class="modal-title">Add New Location Zone (3-Tier & 3D Coordinates)</h3>
-        </div>
-        <button class="close-btn" (click)="showAddModal = false">
-          <app-icon name="x" [size]="18"></app-icon>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label">Zone / Chamber Name *</label>
-          <input type="text" [(ngModel)]="zone" class="form-input" placeholder="e.g. Blast Freezer B2 / Cold Room C3" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Building / Block *</label>
-          <input type="text" [(ngModel)]="building" class="form-input" placeholder="e.g. Pegasus Building Block A" required />
-        </div>
-
-        <!-- 3D Spatial Coordinates (X, Y, Z meters) -->
-        <div class="section-subtitle">1. 3D Spatial Path Coordinates (X, Y, Z)</div>
-        <div class="form-row-grid-3">
-          <div class="form-group">
-            <label class="form-label">X Coord (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="coordX" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Y Coord (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="coordY" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Z Height (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="coordZ" class="form-input" required />
-          </div>
-        </div>
-
-        <!-- 3D Volumetric Bin Size (Length, Width, Height, Weight) -->
-        <div class="section-subtitle">2. Individual Bin 3D Dimensions & Weight Limits</div>
-        <div class="form-row-grid-4">
-          <div class="form-group">
-            <label class="form-label">Length (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="binLengthM" class="form-input" placeholder="1.2" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Width (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="binWidthM" class="form-input" placeholder="1.2" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Height (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="binHeightM" class="form-input" placeholder="1.8" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Max Load (kg) *</label>
-            <input type="number" [(ngModel)]="maxWeightKg" class="form-input" placeholder="1500" required />
-          </div>
-        </div>
-
-        <div class="form-row-grid">
-          <div class="form-group">
-            <label class="form-label">Total Bin Capacity Count *</label>
-            <input type="number" [(ngModel)]="binCount" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Target Temp Setpoint (°C) *</label>
-            <input type="number" step="0.1" [(ngModel)]="tempSetpoint" class="form-input" required />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Zone Type</label>
-          <select [(ngModel)]="zoneType" class="form-input select-input">
-            <option value="Freezer">Freezer (-18°C to -25°C)</option>
-            <option value="Cold Room">Cold Room (2°C to 8°C)</option>
-            <option value="Chilled">Chilled (8°C to 15°C)</option>
-            <option value="Ambient">Ambient (15°C to 25°C)</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="showAddModal = false">Cancel</button>
-          <button class="btn btn-primary" (click)="onSaveNew()">Save New Location Master</button>
-        </div>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="9" class="text-center py-8 text-slate-400">
+                No active cargo items stored in {{ selectedLocationForInventory.zone }}. All bins currently vacant.
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
       </div>
     </div>
-  </div>
 
-  <!-- Modal 3: Edit Location Zone Modal -->
-  <div *ngIf="selectedLoc" class="modal-overlay" (click)="selectedLoc = null">
-    <div class="modal-card loc-modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div>
-          <span class="modal-tag">Spatial Hierarchy Config</span>
-          <h3 class="modal-title">Edit Location Zone: {{ selectedLoc.zone }}</h3>
-        </div>
-        <button class="close-btn" (click)="selectedLoc = null">
-          <app-icon name="x" [size]="18"></app-icon>
-        </button>
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-700">
+        <p-button
+          label="Close"
+          severity="secondary"
+          size="small"
+          (onClick)="showInventoryModal = false"
+        ></p-button>
       </div>
-
-      <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label">Zone / Chamber Name *</label>
-          <input type="text" [(ngModel)]="zone" class="form-input" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Building Block *</label>
-          <input type="text" [(ngModel)]="building" class="form-input" required />
-        </div>
-
-        <!-- 3D Spatial Coordinates (X, Y, Z meters) -->
-        <div class="section-subtitle">1. 3D Spatial Path Coordinates (X, Y, Z)</div>
-        <div class="form-row-grid-3">
-          <div class="form-group">
-            <label class="form-label">X Coord (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="coordX" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Y Coord (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="coordY" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Z Height (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="coordZ" class="form-input" required />
-          </div>
-        </div>
-
-        <!-- 3D Volumetric Bin Size (Length, Width, Height, Weight) -->
-        <div class="section-subtitle">2. Individual Bin 3D Dimensions & Weight Limits</div>
-        <div class="form-row-grid-4">
-          <div class="form-group">
-            <label class="form-label">Length (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="binLengthM" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Width (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="binWidthM" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Height (m) *</label>
-            <input type="number" step="0.1" [(ngModel)]="binHeightM" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Max Load (kg) *</label>
-            <input type="number" [(ngModel)]="maxWeightKg" class="form-input" required />
-          </div>
-        </div>
-
-        <div class="form-row-grid">
-          <div class="form-group">
-            <label class="form-label">Bin Count *</label>
-            <input type="number" [(ngModel)]="binCount" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Target Temp Setpoint (°C) *</label>
-            <input type="number" step="0.1" [(ngModel)]="tempSetpoint" class="form-input" required />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Zone Type</label>
-          <select [(ngModel)]="zoneType" class="form-input select-input">
-            <option value="Freezer">Freezer (-18°C to -25°C)</option>
-            <option value="Cold Room">Cold Room (2°C to 8°C)</option>
-            <option value="Chilled">Chilled (8°C to 15°C)</option>
-            <option value="Ambient">Ambient (15°C to 25°C)</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="selectedLoc = null">Cancel</button>
-          <button class="btn btn-primary" (click)="onSaveEdit()">Update Zone Config</button>
-        </div>
-      </div>
-    </div>
-  </div>
+    </ng-template>
+  </p-dialog>
 </div>

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("WmsBackend.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c87c015886fd30790dcaf45d8ee6d7b57cfa60cf")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3c841c5d0d68b7f19b94a578db7c810e3fa2a5c5")]
 [assembly: System.Reflection.AssemblyProductAttribute("WmsBackend.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WmsBackend.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

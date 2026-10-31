@@ -1,288 +1,512 @@
-<div class="asn-management-wrapper">
+<div class="flex flex-col gap-5 w-full">
   <!-- Top Header Row -->
-  <div class="header-row">
-    <div>
-      <h2 class="page-title">Advance Shipping Notice (ASN) Management</h2>
-      <p class="page-desc">Pre-arrival shipment tracking &amp; Unloading Dock Availability Monitor for {{ currentSite }}
-      </p>
+  <div class="flex items-center justify-between gap-4 w-full">
+    <div class="text-left">
+      <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white m-0">Advance Shipping Notice (ASN) Management</h2>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 m-0">Pre-arrival shipment tracking &amp; Unloading Dock Availability Monitor for {{ currentSite }}</p>
     </div>
-    <button class="btn btn-primary" (click)="openCreateModal()">
-      <app-icon name="plus" [size]="16"></app-icon> Create New ASN Notice
-    </button>
+    <div class="flex items-center gap-3 flex-shrink-0">
+      <p-button
+        label="Create New ASN Notice"
+        icon="pi pi-plus"
+        severity="primary"
+        (onClick)="openCreateModal()"
+      ></p-button>
+    </div>
   </div>
 
-  <!-- Live Warehouse Unloading Dock Availability Monitor Bar -->
-  <div class="card filter-card" style="margin-bottom: 16px; background-color: #F8FAFC;">
-    <div
-      style="font-size: 13px; font-weight: 800; color: #0F172A; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-      <span>🚦 Warehouse Physical Unloading Docks Status (Decoupled from Storage Bays)</span>
-      <span style="font-size: 11px; font-weight: 600; color: #64748B;">Direct vehicle arrival ➔ Dock to any warehouse
-        bay</span>
+  <!-- Warehouse Physical Unloading Docks Status Monitor Bar -->
+  <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm">
+    <div class="flex items-center justify-between gap-2 mb-3 w-full">
+      <div class="flex items-center gap-2">
+        <span class="text-base">🚦</span>
+        <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Warehouse Physical Unloading Docks Status (Decoupled from Storage Bays)</span>
+      </div>
+      <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hidden sm:inline">Direct vehicle arrival ➔ Dock to any warehouse bay</span>
     </div>
-    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+    <div class="grid grid-cols-4 gap-3 w-full" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 100%;">
       <div *ngFor="let g of warehouseGates"
-        style="padding: 10px; border-radius: 6px; border: 1px solid #E2E8F0; background-color: #FFFFFF;"
-        [style.border-left]="g.status === 'Free' ? '4px solid #10B981' : '4px solid #EF4444'">
-        <div
-          style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700;">
-          <span>🚛 {{ g.name }}</span>
-          <span [class]="g.status === 'Free' ? 'badge badge-green' : 'badge badge-red'">
-            {{ g.status === 'Free' ? '🟢 FREE' : '🔴 OCCUPIED' }}
-          </span>
+           class="p-2.5 sm:p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 border-l-4 transition-all min-w-0 flex flex-col justify-between"
+           [ngClass]="g.status === 'Free' ? 'border-l-emerald-500' : 'border-l-rose-500'">
+        <div class="min-w-0">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white gap-1 mb-1">
+            <span class="truncate">🚛 {{ g.name }}</span>
+            <p-tag [value]="g.status === 'Free' ? 'FREE' : 'OCCUPIED'"
+                   [severity]="g.status === 'Free' ? 'success' : 'danger'"></p-tag>
+          </div>
+          <div *ngIf="g.status === 'Occupied'" class="mt-1.5 text-xs text-slate-700 dark:text-slate-300">
+            <div class="font-medium truncate">Truck: <strong class="text-slate-900 dark:text-white">{{ g.currentTruckPlate }}</strong> ({{ g.currentAsnNumber }})</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{{ g.unloadingTaskInfo }}</div>
+          </div>
+          <div *ngIf="g.status === 'Free'" class="mt-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate">
+            ✓ Clear for vehicle arrival
+          </div>
         </div>
-        <div *ngIf="g.status === 'Occupied'" style="margin-top: 6px; font-size: 11px; color: #DC2626;">
-          <div>Truck: <strong>{{ g.currentTruckPlate }}</strong> ({{ g.currentAsnNumber }})</div>
-          <div style="font-size: 10px; color: #64748B; margin-top: 2px;">{{ g.unloadingTaskInfo }}</div>
-          <button class="btn btn-secondary btn-sm" style="margin-top: 4px; padding: 2px 6px; font-size: 10px;"
-            (click)="onFreeGate(g)">
-            Clear &amp; Release Dock
+        <div *ngIf="g.status === 'Occupied'" class="mt-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+          <p-button label="Clear &amp; Release Dock" size="small" severity="secondary" [outlined]="true" styleClass="text-[10px] py-1 px-2 w-full" (onClick)="onFreeGate(g)"></p-button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary KPI Cards: strictly in one horizontal line across the screen (4 columns) -->
+  <div class="grid grid-cols-4 gap-3 sm:gap-4 w-full">
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm flex items-center justify-between min-w-0">
+      <div class="min-w-0 pr-2">
+        <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">In-Transit Shipments</div>
+        <div class="text-lg sm:text-2xl font-black text-blue-600 dark:text-blue-400 mt-0.5 sm:mt-1 truncate">{{ totalInTransit }} ASNs</div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate hidden sm:block">En route to {{ currentSite }}</div>
+      </div>
+      <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+        <i class="pi pi-truck text-base sm:text-xl"></i>
+      </div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm flex items-center justify-between min-w-0">
+      <div class="min-w-0 pr-2">
+        <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Arrived at Dock</div>
+        <div class="text-lg sm:text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-1 truncate">{{ totalArrived }} Trucks</div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate hidden sm:block">Assigned to Unloading Docks</div>
+      </div>
+      <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+        <i class="pi pi-compass text-base sm:text-xl"></i>
+      </div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm flex items-center justify-between min-w-0">
+      <div class="min-w-0 pr-2">
+        <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Received &amp; Docked</div>
+        <div class="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 sm:mt-1 truncate">{{ totalReceived }} ASNs</div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate hidden sm:block">GRN intake completed</div>
+      </div>
+      <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+        <i class="pi pi-check-circle text-base sm:text-xl"></i>
+      </div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm flex items-center justify-between min-w-0">
+      <div class="min-w-0 pr-2">
+        <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Total Shipped Volume</div>
+        <div class="text-lg sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-0.5 sm:mt-1 truncate">{{ totalShippedPackages }} units</div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate hidden sm:block">Pre-registered inbound stock</div>
+      </div>
+      <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+        <i class="pi pi-box text-base sm:text-xl"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Toolbar (FILTER CONTROLS ARE ON THE LEFT OF THE SEARCH BAR) -->
+  <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm mb-1">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <!-- Left side: Filter Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Filter Popover Button on Left -->
+        <div class="relative">
+          <button
+            type="button"
+            class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer"
+            [ngClass]="activeFiltersCount > 0 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+            (click)="toggleFilterPopover()"
+            title="Filter Advance Shipping Notices"
+          >
+            <i class="pi pi-sliders-h"></i>
+            <span>Filter</span>
+            <span *ngIf="activeFiltersCount > 0" class="inline-flex items-center justify-center px-1.5 py-0.2 rounded-full text-[10px] bg-amber-400 text-slate-900 font-black">{{ activeFiltersCount }}</span>
           </button>
+
+          <!-- Filter Dropdown Popover Panel Aligned to the Left -->
+          <div *ngIf="showFilterPopover" class="absolute left-0 top-full mt-2 w-80 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl z-50 p-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Filter Advance Shipping Notices</span>
+              <button type="button" class="text-xs text-blue-600 hover:underline font-semibold" (click)="resetFilters()">Reset All</button>
+            </div>
+
+            <div class="py-3 flex flex-col gap-3">
+              <!-- Lifecycle Status Chips -->
+              <div>
+                <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1.5">Shipment Lifecycle Status</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all"
+                    [ngClass]="statusFilter === 'All' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('All')"
+                  >
+                    All ({{ siteAsns.length }})
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all"
+                    [ngClass]="statusFilter === 'Pending Approval' ? 'bg-amber-600 text-white border-amber-600 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('Pending Approval')"
+                  >
+                    Pending Approval ({{ pendingApprovalCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all"
+                    [ngClass]="statusFilter === 'Revision Requested' ? 'bg-rose-600 text-white border-rose-600 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('Revision Requested')"
+                  >
+                    Revision ({{ revisionRequestedCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all"
+                    [ngClass]="statusFilter === 'In Transit' ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('In Transit')"
+                  >
+                    In Transit ({{ inTransitCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all"
+                    [ngClass]="statusFilter === 'Arrived at Gate' ? 'bg-cyan-600 text-white border-cyan-600 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('Arrived at Gate')"
+                  >
+                    Arrived at Dock ({{ arrivedCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all"
+                    [ngClass]="statusFilter === 'Received & Docked' ? 'bg-emerald-600 text-white border-emerald-600 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('Received & Docked')"
+                  >
+                    Received ({{ receivedCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all col-span-2"
+                    [ngClass]="statusFilter === 'Cancelled' ? 'bg-slate-600 text-white border-slate-600 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('Cancelled')"
+                  >
+                    Cancelled ({{ cancelledCount }})
+                  </button>
+                </div>
+              </div>
+
+              <!-- Supplier / Vendor Filter -->
+              <div>
+                <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1.5">Supplier / Vendor</label>
+                <select [(ngModel)]="supplierFilter" (ngModelChange)="applyFilters()" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                  <option value="ALL">All Suppliers ({{ suppliers.length - 1 }})</option>
+                  <option *ngFor="let s of suppliers.slice(1)" [value]="s">{{ s }}</option>
+                </select>
+              </div>
+
+              <!-- Dock / Gate Filter -->
+              <div>
+                <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1.5">Assigned Unloading Dock</label>
+                <select [(ngModel)]="dockFilter" (ngModelChange)="applyFilters()" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                  <option value="ALL">All Docks &amp; Gates ({{ uniqueDocks.length - 1 }})</option>
+                  <option *ngFor="let d of uniqueDocks.slice(1)" [value]="d">{{ d }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <p-button label="Apply Filters" styleClass="w-full" size="small" (onClick)="showFilterPopover = false"></p-button>
+            </div>
+          </div>
         </div>
-        <div *ngIf="g.status === 'Free'" style="margin-top: 6px; font-size: 11px; color: #059669;">
-          ✓ Clear for vehicle arrival
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Summary KPI Cards -->
-  <div class="kpi-grid-4">
-    <div class="card kpi-card border-blue">
-      <div class="kpi-title">In-Transit Shipments</div>
-      <div class="kpi-value text-blue">{{ totalInTransit }} ASNs</div>
-      <div class="kpi-sub">En route to {{ currentSite }}</div>
-    </div>
-    <div class="card kpi-card border-amber">
-      <div class="kpi-title">Arrived at Dock</div>
-      <div class="kpi-value text-amber">{{ totalArrived }} Trucks</div>
-      <div class="kpi-sub">Assigned to Unloading Docks</div>
-    </div>
-    <div class="card kpi-card border-green">
-      <div class="kpi-title">Received &amp; Docked</div>
-      <div class="kpi-value text-green">{{ totalReceived }} ASNs</div>
-      <div class="kpi-sub">GRN intake completed</div>
-    </div>
-    <div class="card kpi-card border-navy">
-      <div class="kpi-title">Total Shipped Volume</div>
-      <div class="kpi-value text-navy">{{ totalShippedPackages }} units</div>
-      <div class="kpi-sub">Pre-registered inbound stock</div>
-    </div>
-  </div>
+        <!-- Quick Supplier Dropdown on Left -->
+        <select
+          [(ngModel)]="supplierFilter"
+          (ngModelChange)="applyFilters()"
+          class="text-xs py-2 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500 max-w-[170px] truncate"
+          title="Filter by Supplier"
+        >
+          <option value="ALL">All Suppliers ({{ suppliers.length - 1 }})</option>
+          <option *ngFor="let s of suppliers.slice(1)" [value]="s">{{ s }}</option>
+        </select>
 
-  <!-- Filter & Search Toolbar -->
-  <div class="card filter-card">
-    <div class="toolbar-row">
-      <div class="search-box">
-        <app-icon name="search" [size]="16" color="#64748B"></app-icon>
-        <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="applyFilters()"
-          placeholder="Search by ASN#, PO#, Supplier, Container#, Seal#, or Dock#..." class="search-input" />
-      </div>
+        <!-- Quick Dock Dropdown on Left -->
+        <select
+          [(ngModel)]="dockFilter"
+          (ngModelChange)="applyFilters()"
+          class="text-xs py-2 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500 max-w-[170px] truncate"
+          title="Filter by Dock"
+        >
+          <option value="ALL">All Docks ({{ uniqueDocks.length - 1 }})</option>
+          <option *ngFor="let d of uniqueDocks.slice(1)" [value]="d">{{ d }}</option>
+        </select>
 
-      <div class="status-tabs">
-        <button *ngFor="let st of ['All', 'Pending Approval', 'Revision Requested', 'In Transit', 'Arrived at Gate', 'Received & Docked', 'Cancelled']"
-          class="status-tab-btn" [class.active]="statusFilter === st" (click)="statusFilter = st; applyFilters()">
-          {{ st === 'Arrived at Gate' ? 'Arrived at Dock' : st }}
+        <!-- Active Filter Badge -->
+        <span *ngIf="statusFilter !== 'All'" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+          {{ statusFilter === 'Arrived at Gate' ? 'Arrived at Dock' : statusFilter }}
+          <button type="button" (click)="setStatusFilter('All')" class="hover:text-blue-900 dark:hover:text-white ml-0.5 cursor-pointer">×</button>
+        </span>
+
+        <!-- Reset Button -->
+        <button *ngIf="activeFiltersCount > 0" type="button" (click)="resetFilters()" class="text-xs text-red-500 hover:text-red-700 font-semibold flex items-center gap-1 px-2 py-1 cursor-pointer">
+          <i class="pi pi-times text-[10px]"></i>
+          <span>Clear All</span>
         </button>
       </div>
+
+      <!-- Right side: Search Box -->
+      <div class="relative flex-1 sm:max-w-md">
+        <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <input
+          type="text"
+          pInputText
+          [(ngModel)]="searchQuery"
+          (ngModelChange)="applyFilters()"
+          placeholder="Search by ASN#, PO#, Supplier, Carrier, Plate, Seal, or Dock..."
+          class="w-full pl-9 py-2 text-sm"
+        />
+      </div>
+    </div>
+
+    <!-- Active Filters Tag Bar -->
+    <div *ngIf="activeFiltersCount > 0" class="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800">
+      <span class="text-xs font-bold text-slate-500">Active Filters:</span>
+      <span *ngIf="statusFilter !== 'All'" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-semibold">
+        Status: {{ statusFilter === 'Arrived at Gate' ? 'Arrived at Dock' : statusFilter }}
+        <button type="button" class="hover:text-red-500 font-bold" (click)="setStatusFilter('All')">✕</button>
+      </span>
+      <span *ngIf="supplierFilter !== 'ALL'" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-semibold">
+        Supplier: {{ supplierFilter }}
+        <button type="button" class="hover:text-red-500 font-bold" (click)="supplierFilter = 'ALL'; applyFilters()">✕</button>
+      </span>
+      <span *ngIf="dockFilter !== 'ALL'" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-semibold">
+        Dock: {{ dockFilter }}
+        <button type="button" class="hover:text-red-500 font-bold" (click)="dockFilter = 'ALL'; applyFilters()">✕</button>
+      </span>
+      <button type="button" class="text-xs text-blue-600 hover:underline font-semibold ml-2" (click)="resetFilters()">Clear All</button>
     </div>
   </div>
 
-  <!-- ASN Register Table -->
-  <div class="card table-card">
-    <table class="wms-table">
-      <thead>
+  <!-- ASN Register Table (PrimeNG Table) -->
+  <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden mb-6">
+    <p-table
+      [value]="filteredAsns"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[5, 10, 25, 50]"
+      styleClass="p-datatable-sm p-datatable-striped"
+      responsiveLayout="scroll"
+    >
+      <ng-template pTemplate="header">
         <tr>
-          <th>ASN Number</th>
-          <th>Linked PO#</th>
-          <th>Supplier / Vendor</th>
-          <th>Carrier &amp; Truck#</th>
-          <th>Container / Seal#</th>
-          <th>Assigned Dock</th>
-          <th>Expected Arrival</th>
-          <th>Status</th>
-          <th>Actions</th>
+          <th pSortableColumn="asnNumber">ASN Number <p-sortIcon field="asnNumber"></p-sortIcon></th>
+          <th pSortableColumn="poNumber">Linked PO# <p-sortIcon field="poNumber"></p-sortIcon></th>
+          <th pSortableColumn="supplierName">Supplier / Vendor <p-sortIcon field="supplierName"></p-sortIcon></th>
+          <th pSortableColumn="carrierName">Carrier &amp; Truck# <p-sortIcon field="carrierName"></p-sortIcon></th>
+          <th pSortableColumn="containerNumber">Container / Seal# <p-sortIcon field="containerNumber"></p-sortIcon></th>
+          <th pSortableColumn="assignedGateNumber">Assigned Dock <p-sortIcon field="assignedGateNumber"></p-sortIcon></th>
+          <th pSortableColumn="expectedArrivalDate">Expected Arrival <p-sortIcon field="expectedArrivalDate"></p-sortIcon></th>
+          <th pSortableColumn="status">Status <p-sortIcon field="status"></p-sortIcon></th>
+          <th class="text-right">Actions</th>
         </tr>
-      </thead>
-      <tbody>
-        <ng-container *ngFor="let asn of filteredAsns">
-          <tr>
-            <td class="po-code">
-              <strong>{{ asn.asnNumber }}</strong>
-              <span *ngIf="asn.revisionCount && asn.revisionCount > 0" class="badge badge-purple" style="font-size: 10px; margin-left: 4px;" title="Total Revisions Requested">
+      </ng-template>
+      <ng-template pTemplate="body" let-asn>
+        <tr>
+          <td>
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <span>{{ asn.asnNumber }}</span>
+              <span *ngIf="asn.revisionCount && asn.revisionCount > 0" class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
                 🔄 Rev #{{ asn.revisionCount }}
               </span>
-              <div *ngIf="asn.managerRejectionComment" style="font-size: 10px; color: #D97706; margin-top: 4px; font-weight: 600;">
-                ⚠️ Note: {{ asn.managerRejectionComment }}
-              </div>
-            </td>
-            <td>
-              <span class="badge badge-navy-outline">{{ asn.poNumber }}</span>
-            </td>
-            <td class="supplier-name">{{ asn.supplierName }}</td>
-            <td>
-              <div><strong>{{ asn.carrierName }}</strong></div>
-              <div class="text-sub">{{ asn.truckPlateNumber }}</div>
-            </td>
-            <td>
-              <div><small>Cont:</small> <strong>{{ asn.containerNumber || 'N/A' }}</strong></div>
-              <div><small>Seal:</small> <span class="badge badge-gray">{{ asn.sealNumber || 'N/A' }}</span></div>
-            </td>
-            <td>
-              <div *ngIf="asn.assignedGateNumber" style="font-weight: 700; color: #1E40AF; font-size: 12px;">
-                🚛 {{ asn.assignedGateNumber }}
-              </div>
-              <div *ngIf="!asn.assignedGateNumber" style="color: #64748B; font-size: 12px; font-style: italic;">
-                Pending Dock Assignment
-              </div>
-            </td>
-            <td>
-              <div class="date-cell">
-                <app-icon name="calendar" [size]="13" color="var(--brand-red)"></app-icon>
-                <span>{{ asn.expectedArrivalDate }} {{ asn.expectedArrivalTime }}</span>
-              </div>
-            </td>
-            <td>
-              <span [class]="
-                  'badge ' +
-                  (asn.status === 'Received & Docked'
-                    ? 'badge-green'
-                    : asn.status === 'Arrived at Gate'
-                    ? 'badge-blue'
-                    : asn.status === 'In Transit'
-                    ? 'badge-amber'
-                    : asn.status === 'Pending Approval'
-                    ? 'badge-purple'
-                    : asn.status === 'Revision Requested'
-                    ? 'badge-amber'
-                    : 'badge-gray')
-                ">
-                {{ asn.status === 'Pending Approval' ? '⚡ Pending Approval' : (asn.status === 'Revision Requested' ? '⚠️ Revision Requested' : asn.status) }}
-              </span>
-            </td>
-            <td>
-              <div class="action-buttons">
-                <!-- Step 1: Manager Approval required first -->
-                <button *ngIf="asn.status === 'Pending Approval'" class="btn btn-primary btn-sm" style="background-color: #8B5CF6; border-color: #7C3AED;"
-                  (click)="openApprovalModal(asn)">
-                  ⚡ Approve ASN
-                </button>
+            </div>
+            <div *ngIf="asn.managerRejectionComment" class="text-[11px] text-red-600 dark:text-red-400 mt-1 font-semibold">
+              ⚠️ Note: {{ asn.managerRejectionComment }}
+            </div>
+            <button
+              type="button"
+              class="text-xs text-blue-600 dark:text-blue-400 hover:underline text-left mt-1 block"
+              (click)="toggleExpandAsn(asn.id)">
+              {{ expandedAsnId === asn.id ? '▼ Hide Items (' + asn.items.length + ')' : '▶ View Items (' + asn.items.length + ')' }}
+            </button>
+          </td>
+          <td>
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+              {{ asn.poNumber }}
+            </span>
+          </td>
+          <td class="font-medium text-slate-900 dark:text-white">{{ asn.supplierName }}</td>
+          <td>
+            <div class="font-bold text-slate-900 dark:text-white text-xs">{{ asn.carrierName }}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ asn.truckPlateNumber }}</div>
+          </td>
+          <td>
+            <div class="text-xs"><span class="text-slate-400">Cont:</span> <strong class="text-slate-900 dark:text-white">{{ asn.containerNumber || 'N/A' }}</strong></div>
+            <div class="text-[11px]"><span class="text-slate-400">Seal:</span> <span class="font-mono text-slate-600 dark:text-slate-300">{{ asn.sealNumber || 'N/A' }}</span></div>
+          </td>
+          <td>
+            <div *ngIf="asn.assignedGateNumber" class="font-bold text-slate-900 dark:text-white text-xs">
+              🚛 {{ asn.assignedGateNumber }}
+            </div>
+            <div *ngIf="!asn.assignedGateNumber" class="text-slate-400 dark:text-slate-500 text-xs italic">
+              Pending Dock Assignment
+            </div>
+          </td>
+          <td>
+            <div class="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
+              <i class="pi pi-calendar text-slate-400"></i>
+              <span>{{ asn.expectedArrivalDate }} {{ asn.expectedArrivalTime }}</span>
+            </div>
+          </td>
+          <td>
+            <p-tag [value]="asn.status === 'Pending Approval' ? '⚡ Pending Approval' : (asn.status === 'Revision Requested' ? '⚠️ Revision Requested' : asn.status)"
+                   [severity]="getStatusSeverity(asn.status)"></p-tag>
+          </td>
+          <td>
+            <div class="flex items-center justify-end gap-1.5 flex-wrap">
+              <!-- Step 1: Manager Approval required first -->
+              <p-button *ngIf="asn.status === 'Pending Approval'"
+                label="Approve ASN"
+                size="small"
+                severity="primary"
+                (onClick)="openApprovalModal(asn)"
+              ></p-button>
 
-                <!-- Creator Edit & Resubmit when Manager requests revision -->
-                <button *ngIf="asn.status === 'Revision Requested'" class="btn btn-primary btn-sm" style="background-color: #D97706; border-color: #B45309;"
-                  (click)="openEditModal(asn)">
-                  ✏️ Edit &amp; Resubmit
-                </button>
+              <!-- Creator Edit & Resubmit when Manager requests revision -->
+              <p-button *ngIf="asn.status === 'Revision Requested'"
+                label="Edit & Resubmit"
+                icon="pi pi-pencil"
+                size="small"
+                severity="warn"
+                (onClick)="openEditModal(asn)"
+              ></p-button>
 
-                <!-- Step 2: Dock Arrival active ONLY after ASN is approved (In Transit) -->
-                <button *ngIf="asn.status === 'In Transit'" class="btn btn-primary btn-sm"
-                  (click)="openGateArrivalModal(asn)">
-                  Dock Arrival
-                </button>
+              <!-- Step 2: Dock Arrival active ONLY after ASN is approved (In Transit) -->
+              <p-button *ngIf="asn.status === 'In Transit'"
+                label="Dock Arrival"
+                size="small"
+                severity="success"
+                (onClick)="openGateArrivalModal(asn)"
+              ></p-button>
 
-                <button class="btn btn-secondary btn-sm" (click)="selectedAsnDetails = asn">Inspect Manifest</button>
-                <button class="btn btn-secondary btn-sm btn-red" (click)="onDeleteAsn(asn.id)">Delete</button>
+              <p-button
+                icon="pi pi-envelope"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                pTooltip="Dispatch ASN manifest via SMTP"
+                (onClick)="openManualEmailModal(asn, $event)"
+              ></p-button>
+
+              <p-button
+                icon="pi pi-eye"
+                label="Inspect"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="selectedAsnDetails = asn"
+              ></p-button>
+
+              <p-button
+                icon="pi pi-trash"
+                size="small"
+                severity="danger"
+                [text]="true"
+                pTooltip="Delete ASN Notice"
+                (onClick)="onDeleteAsn(asn.id)"
+              ></p-button>
+            </div>
+          </td>
+        </tr>
+
+        <!-- Expanded Line Items Table -->
+        <tr *ngIf="expandedAsnId === asn.id">
+          <td colspan="9" class="p-3 bg-slate-50 dark:bg-slate-800/50 border-t border-b border-slate-200 dark:border-slate-700">
+            <div class="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+              <div class="text-xs font-bold text-slate-800 dark:text-slate-200 mb-2 flex items-center justify-between">
+                <span>ASN Manifest Items for <strong>{{ asn.asnNumber }}</strong> (Carrier: {{ asn.carrierName }}, Truck: {{ asn.truckPlateNumber }})</span>
+                <span class="text-slate-500 font-normal">Total SKUs: {{ asn.items.length }}</span>
               </div>
-            </td>
-          </tr>
-
-          <!-- Expanded Line Items Table -->
-          <tr *ngIf="expandedAsnId === asn.id" class="expanded-row">
-            <td colspan="9">
-              <div class="expanded-container">
-                <div class="expanded-title">
-                  ASN Manifest Items for {{ asn.asnNumber }} (Carrier: {{ asn.carrierName }}, Truck: {{
-                  asn.truckPlateNumber }})
-                </div>
-                <table class="wms-table sub-items-table">
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border-collapse">
                   <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>PO Number</th>
-                      <th>SKU Code</th>
-                      <th>Description</th>
-                      <th>Shipped Qty</th>
-                      <th>UOM</th>
-                      <th>Lot Number</th>
-                      <th>Expiry Date</th>
-                      <th>Line Value (₹)</th>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold">
+                      <th class="py-1.5 px-2">#</th>
+                      <th class="py-1.5 px-2">PO Number</th>
+                      <th class="py-1.5 px-2">SKU Code</th>
+                      <th class="py-1.5 px-2">Description</th>
+                      <th class="py-1.5 px-2">Shipped Qty</th>
+                      <th class="py-1.5 px-2">UOM</th>
+                      <th class="py-1.5 px-2">Lot Number</th>
+                      <th class="py-1.5 px-2">Expiry Date</th>
+                      <th class="py-1.5 px-2 text-right">Line Value (₹)</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr *ngFor="let item of asn.items; let idx = index">
-                      <td>{{ idx + 1 }}</td>
-                      <td><span class="badge badge-navy-outline">{{ item.poNumber || asn.poNumber }}</span></td>
-                      <td class="sku-code-highlight">{{ item.skuCode }}</td>
-                      <td>{{ item.skuDescription }}</td>
-                      <td><strong>{{ item.shippedQty }}</strong></td>
-                      <td>{{ item.uom }}</td>
-                      <td><span class="badge badge-gray">{{ item.lotNumber }}</span></td>
-                      <td>{{ item.expiryDate }}</td>
-                      <td class="amount-cell">₹{{ (item.totalAmount || 0) | number:'1.0-0' }}</td>
+                    <tr *ngFor="let item of asn.items; let idx = index" class="border-b border-slate-100 dark:border-slate-800/60">
+                      <td class="py-1.5 px-2 text-slate-400">{{ idx + 1 }}</td>
+                      <td class="py-1.5 px-2 font-mono font-semibold text-slate-700 dark:text-slate-300">{{ item.poNumber || asn.poNumber }}</td>
+                      <td class="py-1.5 px-2 font-bold text-slate-900 dark:text-white font-mono">{{ item.skuCode }}</td>
+                      <td class="py-1.5 px-2 text-slate-600 dark:text-slate-300">{{ item.skuDescription }}</td>
+                      <td class="py-1.5 px-2 font-black text-slate-900 dark:text-white">{{ item.shippedQty }}</td>
+                      <td class="py-1.5 px-2 text-slate-500">{{ item.uom }}</td>
+                      <td class="py-1.5 px-2 font-mono text-slate-600 dark:text-slate-300">{{ item.lotNumber }}</td>
+                      <td class="py-1.5 px-2 text-slate-600 dark:text-slate-300">{{ item.expiryDate }}</td>
+                      <td class="py-1.5 px-2 text-right font-bold text-slate-900 dark:text-white">₹{{ (item.totalAmount || 0) | number:'1.0-0' }}</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-            </td>
-          </tr>
-        </ng-container>
-
-        <tr *ngIf="filteredAsns.length === 0">
-          <td colSpan="9" class="empty-cell">
-            No Advance Shipping Notices matching the selected criteria.
+            </div>
           </td>
         </tr>
-      </tbody>
-    </table>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="9" class="py-12 text-center">
+            <div class="flex flex-col items-center justify-center">
+              <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl mb-3">🚛</div>
+              <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100 m-0">No Advance Shipping Notices Found</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1 mb-4">No ASNs match the selected filter criteria or search keyword.</p>
+              <p-button label="Create First ASN" icon="pi pi-plus" size="small" (onClick)="openCreateModal()"></p-button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
   </div>
 
-  <!-- Modal 1: Select Warehouse Unloading Dock Selection Modal with Free vs Occupied (Unloading) Status -->
-  <div *ngIf="showGateArrivalModal && targetAsnForGateArrival" class="modal-overlay"
-    (click)="showGateArrivalModal = false">
-    <div class="modal-card po-modal-card" (click)="$event.stopPropagation()" style="max-width: 650px;">
-      <div class="modal-header" style="background-color: #0F172A;">
-        <div>
-          <span class="modal-tag" style="background-color: #38BDF8; color: #0F172A;">Warehouse Physical Unloading Dock
-            Selection</span>
-          <h3 class="modal-title" style="color: #FFFFFF;">Dock Arrival: Select Warehouse Unloading Dock</h3>
-        </div>
-        <button class="close-btn" style="color: #FFFFFF;" (click)="showGateArrivalModal = false">
-          <app-icon name="x" [size]="18"></app-icon>
-        </button>
+  <!-- Modal 1: Select Warehouse Unloading Dock Selection Modal -->
+  <p-dialog
+    [visible]="showGateArrivalModal && !!targetAsnForGateArrival"
+    (visibleChange)="showGateArrivalModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '650px' }">
+    <ng-template pTemplate="header">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-50 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300 uppercase tracking-wider border border-cyan-200 dark:border-cyan-800">Dock Arrival</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Select Warehouse Unloading Dock</h3>
       </div>
+    </ng-template>
 
-      <div class="modal-body">
-        <div
-          style="background-color: #F8FAFC; border: 1px solid #CBD5E1; padding: 12px; border-radius: 8px; font-size: 13px; color: #334155; margin-bottom: 14px;">
-          <div>Truck Plate Number: <strong style="color: #0F172A;">{{ targetAsnForGateArrival.truckPlateNumber
-              }}</strong></div>
-          <div>Carrier Fleet: <strong>{{ targetAsnForGateArrival.carrierName }}</strong> | Driver: <strong>{{
-              targetAsnForGateArrival.driverName }}</strong></div>
-          <div>Linked PO: <strong style="color: #2563EB;">{{ targetAsnForGateArrival.poNumber }}</strong> ({{
-            targetAsnForGateArrival.supplierName }})</div>
+    <ng-template pTemplate="content">
+      <div *ngIf="targetAsnForGateArrival" class="flex flex-col gap-4 py-2">
+        <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-xs flex flex-col gap-1">
+          <div>Truck Plate Number: <strong class="text-slate-900 dark:text-white">{{ targetAsnForGateArrival.truckPlateNumber }}</strong></div>
+          <div>Carrier Fleet: <strong class="text-slate-900 dark:text-white">{{ targetAsnForGateArrival.carrierName }}</strong> | Driver: <strong class="text-slate-900 dark:text-white">{{ targetAsnForGateArrival.driverName }}</strong></div>
+          <div>Linked PO: <strong class="text-slate-900 dark:text-white">{{ targetAsnForGateArrival.poNumber }}</strong> ({{ targetAsnForGateArrival.supplierName }})</div>
         </div>
 
         <!-- Step 1: Filter Mode Toggle Buttons (Available Docks vs Busy Docks) -->
-        <div style="margin-bottom: 14px;">
-          <label class="form-label" style="font-weight: 800; font-size: 13px; color: #0F172A; margin-bottom: 6px; display: block;">
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
             1. Select Dock Status Category:
           </label>
-          <div style="display: flex; gap: 10px;">
+          <div class="grid grid-cols-2 gap-3">
             <button
               type="button"
-              class="btn"
-              [style.background-color]="dockFilterMode === 'Free' ? '#10B981' : '#F1F5F9'"
-              [style.color]="dockFilterMode === 'Free' ? '#FFFFFF' : '#475569'"
-              style="flex: 1; font-weight: 700; font-size: 13px; padding: 10px 14px; border-radius: 8px; border: 1px solid #CBD5E1;"
+              class="py-2.5 px-3 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer"
+              [ngClass]="dockFilterMode === 'Free' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
               (click)="dockFilterMode = 'Free'; onDockFilterChange()"
             >
               🟢 Available Docks ({{ freeDocks.length }} Free)
             </button>
             <button
               type="button"
-              class="btn"
-              [style.background-color]="dockFilterMode === 'Occupied' ? '#EF4444' : '#F1F5F9'"
-              [style.color]="dockFilterMode === 'Occupied' ? '#FFFFFF' : '#475569'"
-              style="flex: 1; font-weight: 700; font-size: 13px; padding: 10px 14px; border-radius: 8px; border: 1px solid #CBD5E1;"
+              class="py-2.5 px-3 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer"
+              [ngClass]="dockFilterMode === 'Occupied' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
               (click)="dockFilterMode = 'Occupied'; onDockFilterChange()"
             >
               🔴 Busy / Occupied Docks ({{ occupiedDocks.length }} Unloading)
@@ -290,519 +514,706 @@
           </div>
         </div>
 
-        <!-- Step 2: All Dock Options Displayed Directly as Visible Interactive Selection Cards (No Dropdown) -->
-        <div style="margin-bottom: 16px;">
-          <label class="form-label" style="font-weight: 800; font-size: 13px; color: #0F172A; margin-bottom: 8px; display: block;">
-            2. Select Warehouse Unloading Dock (All Options Shown Below):
+        <!-- Step 2: All Dock Options Displayed Directly as Cards -->
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-2">
+            2. Select Warehouse Unloading Dock:
           </label>
-
-          <!-- List of Visible Interactive Dock Cards -->
-          <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="flex flex-col gap-2.5">
             <div
               *ngFor="let gate of (dockFilterMode === 'Free' ? freeDocks : occupiedDocks)"
               (click)="selectedGateId = gate.id"
-              style="padding: 12px 16px; border-radius: 8px; border: 2px solid #E2E8F0; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: space-between;"
-              [style.border-color]="selectedGateId === gate.id ? '#2563EB' : (gate.status === 'Free' ? '#10B981' : '#EF4444')"
-              [style.background-color]="selectedGateId === gate.id ? '#EFF6FF' : '#FFFFFF'"
+              class="p-3 rounded-lg border transition-all cursor-pointer flex items-center justify-between"
+              [ngClass]="selectedGateId === gate.id ? 'bg-blue-50/60 dark:bg-blue-950/40 border-blue-500 shadow-sm' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750'"
             >
-              <div style="display: flex; align-items: center; gap: 12px;">
+              <div class="flex items-center gap-3">
                 <input
                   type="radio"
                   name="dockOptionRadio"
                   [checked]="selectedGateId === gate.id"
-                  style="width: 18px; height: 18px; accent-color: #2563EB; cursor: pointer;"
+                  class="w-4 h-4 accent-slate-900 dark:accent-white cursor-pointer"
                 />
                 <div>
-                  <div style="font-weight: 800; font-size: 14px; color: #0F172A;">
+                  <div class="font-bold text-sm text-slate-900 dark:text-white">
                     🚛 {{ gate.name }}
                   </div>
-                  <div *ngIf="gate.status === 'Free'" style="font-size: 11px; color: #059669; margin-top: 2px;">
+                  <div *ngIf="gate.status === 'Free'" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
                     ✓ Dock clear &amp; ready for vehicle entry
                   </div>
-                  <div *ngIf="gate.status === 'Occupied'" style="font-size: 11px; color: #DC2626; margin-top: 2px;">
+                  <div *ngIf="gate.status === 'Occupied'" class="text-xs text-rose-600 dark:text-rose-400 font-medium mt-0.5">
                     ⚠️ Occupied by Truck: <strong>{{ gate.currentTruckPlate }}</strong> ({{ gate.unloadingTaskInfo }})
                   </div>
                 </div>
               </div>
-
-              <span [class]="gate.status === 'Free' ? 'badge badge-green' : 'badge badge-red'" style="font-size: 11px; padding: 4px 10px;">
-                {{ gate.status === 'Free' ? '🟢 FREE' : '🔴 BUSY / UNLOADING' }}
-              </span>
+              <p-tag [value]="gate.status === 'Free' ? 'FREE' : 'BUSY / UNLOADING'"
+                     [severity]="gate.status === 'Free' ? 'success' : 'danger'"></p-tag>
             </div>
 
-            <div *ngIf="(dockFilterMode === 'Free' ? freeDocks.length : occupiedDocks.length) === 0" style="padding: 16px; text-align: center; color: #64748B; background-color: #F8FAFC; border-radius: 8px; font-size: 13px;">
+            <div *ngIf="(dockFilterMode === 'Free' ? freeDocks.length : occupiedDocks.length) === 0"
+                 class="p-4 text-center text-xs text-slate-500 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
               No docks available in this category.
             </div>
           </div>
         </div>
 
-        <!-- Occupied Dock Alert Warning Banner -->
+        <!-- Occupied Dock Alert Banner -->
         <div *ngIf="getSelectedGateObj()?.status === 'Occupied'"
-          style="margin-top: 14px; background-color: #FEF3C7; border: 1px solid #FCD34D; padding: 10px 12px; border-radius: 6px; font-size: 12px; color: #92400E;">
-          ⚠️ <strong>Dock Occupied Notice:</strong> {{ getSelectedGateObj()?.name }} is currently undergoing an active
-          unloading task for Truck <strong>{{ getSelectedGateObj()?.currentTruckPlate }}</strong>. Truck <strong>{{
-            targetAsnForGateArrival.truckPlateNumber }}</strong> will be queued at this entrance until unloading
-          completes.
+             class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+          ⚠️ <strong>Dock Occupied Notice:</strong> {{ getSelectedGateObj()?.name }} is currently undergoing an active unloading task for Truck <strong>{{ getSelectedGateObj()?.currentTruckPlate }}</strong>. Truck <strong>{{ targetAsnForGateArrival.truckPlateNumber }}</strong> will be queued at this entrance until unloading completes.
         </div>
 
         <div *ngIf="getSelectedGateObj()?.status === 'Free'"
-          style="margin-top: 14px; background-color: #ECFDF5; border: 1px solid #A7F3D0; padding: 10px 12px; border-radius: 6px; font-size: 12px; color: #065F46;">
-          ✓ <strong>Clear Dock Assignment:</strong> {{ getSelectedGateObj()?.name }} is free. Vehicle can enter
-          immediately and dock at any warehouse location.
+             class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200">
+          ✓ <strong>Clear Dock Assignment:</strong> {{ getSelectedGateObj()?.name }} is free. Vehicle can enter immediately and dock at any warehouse location.
         </div>
       </div>
+    </ng-template>
 
-      <div class="modal-footer">
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="showGateArrivalModal = false">Cancel</button>
-          <button class="btn btn-primary" (click)="onConfirmGateArrival()">
-            ✓ Confirm Dock Arrival &amp; Mark Arrived
-          </button>
-        </div>
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showGateArrivalModal = false"></p-button>
+        <p-button label="Confirm Dock Arrival &amp; Mark Arrived" icon="pi pi-check" severity="primary" (onClick)="onConfirmGateArrival()"></p-button>
       </div>
-    </div>
-  </div>
+    </ng-template>
+  </p-dialog>
 
-  <!-- Modal 2: Create New ASN Notice Modal -->
-  <div *ngIf="showCreateModal" class="modal-overlay" (click)="showCreateModal = false">
-    <div class="modal-card asn-modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
+  <!-- Modal 2: Create New ASN Notice Modal (Multi-PO Support) -->
+  <p-dialog
+    [(visible)]="showCreateModal"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '1100px' }">
+    <ng-template pTemplate="header">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 uppercase tracking-wider border border-blue-200 dark:border-blue-800">Pre-Arrival Inbound Dispatch</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Register Advance Shipping Notice (ASN)</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div class="flex flex-col gap-5 py-2">
+        <!-- Section 1: Purchase Order Link & Transport Carrier Info -->
         <div>
-          <span class="modal-tag">Pre-Arrival Inbound Dispatch</span>
-          <h3 class="modal-title">Register Advance Shipping Notice (ASN)</h3>
-        </div>
-        <button class="close-btn" (click)="showCreateModal = false">
-          <app-icon name="x" [size]="18"></app-icon>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <!-- Step 1: Multi-PO Link & Carrier Info -->
-        <div class="section-title">1. Purchase Order Link &amp; Transport Carrier Info (Multi-PO Support)</div>
-        <div class="form-row-grid-3">
-          <div class="form-group">
-            <label class="form-label">ASN Reference Code *</label>
-            <input type="text" [(ngModel)]="asnNumber" class="form-input" required />
+          <div class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-3 pb-1 border-b border-slate-200 dark:border-slate-800">
+            1. Purchase Order Link &amp; Transport Carrier Info (Multi-PO Support)
           </div>
-          <div class="form-group" style="grid-column: span 2;">
-            <label class="form-label" style="font-weight: 800; color: #0F172A; display: flex; justify-content: space-between; align-items: center;">
-              <span>Search &amp; Select Approved Purchase Orders *</span>
-              <span style="font-size: 11px; color: #2563EB; font-weight: 700;">Selected: {{ selectedPoIds.length }} PO(s)</span>
-            </label>
-
-            <!-- Search Input Bar -->
-            <div style="position: relative; margin-bottom: 8px;">
-              <input
-                type="text"
-                [(ngModel)]="poSearchQuery"
-                class="form-input"
-                placeholder="🔍 Type PO# or Supplier Name to search (e.g. PO-2026-0801)..."
-                style="padding-left: 34px; font-weight: 600; border-color: #3B82F6; background-color: #FFFFFF;"
-              />
-              <app-icon name="search" [size]="16" color="#3B82F6" style="position: absolute; left: 10px; top: 10px;"></app-icon>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">ASN Reference Code *</label>
+              <input type="text" pInputText [(ngModel)]="asnNumber" class="w-full text-xs" required />
             </div>
+            <div class="md:col-span-2">
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 flex justify-between items-center mb-1">
+                <span>Search &amp; Select Approved Purchase Orders *</span>
+                <span class="text-blue-600 dark:text-blue-400 font-bold">Selected: {{ selectedPoIds.length }} PO(s)</span>
+              </label>
 
-            <!-- Selected PO Chips Bar -->
-            <div *ngIf="selectedPoIds.length > 0" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
-              <span
-                *ngFor="let p of getSelectedPosObjects()"
-                style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: 16px; background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #93C5FD;"
-              >
-                <span>{{ p.poNumber }} ({{ p.supplierName }})</span>
-                <span (click)="removeSelectedPo(p.id)" style="cursor: pointer; font-size: 14px; line-height: 1; font-weight: 800; color: #1E40AF;" title="Remove PO">&times;</span>
-              </span>
-            </div>
-
-            <!-- Filtered PO Search Results Panel -->
-            <div style="display: flex; flex-direction: column; gap: 6px; max-height: 130px; overflow-y: auto; padding: 6px; border: 1px solid #CBD5E1; border-radius: 6px; background-color: #F8FAFC;">
-              <div
-                *ngFor="let p of filteredApprovedPos"
-                (click)="!isPoFullyAssigned(p) && togglePoSelection(p.id)"
-                style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 6px; border: 1px solid #E2E8F0; background-color: #FFFFFF; font-size: 12px; font-weight: 700; transition: all 0.15s;"
-                [style.border-color]="isPoSelected(p.id) ? '#2563EB' : '#E2E8F0'"
-                [style.background-color]="isPoSelected(p.id) ? '#EFF6FF' : '#FFFFFF'"
-                [style.opacity]="isPoFullyAssigned(p) ? '0.55' : '1'"
-                [style.cursor]="isPoFullyAssigned(p) ? 'not-allowed' : 'pointer'"
-              >
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <input
-                    type="checkbox"
-                    [checked]="isPoSelected(p.id)"
-                    [disabled]="isPoFullyAssigned(p)"
-                    (click)="$event.stopPropagation(); !isPoFullyAssigned(p) && togglePoSelection(p.id)"
-                    style="accent-color: #2563EB; cursor: pointer; width: 15px; height: 15px;"
-                  />
-                  <strong style="color: #0F172A;">{{ p.poNumber }}</strong>
-                  <span style="color: #475569;">— {{ p.supplierName }}</span>
-                  <span style="color: #64748B; font-weight: 500;">(₹{{ p.totalAmount | number:'1.0-0' }})</span>
-                </div>
-
-                <div>
-                  <span *ngIf="isPoFullyAssigned(p)" class="badge badge-gray" style="font-size: 10px; padding: 2px 6px;">Fully Assigned</span>
-                  <span *ngIf="!isPoFullyAssigned(p)" style="font-size: 10px; color: #059669; font-weight: 700;">✓ {{ getUnassignedItemsCount(p) }} items left</span>
-                </div>
+              <!-- Search Input Bar -->
+              <div class="relative mb-2">
+                <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input
+                  type="text"
+                  pInputText
+                  [(ngModel)]="poSearchQuery"
+                  placeholder="Type PO# or Supplier Name to search (e.g. PO-2026-0801)..."
+                  class="w-full pl-8 py-1.5 text-xs"
+                />
               </div>
 
-              <div *ngIf="filteredApprovedPos.length === 0" style="font-size: 12px; color: #64748B; padding: 8px; text-align: center;">
-                No matching Purchase Orders found for "{{ poSearchQuery }}".
+              <!-- Selected PO Chips Bar -->
+              <div *ngIf="selectedPoIds.length > 0" class="flex flex-wrap gap-1.5 mb-2">
+                <span
+                  *ngFor="let p of getSelectedPosObjects()"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                >
+                  <span>{{ p.poNumber }} ({{ p.supplierName }})</span>
+                  <button type="button" (click)="removeSelectedPo(p.id)" class="hover:text-red-400 cursor-pointer font-bold ml-1">×</button>
+                </span>
               </div>
+
+              <!-- Filtered PO Search Results Panel -->
+              <div class="flex flex-col gap-1.5 max-h-36 overflow-y-auto p-2 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-800/40">
+                <div
+                  *ngFor="let p of filteredApprovedPos"
+                  (click)="!isPoFullyAssigned(p) && togglePoSelection(p.id)"
+                  class="flex items-center justify-between p-2 rounded-lg border transition-all text-xs font-semibold cursor-pointer"
+                  [ngClass]="isPoSelected(p.id) ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-400' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'"
+                  [style.opacity]="isPoFullyAssigned(p) ? '0.5' : '1'"
+                  [style.cursor]="isPoFullyAssigned(p) ? 'not-allowed' : 'pointer'"
+                >
+                  <div class="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      [checked]="isPoSelected(p.id)"
+                      [disabled]="isPoFullyAssigned(p)"
+                      (click)="$event.stopPropagation(); !isPoFullyAssigned(p) && togglePoSelection(p.id)"
+                      class="accent-slate-900 dark:accent-white cursor-pointer"
+                    />
+                    <strong class="text-slate-900 dark:text-white">{{ p.poNumber }}</strong>
+                    <span class="text-slate-600 dark:text-slate-300">— {{ p.supplierName }}</span>
+                    <span class="text-slate-400 font-normal">(₹{{ p.totalAmount | number:'1.0-0' }})</span>
+                  </div>
+
+                  <div>
+                    <span *ngIf="isPoFullyAssigned(p)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300">Fully Assigned</span>
+                    <span *ngIf="!isPoFullyAssigned(p)" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">✓ {{ getUnassignedItemsCount(p) }} items left</span>
+                  </div>
+                </div>
+
+                <div *ngIf="filteredApprovedPos.length === 0" class="text-xs text-slate-400 p-2 text-center">
+                  No matching Purchase Orders found for "{{ poSearchQuery }}".
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Logistics Carrier Name *</label>
+              <input type="text" pInputText [(ngModel)]="carrierName" class="w-full text-xs" required />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Truck Vehicle Plate Number *</label>
+              <input type="text" pInputText [(ngModel)]="truckPlateNumber" placeholder="e.g. MH-04-AB-9012" class="w-full text-xs font-mono" required />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Container Serial Number</label>
+              <input type="text" pInputText [(ngModel)]="containerNumber" placeholder="e.g. CONT-REEFER-8802" class="w-full text-xs font-mono" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Tamper Security Seal Number</label>
+              <input type="text" pInputText [(ngModel)]="sealNumber" placeholder="e.g. SEAL-SEC-99011" class="w-full text-xs font-mono" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Expected Arrival Date *</label>
+              <input type="date" pInputText [(ngModel)]="expectedArrivalDate" class="w-full text-xs" required />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Expected Arrival Time *</label>
+              <input type="time" pInputText [(ngModel)]="expectedArrivalTime" class="w-full text-xs" required />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Driver Name &amp; Contact</label>
+              <input type="text" pInputText [(ngModel)]="driverName" placeholder="Driver Name" class="w-full text-xs" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Driver Phone Number</label>
+              <input type="text" pInputText [(ngModel)]="driverPhone" placeholder="+91 98000 00000" class="w-full text-xs font-mono" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Target Reefer Temp (°C)</label>
+              <input type="number" pInputText [(ngModel)]="reeferTempTargetC" placeholder="-18" class="w-full text-xs" />
             </div>
           </div>
         </div>
 
-        <div class="form-row-grid-3 margin-top-sm">
-          <div class="form-group">
-            <label class="form-label">Logistics Carrier Name *</label>
-            <input type="text" [(ngModel)]="carrierName" class="form-input" required />
+        <!-- Section 2: Line Items Manifest -->
+        <div>
+          <div class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2 pb-1 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+            <span>2. Line Items Manifest ({{ getSelectedItemsCount() }} Selected)</span>
+            <span class="text-blue-600 dark:text-blue-400 font-bold">Total Volume: {{ getSelectedItemsTotalQty() }} units</span>
           </div>
-          <div class="form-group">
-            <label class="form-label">Truck Vehicle Plate Number *</label>
-            <input type="text" [(ngModel)]="truckPlateNumber" class="form-input" placeholder="e.g. MH-04-AB-9012"
-              required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Container Serial Number</label>
-            <input type="text" [(ngModel)]="containerNumber" class="form-input" placeholder="e.g. CONT-REEFER-8802" />
+
+          <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold">
+                  <th class="p-2 w-10 text-center">
+                    <input type="checkbox" [checked]="isAllItemsSelected()" (change)="toggleSelectAllItems($event)"
+                           class="w-4 h-4 accent-slate-900 dark:accent-white cursor-pointer" />
+                  </th>
+                  <th class="p-2 w-10">#</th>
+                  <th class="p-2 w-28">PO Number</th>
+                  <th class="p-2 w-36">SKU Code</th>
+                  <th class="p-2">Description</th>
+                  <th class="p-2 w-28">Shipped Qty</th>
+                  <th class="p-2 w-20">UOM</th>
+                  <th class="p-2 w-36">Lot Number</th>
+                  <th class="p-2 w-32">Expiry Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of lineItems; let i = index"
+                    class="border-b border-slate-100 dark:border-slate-800 transition-colors"
+                    [ngClass]="item.selected === false ? 'opacity-40 bg-slate-50 dark:bg-slate-900' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/40'">
+                  <td class="p-2 text-center">
+                    <input type="checkbox" [(ngModel)]="item.selected" class="w-4 h-4 accent-slate-900 dark:accent-white cursor-pointer" />
+                  </td>
+                  <td class="p-2 text-slate-400">{{ i + 1 }}</td>
+                  <td class="p-2 font-mono font-bold text-slate-700 dark:text-slate-300">{{ item.poNumber }}</td>
+                  <td class="p-2 font-bold font-mono text-slate-900 dark:text-white">{{ item.skuCode }}</td>
+                  <td class="p-2 text-slate-600 dark:text-slate-300">{{ item.skuDescription }}</td>
+                  <td class="p-2">
+                    <input type="number" pInputText [(ngModel)]="item.shippedQty" [disabled]="item.selected === false" min="1"
+                           class="w-full text-xs font-black py-1 px-2" />
+                  </td>
+                  <td class="p-2 text-slate-500">{{ item.uom }}</td>
+                  <td class="p-2">
+                    <input type="text" pInputText [(ngModel)]="item.lotNumber" [disabled]="item.selected === false"
+                           class="w-full text-xs font-mono py-1 px-2" />
+                  </td>
+                  <td class="p-2">
+                    <input type="date" pInputText [(ngModel)]="item.expiryDate" [disabled]="item.selected === false"
+                           class="w-full text-xs py-1 px-2" />
+                  </td>
+                </tr>
+                <tr *ngIf="lineItems.length === 0">
+                  <td colspan="9" class="p-4 text-center text-xs text-slate-400">
+                    Select one or more Purchase Orders above to load available manifest items.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
-        <div class="form-row-grid-3 margin-top-sm">
-          <div class="form-group">
-            <label class="form-label">Tamper Security Seal Number</label>
-            <input type="text" [(ngModel)]="sealNumber" class="form-input" placeholder="e.g. SEAL-SEC-99011" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Expected Arrival Date *</label>
-            <input type="date" [(ngModel)]="expectedArrivalDate" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Expected Arrival Time *</label>
-            <input type="time" [(ngModel)]="expectedArrivalTime" class="form-input" required />
-          </div>
-        </div>
-
-        <div class="form-row-grid-3 margin-top-sm">
-          <div class="form-group">
-            <label class="form-label">Driver Name &amp; Contact</label>
-            <input type="text" [(ngModel)]="driverName" class="form-input" placeholder="Driver Name" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Driver Phone Number</label>
-            <input type="text" [(ngModel)]="driverPhone" class="form-input" placeholder="+91 98000 00000" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Target Reefer Temp (°C)</label>
-            <input type="number" [(ngModel)]="reeferTempTargetC" class="form-input" placeholder="-18" />
-          </div>
-        </div>
-
-        <!-- Manifest Items Table -->
-        <div class="section-title margin-top flex-title">
-          <span>2. Select Shipped Manifest Items ({{ getSelectedItemsCount() }} of {{ lineItems.length }}
-            Selected)</span>
-          <span style="font-size: 11px; font-weight: 600; color: #2563EB;">Total Selected Volume: {{
-            getSelectedItemsTotalQty() }} units</span>
-        </div>
-
-        <table class="wms-table items-table">
-          <thead>
-            <tr>
-              <th style="width: 40px; text-align: center;">
-                <input type="checkbox" [checked]="isAllItemsSelected()" (change)="toggleSelectAllItems($event)"
-                  title="Select / Deselect All Items" style="cursor: pointer; width: 16px; height: 16px;" />
-              </th>
-              <th style="width: 35px">#</th>
-              <th style="width: 120px">PO Number</th>
-              <th style="width: 160px">SKU Code</th>
-              <th>Description</th>
-              <th style="width: 100px">Shipped Qty</th>
-              <th style="width: 80px">UOM</th>
-              <th style="width: 140px">Lot Number</th>
-              <th style="width: 120px">Expiry Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let item of lineItems; let i = index" [style.opacity]="item.selected === false ? '0.45' : '1'"
-              [style.background-color]="item.selected === false ? '#F8FAFC' : 'transparent'">
-              <td style="text-align: center;">
-                <input type="checkbox" [(ngModel)]="item.selected"
-                  style="cursor: pointer; width: 16px; height: 16px;" />
-              </td>
-              <td>{{ i + 1 }}</td>
-              <td><span class="badge badge-navy-outline">{{ item.poNumber }}</span></td>
-              <td class="sku-code-highlight">{{ item.skuCode }}</td>
-              <td>{{ item.skuDescription }}</td>
-              <td>
-                <input type="number" [(ngModel)]="item.shippedQty" [disabled]="item.selected === false" min="1"
-                  class="form-input table-input highlight-qty" />
-              </td>
-              <td>{{ item.uom }}</td>
-              <td>
-                <input type="text" [(ngModel)]="item.lotNumber" [disabled]="item.selected === false"
-                  class="form-input table-input" />
-              </td>
-              <td>
-                <input type="date" [(ngModel)]="item.expiryDate" [disabled]="item.selected === false"
-                  class="form-input table-input" />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="form-group margin-top-sm">
-          <label class="form-label">Special Notes / Telemetry Data</label>
-          <textarea [(ngModel)]="notes" rows="2" class="form-input"
-            placeholder="Enter transit alerts or GPS telemetry info..."></textarea>
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Special Notes / Telemetry Data</label>
+          <textarea [(ngModel)]="notes" rows="2" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                    placeholder="Enter transit alerts or GPS telemetry info..."></textarea>
         </div>
       </div>
+    </ng-template>
 
-      <div class="modal-footer">
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="showCreateModal = false">Cancel</button>
-          <button class="btn btn-primary" (click)="onCreateAsn()">Submit Advance Shipping Notice</button>
-        </div>
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showCreateModal = false"></p-button>
+        <p-button label="Submit Advance Shipping Notice" icon="pi pi-check" severity="primary" (onClick)="onCreateAsn()"></p-button>
       </div>
-    </div>
-  </div>
+    </ng-template>
+  </p-dialog>
 
   <!-- Modal 3: Inspect ASN Manifest Modal -->
-  <div *ngIf="selectedAsnDetails" class="modal-overlay" (click)="selectedAsnDetails = null">
-    <div class="modal-card asn-modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div>
-          <span class="modal-tag">Advance Shipping Notice Details</span>
-          <h3 class="modal-title">{{ selectedAsnDetails.asnNumber }} Manifest</h3>
-        </div>
-        <button class="close-btn" (click)="selectedAsnDetails = null">
-          <app-icon name="x" [size]="18"></app-icon>
-        </button>
+  <p-dialog
+    [visible]="selectedAsnDetails !== null"
+    (visibleChange)="!$event && (selectedAsnDetails = null)"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '1050px' }">
+    <ng-template pTemplate="header">
+      <div *ngIf="selectedAsnDetails" class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 uppercase tracking-wider border border-indigo-200 dark:border-indigo-800">Manifest Inspection</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">{{ selectedAsnDetails.asnNumber }} Manifest Details</h3>
       </div>
+    </ng-template>
 
-      <div class="modal-body">
-        <div class="detail-grid">
-          <div><label class="form-label">Linked PO Number</label> <strong>{{ selectedAsnDetails.poNumber }}</strong>
-          </div>
-          <div><label class="form-label">Supplier Name</label> <span>{{ selectedAsnDetails.supplierName }}</span></div>
-          <div><label class="form-label">Logistics Carrier</label> <strong>{{ selectedAsnDetails.carrierName }}</strong>
-          </div>
-          <div><label class="form-label">Truck Vehicle Plate</label> <strong class="text-blue">{{
-              selectedAsnDetails.truckPlateNumber }}</strong></div>
-          <div><label class="form-label">Container Serial ID</label> <span>{{ selectedAsnDetails.containerNumber ||
-              'N/A' }}</span></div>
-          <div><label class="form-label">Security Seal ID</label> <span class="badge badge-navy-outline">{{
-              selectedAsnDetails.sealNumber || 'N/A' }}</span></div>
-          <div><label class="form-label">Assigned Dock</label> <strong style="color: #1E40AF;">🚛 {{
-              selectedAsnDetails.assignedGateNumber || 'Main Security Dock' }}</strong></div>
-          <div><label class="form-label">Driver Name</label> <span>{{ selectedAsnDetails.driverName }} ({{
-              selectedAsnDetails.driverPhone }})</span></div>
-          <div><label class="form-label">Expected Arrival</label> <strong>{{ selectedAsnDetails.expectedArrivalDate }}
-              {{ selectedAsnDetails.expectedArrivalTime }}</strong></div>
+    <ng-template pTemplate="content">
+      <div *ngIf="selectedAsnDetails" class="flex flex-col gap-4 py-2">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs">
+          <div><span class="text-slate-400 block text-[11px]">Linked PO Number</span> <strong class="text-slate-900 dark:text-white font-mono">{{ selectedAsnDetails.poNumber }}</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Supplier Name</span> <span class="font-medium text-slate-900 dark:text-white">{{ selectedAsnDetails.supplierName }}</span></div>
+          <div><span class="text-slate-400 block text-[11px]">Logistics Carrier</span> <strong class="text-slate-900 dark:text-white">{{ selectedAsnDetails.carrierName }}</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Truck Vehicle Plate</span> <strong class="text-slate-900 dark:text-white font-mono">{{ selectedAsnDetails.truckPlateNumber }}</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Container Serial ID</span> <span class="font-mono">{{ selectedAsnDetails.containerNumber || 'N/A' }}</span></div>
+          <div><span class="text-slate-400 block text-[11px]">Security Seal ID</span> <span class="font-mono">{{ selectedAsnDetails.sealNumber || 'N/A' }}</span></div>
+          <div><span class="text-slate-400 block text-[11px]">Assigned Dock</span> <strong class="text-slate-900 dark:text-white">🚛 {{ selectedAsnDetails.assignedGateNumber || 'Main Security Dock' }}</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Driver Contact</span> <span>{{ selectedAsnDetails.driverName }} ({{ selectedAsnDetails.driverPhone }})</span></div>
+          <div><span class="text-slate-400 block text-[11px]">Expected Arrival</span> <strong class="text-slate-900 dark:text-white">{{ selectedAsnDetails.expectedArrivalDate }} {{ selectedAsnDetails.expectedArrivalTime }}</strong></div>
         </div>
 
-        <div *ngIf="selectedAsnDetails.notes" class="form-group margin-top">
-          <label class="form-label">Transit &amp; Telemetry Notes</label>
-          <div class="notes-box">{{ selectedAsnDetails.notes }}</div>
+        <div *ngIf="selectedAsnDetails.notes" class="p-3 rounded-lg bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 text-xs">
+          <span class="font-bold text-blue-900 dark:text-blue-300 block mb-1">Transit &amp; Telemetry Notes</span>
+          <div class="text-slate-700 dark:text-slate-300">{{ selectedAsnDetails.notes }}</div>
         </div>
 
         <!-- Revision Audit Log History -->
-        <div *ngIf="selectedAsnDetails.revisionHistory && selectedAsnDetails.revisionHistory.length > 0" class="margin-top" style="background-color: #F8FAFC; border: 1px solid #CBD5E1; padding: 12px 14px; border-radius: 8px;">
-          <div style="font-weight: 800; font-size: 13px; color: #1E293B; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-            <span>📜 Full Governance &amp; Revision Audit Trail Timeline</span>
-            <span class="badge badge-purple" style="font-size: 11px;">Total Entries: {{ selectedAsnDetails.revisionHistory.length }}</span>
+        <div *ngIf="selectedAsnDetails.revisionHistory && selectedAsnDetails.revisionHistory.length > 0"
+             class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+          <div class="font-bold text-xs text-slate-900 dark:text-white mb-2 flex justify-between items-center">
+            <span>📜 Governance &amp; Revision Audit Trail Timeline</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700">Total Entries: {{ selectedAsnDetails.revisionHistory.length }}</span>
           </div>
-          <div style="display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; padding-right: 4px;">
-            <div *ngFor="let rev of selectedAsnDetails.revisionHistory; let idx = index" style="font-size: 12px; padding: 8px 12px; border: 1px solid #E2E8F0; border-radius: 6px; background-color: #FFFFFF;">
-              <div style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: #0F172A; margin-bottom: 4px;">
+          <div class="flex flex-col gap-2 max-h-48 overflow-y-auto">
+            <div *ngFor="let rev of selectedAsnDetails.revisionHistory" class="p-2.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+              <div class="flex justify-between items-center font-bold text-slate-900 dark:text-white mb-1">
                 <span>
                   <ng-container *ngIf="rev.revisionNumber === 0">📝 Initial Registration</ng-container>
                   <ng-container *ngIf="rev.revisionNumber > 0">🔄 Audit Event #{{ rev.revisionNumber }}</ng-container>
                 </span>
-                <span style="color: #64748B; font-weight: 500; font-size: 11px;">🕒 {{ rev.requestedAt }}</span>
+                <span class="text-slate-400 font-normal text-[11px]">🕒 {{ rev.requestedAt }}</span>
               </div>
-              <div style="color: #334155; line-height: 1.4;">{{ rev.managerComment }}</div>
-              <div *ngIf="rev.resubmittedAt" style="color: #059669; font-size: 11px; font-weight: 700; margin-top: 4px; border-top: 1px dashed #E2E8F0; padding-top: 4px;">
-                ✓ Carrier Resubmitted at {{ rev.resubmittedAt }} <span *ngIf="rev.resubmittedNotes" style="color: #475569; font-weight: 400;">({{ rev.resubmittedNotes }})</span>
+              <div class="text-slate-700 dark:text-slate-300">{{ rev.managerComment }}</div>
+              <div *ngIf="rev.resubmittedAt" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold mt-1 pt-1 border-t border-dashed border-slate-200 dark:border-slate-700">
+                ✓ Carrier Resubmitted at {{ rev.resubmittedAt }} <span *ngIf="rev.resubmittedNotes" class="text-slate-500 font-normal">({{ rev.resubmittedNotes }})</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="section-title margin-top">Shipped Manifest Items Breakdown ({{ selectedAsnDetails.items.length }}
-          Products)</div>
-        <table class="wms-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>PO Number</th>
-              <th>SKU Code</th>
-              <th>Description</th>
-              <th>Shipped Qty</th>
-              <th>UOM</th>
-              <th>Lot Number</th>
-              <th>Expiry Date</th>
-              <th>Total Amount (₹)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let li of selectedAsnDetails.items; let i = index">
-              <td>{{ i + 1 }}</td>
-              <td><span class="badge badge-navy-outline">{{ li.poNumber || selectedAsnDetails.poNumber }}</span></td>
-              <td class="sku-code">{{ li.skuCode }}</td>
-              <td>{{ li.skuDescription }}</td>
-              <td><strong>{{ li.shippedQty }}</strong></td>
-              <td>{{ li.uom }}</td>
-              <td><span class="badge badge-gray">{{ li.lotNumber }}</span></td>
-              <td>{{ li.expiryDate }}</td>
-              <td class="amount-cell">₹{{ (li.totalAmount || 0) | number:'1.0-0' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn-danger-link" (click)="onDeleteAsn(selectedAsnDetails.id)">
-          <app-icon name="trash" [size]="14"></app-icon> Delete ASN Notice
-        </button>
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="selectedAsnDetails = null">Close</button>
+        <!-- Manifest Items View -->
+        <div>
+          <div class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2">
+            📋 Shipped Products Manifest ({{ selectedAsnDetails.items.length }} Line Items)
+          </div>
+          <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold">
+                  <th class="p-2">#</th>
+                  <th class="p-2">PO Number</th>
+                  <th class="p-2">SKU Code</th>
+                  <th class="p-2">Description</th>
+                  <th class="p-2">Shipped Qty</th>
+                  <th class="p-2">UOM</th>
+                  <th class="p-2">Lot Number</th>
+                  <th class="p-2">Expiry Date</th>
+                  <th class="p-2 text-right">Total Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let li of selectedAsnDetails.items; let i = index" class="border-b border-slate-100 dark:border-slate-800">
+                  <td class="p-2 text-slate-400">{{ i + 1 }}</td>
+                  <td class="p-2 font-mono font-bold text-slate-700 dark:text-slate-300">{{ li.poNumber || selectedAsnDetails.poNumber }}</td>
+                  <td class="p-2 font-bold font-mono text-slate-900 dark:text-white">{{ li.skuCode }}</td>
+                  <td class="p-2 text-slate-600 dark:text-slate-300">{{ li.skuDescription }}</td>
+                  <td class="p-2 font-black text-slate-900 dark:text-white">{{ li.shippedQty }}</td>
+                  <td class="p-2 text-slate-500">{{ li.uom }}</td>
+                  <td class="p-2 font-mono text-slate-600 dark:text-slate-300">{{ li.lotNumber }}</td>
+                  <td class="p-2 text-slate-600 dark:text-slate-300">{{ li.expiryDate }}</td>
+                  <td class="p-2 text-right font-bold text-slate-900 dark:text-white">₹{{ (li.totalAmount || 0) | number:'1.0-0' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div *ngIf="selectedAsnDetails" class="flex items-center justify-between w-full pt-2">
+        <p-button label="Delete ASN Notice" icon="pi pi-trash" severity="danger" [text]="true" (onClick)="onDeleteAsn(selectedAsnDetails.id); selectedAsnDetails = null"></p-button>
+        <p-button label="Close" severity="secondary" [outlined]="true" (onClick)="selectedAsnDetails = null"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
 
   <!-- Modal 4: Manager ASN Verification & Approval Modal -->
-  <div *ngIf="showApprovalModal && targetAsnForApproval" class="modal-overlay" (click)="showApprovalModal = false">
-    <div class="modal-card po-modal-card" (click)="$event.stopPropagation()" style="max-width: 650px;">
-      <div class="modal-header" style="background-color: #5B21B6;">
+  <p-dialog
+    [visible]="showApprovalModal && !!targetAsnForApproval"
+    (visibleChange)="showApprovalModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '750px' }">
+    <ng-template pTemplate="header">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 uppercase tracking-wider border border-amber-200 dark:border-amber-800">Inbound Logistics Authorization</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Manager ASN Verification &amp; Approval</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="targetAsnForApproval" class="flex flex-col gap-4 py-2">
+        <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs flex flex-col gap-1">
+          <div>ASN Reference: <strong class="text-slate-900 dark:text-white font-mono">{{ targetAsnForApproval.asnNumber }}</strong></div>
+          <div>Linked Purchase Orders: <strong class="text-slate-900 dark:text-white font-mono">{{ targetAsnForApproval.poNumber }}</strong></div>
+          <div>Carrier &amp; Vehicle: <strong class="text-slate-900 dark:text-white">{{ targetAsnForApproval.carrierName }}</strong> (Truck Plate: <strong class="font-mono">{{ targetAsnForApproval.truckPlateNumber }}</strong>)</div>
+          <div>Expected Arrival: <strong class="text-slate-900 dark:text-white">{{ targetAsnForApproval.expectedArrivalDate }} {{ targetAsnForApproval.expectedArrivalTime }}</strong></div>
+        </div>
+
         <div>
-          <span class="modal-tag" style="background-color: #DDD6FE; color: #5B21B6;">Inbound Logistics Authorization</span>
-          <h3 class="modal-title" style="color: #FFFFFF;">Manager ASN Verification &amp; Approval</h3>
+          <div class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2">
+            Shipped Products Manifest Summary ({{ targetAsnForApproval.items.length }} Items, {{ targetAsnForApproval.totalPackagesCount }} Packages)
+          </div>
+          <div class="overflow-x-auto max-h-40 border border-slate-200 dark:border-slate-800 rounded-lg">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold">
+                  <th class="p-2">#</th>
+                  <th class="p-2">PO Number</th>
+                  <th class="p-2">SKU Code</th>
+                  <th class="p-2">Description</th>
+                  <th class="p-2">Shipped Qty</th>
+                  <th class="p-2">UOM</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of targetAsnForApproval.items; let i = index" class="border-b border-slate-100 dark:border-slate-800">
+                  <td class="p-2 text-slate-400">{{ i + 1 }}</td>
+                  <td class="p-2 font-mono font-bold text-slate-700 dark:text-slate-300">{{ item.poNumber || targetAsnForApproval.poNumber }}</td>
+                  <td class="p-2 font-mono font-bold text-slate-900 dark:text-white">{{ item.skuCode }}</td>
+                  <td class="p-2 text-slate-600 dark:text-slate-300">{{ item.skuDescription }}</td>
+                  <td class="p-2 font-black text-slate-900 dark:text-white">{{ item.shippedQty }}</td>
+                  <td class="p-2 text-slate-500">{{ item.uom }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-        <button class="close-btn" style="color: #FFFFFF;" (click)="showApprovalModal = false">
-          <app-icon name="x" [size]="18"></app-icon>
-        </button>
+
+        <div class="relative">
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Manager Authorization Remarks *</label>
+            <span class="text-[11px] text-slate-400">Type <strong>&#64;username</strong> to tag &amp; notify</span>
+          </div>
+          <textarea
+            [(ngModel)]="approvalRemarks"
+            (input)="onRemarksInput($event, 'approvalRemarks')"
+            rows="2"
+            class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+            placeholder="Enter verification notes or tag a user e.g. @root.superuser please review..."></textarea>
+
+          <!-- User Mentions Autocomplete Popover -->
+          <div *ngIf="showMentionDropdown && mentionTargetField === 'approvalRemarks'"
+               class="absolute bottom-full left-0 right-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 max-h-44 overflow-y-auto mb-1">
+            <div class="p-2 bg-slate-900 text-white dark:bg-slate-950 text-[11px] font-bold flex justify-between">
+              <span>👤 Select User to Tag</span>
+              <span>Matching Users</span>
+            </div>
+            <div *ngFor="let u of filteredMentionUsers"
+                 (click)="selectMentionUser(u)"
+                 class="p-2 flex items-center gap-2 cursor-pointer border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs">
+              <div class="w-6 h-6 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 flex items-center justify-center font-bold text-[10px]">
+                {{ u.name.charAt(0) }}
+              </div>
+              <div>
+                <div class="font-bold text-slate-900 dark:text-white">{{ u.name }} <span class="text-slate-400 font-normal">(&#64;{{ u.username }})</span></div>
+                <div class="text-[10px] text-slate-400">{{ u.role }} • {{ u.site || 'CFS Bhiwandi' }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Recipient Email Address</label>
+          <input type="email" pInputText [(ngModel)]="approvalRecipientEmail" class="w-full text-xs" placeholder="supplier@domain.com or user@company.com" />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="asnApprovalMailCheck" [(ngModel)]="sendApprovalEmail" class="w-4 h-4 accent-slate-900 dark:accent-white cursor-pointer" />
+          <label for="asnApprovalMailCheck" class="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+            📧 Dispatch official ASN approval notification &amp; manifest via SMTP
+          </label>
+        </div>
       </div>
+    </ng-template>
 
-      <div class="modal-body">
-        <div style="background-color: #F3E8FF; border: 1px solid #D8B4FE; padding: 12px; border-radius: 8px; font-size: 13px; color: #5B21B6; margin-bottom: 14px;">
-          <div>ASN Reference: <strong style="color: #4C1D95;">{{ targetAsnForApproval.asnNumber }}</strong></div>
-          <div>Linked Purchase Orders: <strong>{{ targetAsnForApproval.poNumber }}</strong></div>
-          <div>Carrier &amp; Vehicle: <strong>{{ targetAsnForApproval.carrierName }}</strong> (Truck Plate: <strong>{{ targetAsnForApproval.truckPlateNumber }}</strong>)</div>
-          <div>Expected Arrival: <strong>{{ targetAsnForApproval.expectedArrivalDate }} {{ targetAsnForApproval.expectedArrivalTime }}</strong></div>
-        </div>
-
-        <div class="section-title">Shipped Products Manifest Summary ({{ targetAsnForApproval.items.length }} Items, {{ targetAsnForApproval.totalPackagesCount }} Packages)</div>
-        <div style="max-height: 140px; overflow-y: auto; margin-bottom: 14px; border: 1px solid #CBD5E1; border-radius: 6px;">
-          <table class="wms-table sub-items-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>PO Number</th>
-                <th>SKU Code</th>
-                <th>Description</th>
-                <th>Shipped Qty</th>
-                <th>UOM</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let item of targetAsnForApproval.items; let i = index">
-                <td>{{ i + 1 }}</td>
-                <td><span class="badge badge-navy-outline">{{ item.poNumber || targetAsnForApproval.poNumber }}</span></td>
-                <td><strong>{{ item.skuCode }}</strong></td>
-                <td>{{ item.skuDescription }}</td>
-                <td><strong style="color: #059669;">{{ item.shippedQty }}</strong></td>
-                <td>{{ item.uom }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" style="font-weight: 800; color: #0F172A;">Manager Authorization Remarks *</label>
-          <textarea [(ngModel)]="approvalRemarks" rows="2" class="form-input" style="font-weight: 600; color: #0F172A;" placeholder="Enter verification notes or approval authorization remarks..."></textarea>
-        </div>
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <p-button label="⚠️ Request Revision / Date Reschedule" severity="warn" [outlined]="true" (onClick)="onRejectAsn()" [disabled]="isSendingEmail"></p-button>
+        <p-button
+          [label]="isSendingEmail ? '⏳ Delivering Email...' : '✓ Approve ASN & Release to In Transit'"
+          severity="primary"
+          (onClick)="onApproveAsn()"
+          [disabled]="isSendingEmail"
+        ></p-button>
       </div>
-
-      <div class="modal-footer">
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" style="color: #D97706; border-color: #FCD34D; background-color: #FFFBEB;" (click)="onRejectAsn()">
-            ⚠️ Request Revision / Date Reschedule
-          </button>
-          <button class="btn btn-primary" style="background-color: #10B981; border-color: #059669;" (click)="onApproveAsn()">
-            ✓ Approve ASN &amp; Release to In Transit
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+    </ng-template>
+  </p-dialog>
 
   <!-- Modal 5: Creator Edit & Resubmit ASN Modal -->
-  <div *ngIf="showEditModal && targetAsnForEdit" class="modal-overlay" (click)="showEditModal = false">
-    <div class="modal-card po-modal-card" (click)="$event.stopPropagation()" style="max-width: 650px;">
-      <div class="modal-header" style="background-color: #D97706;">
+  <p-dialog
+    [visible]="showEditModal && !!targetAsnForEdit"
+    (visibleChange)="showEditModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '750px' }">
+    <ng-template pTemplate="header">
+      <div *ngIf="targetAsnForEdit" class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 uppercase tracking-wider border border-amber-200 dark:border-amber-800">Delivery Reschedule &amp; Revision</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Resubmit ASN Notice ({{ targetAsnForEdit.asnNumber }})</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="targetAsnForEdit" class="flex flex-col gap-4 py-2">
+        <div *ngIf="targetAsnForEdit.managerRejectionComment"
+             class="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-xs">
+          <div class="font-bold text-rose-900 dark:text-rose-300 uppercase text-[10px] mb-1">⚠️ Manager Comment &amp; Reschedule Request:</div>
+          <div class="text-rose-800 dark:text-rose-200 font-semibold">"{{ targetAsnForEdit.managerRejectionComment }}"</div>
+        </div>
+
+        <div class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-slate-800">
+          1. Reschedule Delivery Date &amp; Transport Info
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Expected Arrival Date *</label>
+            <input type="date" pInputText [(ngModel)]="editExpectedArrivalDate" class="w-full text-xs" required />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Expected Arrival Time *</label>
+            <input type="time" pInputText [(ngModel)]="editExpectedArrivalTime" class="w-full text-xs" required />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Carrier Name</label>
+            <input type="text" pInputText [(ngModel)]="editCarrierName" class="w-full text-xs" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Vehicle Plate Number</label>
+            <input type="text" pInputText [(ngModel)]="editTruckPlateNumber" class="w-full text-xs font-mono" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Driver Name</label>
+            <input type="text" pInputText [(ngModel)]="editDriverName" class="w-full text-xs" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Driver Contact Phone</label>
+            <input type="text" pInputText [(ngModel)]="editDriverPhone" class="w-full text-xs font-mono" />
+          </div>
+        </div>
+
+        <div class="relative">
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Updated Transit &amp; Revision Notes</label>
+            <span class="text-[11px] text-slate-400">Type <strong>&#64;username</strong> to tag &amp; notify</span>
+          </div>
+          <textarea
+            [(ngModel)]="editNotes"
+            (input)="onRemarksInput($event, 'editNotes')"
+            rows="2"
+            class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+            placeholder="Explain changes made or tag manager, e.g. @manager.bhiwandi rescheduled arrival..."></textarea>
+
+          <!-- User Mentions Autocomplete Popover -->
+          <div *ngIf="showMentionDropdown && mentionTargetField === 'editNotes'"
+               class="absolute bottom-full left-0 right-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 max-h-44 overflow-y-auto mb-1">
+            <div class="p-2 bg-slate-900 text-white dark:bg-slate-950 text-[11px] font-bold flex justify-between">
+              <span>👤 Select User to Tag</span>
+              <span>Matching Users</span>
+            </div>
+            <div *ngFor="let u of filteredMentionUsers"
+                 (click)="selectMentionUser(u)"
+                 class="p-2 flex items-center gap-2 cursor-pointer border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs">
+              <div class="w-6 h-6 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 flex items-center justify-center font-bold text-[10px]">
+                {{ u.name.charAt(0) }}
+              </div>
+              <div>
+                <div class="font-bold text-slate-900 dark:text-white">{{ u.name }} <span class="text-slate-400 font-normal">(&#64;{{ u.username }})</span></div>
+                <div class="text-[10px] text-slate-400">{{ u.role }} • {{ u.site || 'CFS Bhiwandi' }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showEditModal = false"></p-button>
+        <p-button label="Resubmit for Manager Approval" icon="pi pi-check" severity="primary" (onClick)="onResubmitAsn()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal 6: Standalone Direct ASN Email Modal -->
+  <p-dialog
+    [visible]="showManualEmailModal && !!targetAsnForEmail"
+    (visibleChange)="showManualEmailModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '600px' }">
+    <ng-template pTemplate="header">
+      <div *ngIf="targetAsnForEmail" class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200 uppercase tracking-wider border border-slate-300 dark:border-slate-700">Direct Email Gateway</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Dispatch ASN Manifest: {{ targetAsnForEmail.asnNumber }}</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="targetAsnForEmail" class="flex flex-col gap-4 py-2">
+        <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs flex flex-col gap-1">
+          <div>ASN: <strong class="font-mono text-slate-900 dark:text-white">{{ targetAsnForEmail.asnNumber }}</strong> | Supplier: <strong class="text-slate-900 dark:text-white">{{ targetAsnForEmail.supplierName }}</strong></div>
+          <div>Carrier: <strong class="text-slate-900 dark:text-white">{{ targetAsnForEmail.carrierName }}</strong> (<span class="font-mono">{{ targetAsnForEmail.truckPlateNumber }}</span>) | Driver: <strong class="text-slate-900 dark:text-white">{{ targetAsnForEmail.driverName }}</strong></div>
+          <div>Expected: <strong class="text-slate-900 dark:text-white">{{ targetAsnForEmail.expectedArrivalDate }} {{ targetAsnForEmail.expectedArrivalTime }}</strong></div>
+          <div>Items: <strong class="text-slate-900 dark:text-white">{{ targetAsnForEmail.items.length }} SKUs</strong> • {{ targetAsnForEmail.totalPackagesCount }} Packages ({{ targetAsnForEmail.totalWeightKg }} kg)</div>
+        </div>
+
         <div>
-          <span class="modal-tag" style="background-color: #FEF3C7; color: #B45309;">ASN Delivery Reschedule &amp; Revision</span>
-          <h3 class="modal-title" style="color: #FFFFFF;">Resubmit ASN Notice ({{ targetAsnForEdit.asnNumber }})</h3>
-        </div>
-        <button class="close-btn" style="color: #FFFFFF;" (click)="showEditModal = false">
-          <app-icon name="x" [size]="18"></app-icon>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <div *ngIf="targetAsnForEdit.managerRejectionComment" style="background-color: #FEF3C7; border: 1px solid #FCD34D; padding: 12px; border-radius: 8px; font-size: 13px; color: #92400E; margin-bottom: 14px;">
-          <div style="font-weight: 800; text-transform: uppercase; font-size: 11px; margin-bottom: 2px;">⚠️ Manager Comment &amp; Reschedule Request:</div>
-          <div style="font-weight: 600; color: #78350F;">"{{ targetAsnForEdit.managerRejectionComment }}"</div>
-        </div>
-
-        <div class="section-title">1. Reschedule Delivery Date &amp; Transport Info</div>
-        <div class="form-row-grid-2">
-          <div class="form-group">
-            <label class="form-label" style="font-weight: 800; color: #0F172A;">Expected Arrival Date *</label>
-            <input type="date" [(ngModel)]="editExpectedArrivalDate" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" style="font-weight: 800; color: #0F172A;">Expected Arrival Time *</label>
-            <input type="time" [(ngModel)]="editExpectedArrivalTime" class="form-input" required />
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Recipient Email Address *</label>
+          <input type="email" pInputText [(ngModel)]="manualRecipientEmail" class="w-full text-xs font-semibold" placeholder="supplier@domain.com or user@company.com" />
+          <div class="text-[11px] text-slate-400 mt-1">
+            The recipient will receive an itemized cargo manifest, driver and reefer specifications, and arrival authorization.
           </div>
         </div>
 
-        <div class="form-row-grid-2 margin-top-sm">
-          <div class="form-group">
-            <label class="form-label">Carrier Name</label>
-            <input type="text" [(ngModel)]="editCarrierName" class="form-input" />
+        <div *ngIf="manualEmailResult"
+             class="p-3 rounded-lg text-xs flex justify-between items-center"
+             [ngClass]="manualEmailResult.success ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-800'">
+          <div>
+            <strong *ngIf="manualEmailResult.success">✓ Success:</strong>
+            <strong *ngIf="!manualEmailResult.success">⚠️ Error:</strong>
+            {{ manualEmailResult.message }}
           </div>
-          <div class="form-group">
-            <label class="form-label">Vehicle Plate Number</label>
-            <input type="text" [(ngModel)]="editTruckPlateNumber" class="form-input" />
-          </div>
-        </div>
-
-        <div class="form-row-grid-2 margin-top-sm">
-          <div class="form-group">
-            <label class="form-label">Driver Name</label>
-            <input type="text" [(ngModel)]="editDriverName" class="form-input" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Driver Contact Phone</label>
-            <input type="text" [(ngModel)]="editDriverPhone" class="form-input" />
-          </div>
-        </div>
-
-        <div class="form-group margin-top-sm">
-          <label class="form-label">Updated Transit &amp; Revision Notes</label>
-          <textarea [(ngModel)]="editNotes" rows="2" class="form-input" placeholder="Explain changes made per manager feedback..."></textarea>
+          <span *ngIf="manualEmailResult.durationMs" class="font-mono text-[11px] opacity-80">⏱ {{ manualEmailResult.durationMs | number:'1.0-0' }}ms</span>
         </div>
       </div>
+    </ng-template>
 
-      <div class="modal-footer">
-        <div class="footer-buttons">
-          <button class="btn btn-secondary" (click)="showEditModal = false">Cancel</button>
-          <button class="btn btn-primary" style="background-color: #2563EB; border-color: #1D4ED8;" (click)="onResubmitAsn()">
-            ✓ Resubmit for Manager Approval
-          </button>
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showManualEmailModal = false" [disabled]="isManualSendingEmail"></p-button>
+        <p-button
+          [label]="isManualSendingEmail ? '⏳ Delivering Email...' : '📧 Send ASN Email'"
+          severity="primary"
+          (onClick)="onSendManualAsnEmail()"
+          [disabled]="isManualSendingEmail || !manualRecipientEmail"
+        ></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal 7: Automated ASN Email Dispatched Confirmation Modal -->
+  <p-dialog
+    [visible]="showEmailNotificationModal && !!sentEmailDetails"
+    (visibleChange)="showEmailNotificationModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '600px' }">
+    <ng-template pTemplate="header">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 uppercase tracking-wider border border-emerald-200 dark:border-emerald-800">Automated Dispatch Gateway</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">📧 ASN Approval Notice Dispatched</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="sentEmailDetails" class="flex flex-col gap-4 py-2">
+        <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs flex flex-col gap-1.5">
+          <div class="font-bold text-xs uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">
+            ✓ Delivery Confirmation
+          </div>
+          <div>ASN Number: <strong class="font-mono text-slate-900 dark:text-white">{{ sentEmailDetails.asnNumber }}</strong></div>
+          <div>Supplier Name: <strong class="text-slate-900 dark:text-white">{{ sentEmailDetails.supplierName }}</strong></div>
+          <div>Recipient Email: <strong class="text-slate-900 dark:text-white">{{ sentEmailDetails.supplierEmail }}</strong></div>
+          <div>Dispatched At: <strong class="text-slate-900 dark:text-white">{{ sentEmailDetails.sentAt }}</strong></div>
+          <div *ngIf="sentEmailDetails.durationMs">Delivery Latency: <span class="font-mono font-bold">⏱ {{ sentEmailDetails.durationMs | number:'1.0-0' }}ms</span></div>
+        </div>
+
+        <div *ngIf="!sentEmailDetails.success" class="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-800 text-xs">
+          <strong>⚠️ Notice:</strong> {{ sentEmailDetails.message }}
         </div>
       </div>
-    </div>
-  </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <p-button label="Close Window" severity="primary" (onClick)="showEmailNotificationModal = false"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
 </div>

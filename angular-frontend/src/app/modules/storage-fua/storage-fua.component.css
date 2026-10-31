@@ -1,78 +1,50 @@
-.storage-fua-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.page-title {
-  font-size: 20px;
-  font-weight: 800;
-  color: #0F172A;
-  margin: 0;
-}
-
-.page-desc {
-  font-size: 13px;
-  color: #64748B;
-  margin: 0;
-}
-
-.fua-code {
-  font-weight: 700;
-  color: var(--brand-navy);
-}
-
-.sku-code {
-  font-weight: 600;
-}
-
-.sku-desc {
-  font-size: 11px;
-  color: #64748B;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 4px;
-}
-
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-card {
-  width: 420px;
-}
-
-.modal-title-sm {
-  font-size: 16px;
-  font-weight: 700;
-  margin-bottom: 14px;
-}
-
-.form-label {
-  font-size: 12px;
-  font-weight: 600;
+:host {
   display: block;
-  margin-bottom: 4px;
-}
-
-.form-input {
   width: 100%;
-  padding: 8px;
-  border-radius: 6px;
-  border: 1px solid #CBD5E1;
 }
 
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th {
+  background-color: #f8fafc;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr {
+  transition: background-color 0.15s ease;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr:hover {
+  background-color: #f8fafc;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.875rem;
+  color: #1e293b;
+}
+
+:host ::ng-deep .p-dialog {
+  border-radius: 0.75rem;
+  overflow: hidden;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+:host ::ng-deep .p-dialog .p-dialog-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+:host ::ng-deep .p-dialog .p-dialog-content {
+  padding: 1.5rem;
+}
+
+:host ::ng-deep .p-dialog .p-dialog-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #f1f5f9;
 }

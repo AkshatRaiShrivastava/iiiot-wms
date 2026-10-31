@@ -8,4 +8,5 @@ public interface IInventoryService
     Task<IEnumerable<FuaItem>> GetAllFuasAsync();
     Task<IEnumerable<LocationNode>> GetAllLocationsAsync();
     Task<IEnumerable<CycleCountVariance>> GetAllCycleVariancesAsync();
+    Task<IEnumerable<ItemWiseInventoryDto>> GetItemWiseInventoryAsync(string? site = null);
 }

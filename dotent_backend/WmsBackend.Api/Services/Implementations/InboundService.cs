@@ -16,12 +16,12 @@ public class InboundService : IInboundService
 
     public async Task<IEnumerable<GrnItem>> GetAllGrnsAsync()
     {
-        return await _db.Grns.Include(g => g.LineItems).AsNoTracking().ToListAsync();
+        return await _db.Grns.Include(g => g.LineItems).Include(g => g.Pallets).AsNoTracking().ToListAsync();
     }
 
     public async Task<GrnItem?> GetGrnByIdAsync(string id)
     {
-        return await _db.Grns.Include(g => g.LineItems).FirstOrDefaultAsync(g => g.Id == id);
+        return await _db.Grns.Include(g => g.LineItems).Include(g => g.Pallets).FirstOrDefaultAsync(g => g.Id == id);
     }
 
     public async Task<IEnumerable<PurchaseOrder>> GetAllPurchaseOrdersAsync()

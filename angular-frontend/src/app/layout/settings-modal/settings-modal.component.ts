@@ -2,9 +2,14 @@ import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { SiteName, UserSettings } from '../../core/models/wms.types';
 
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { IconComponent } from '../../core/components/icon/icon.component';
+
 @Component({
   selector: 'app-settings-modal',
-  standalone: false,
+  standalone: true,
+  imports: [CommonModule, FormsModule, IconComponent],
   templateUrl: './settings-modal.component.html',
   styleUrl: './settings-modal.component.css',
 })

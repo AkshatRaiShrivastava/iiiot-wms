@@ -192,9 +192,12 @@ public class SuperuserController : ControllerBase
         var company = await _context.ParentCompanies.FindAsync(id);
         if (company == null) return NotFound("Parent company not found.");
 
-        _context.ParentCompanies.Remove(company);
+        company.IsDeleted = true;
+        company.Status = "Inactive";
+        company.DeletedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        _context.Entry(company).State = EntityState.Modified;
         await _context.SaveChangesAsync();
-        return Ok(new { message = $"Parent company {id} deleted successfully." });
+        return Ok(new { message = $"Parent company {id} deactivated (soft-deleted) successfully." });
     }
 
     // --- 2. ADMIN SCOPE GOVERNANCE (FACILITY-SPECIFIC DELEGATED ADMINS) ---
@@ -243,8 +246,11 @@ public class SuperuserController : ControllerBase
         var assignment = await _context.AdminScopeAssignments.FindAsync(id);
         if (assignment == null) return NotFound("Admin scope assignment not found.");
 
-        _context.AdminScopeAssignments.Remove(assignment);
+        assignment.IsDeleted = true;
+        assignment.Status = "Inactive";
+        assignment.DeletedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        _context.Entry(assignment).State = EntityState.Modified;
         await _context.SaveChangesAsync();
-        return Ok(new { message = $"Admin scope assignment {id} deleted successfully." });
+        return Ok(new { message = $"Admin scope assignment {id} deactivated (soft-deleted) successfully." });
     }
 }

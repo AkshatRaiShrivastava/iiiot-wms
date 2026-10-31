@@ -1,4 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { IconComponent } from '../../core/components/icon/icon.component';
+import { Component, OnInit, HostListener } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 
 export interface RootSuperuserItem {
@@ -31,13 +35,28 @@ export interface ParentCompanyItem {
 
 @Component({
   selector: 'app-superuser-governance',
-  standalone: false,
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    IconComponent,
+  ],
   templateUrl: './superuser-governance.component.html',
   styleUrl: './superuser-governance.component.css',
 })
 export class SuperuserGovernanceComponent implements OnInit {
   activeTab: 'companies' | 'warehouses' | 'treeMap' = 'companies';
   searchQuery = '';
+
+  // Search, Filter & Sort State
+  statusFilter: 'ALL' | 'Active' | 'Inactive' = 'ALL';
+  industryFilter: string = 'ALL';
+  facilityTypeFilter: string = 'ALL';
+  sortColumn: string = 'code';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  showFilterPopover = false;
 
   // 1. SINGLETON ROOT SUPERUSER (ONE ONLY)
   rootSuperuser: RootSuperuserItem = {
@@ -112,6 +131,146 @@ export class SuperuserGovernanceComponent implements OnInit {
   loadDemoData(): void {
     this.wmsService.loadDemoEnterpriseData();
     this.lastCompletedStep = null;
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (!target.closest('.filter-popover-container')) {
+      this.showFilterPopover = false;
+    }
+  }
+
+  // --- Filter & Sort Methods ---
+  toggleFilterPopover(): void {
+    this.showFilterPopover = !this.showFilterPopover;
+  }
+
+  setStatusFilter(status: 'ALL' | 'Active' | 'Inactive'): void {
+    this.statusFilter = status;
+  }
+
+  setIndustryFilter(ind: string): void {
+    this.industryFilter = ind;
+  }
+
+  setFacilityTypeFilter(type: string): void {
+    this.facilityTypeFilter = type;
+  }
+
+  resetFilters(): void {
+    this.statusFilter = 'ALL';
+    this.industryFilter = 'ALL';
+    this.facilityTypeFilter = 'ALL';
+    this.searchQuery = '';
+  }
+
+  get activeFiltersCount(): number {
+    let count = 0;
+    if (this.statusFilter !== 'ALL') count++;
+    if (this.industryFilter !== 'ALL') count++;
+    if (this.facilityTypeFilter !== 'ALL') count++;
+    return count;
+  }
+
+  get uniqueIndustries(): string[] {
+    return ['ALL', ...Array.from(new Set(this.parentCompanies.map((c) => c.industry).filter(Boolean) as string[]))];
+  }
+
+  get uniqueFacilityTypes(): string[] {
+    return ['ALL', ...Array.from(new Set(this.warehouses.map((w) => w.type).filter(Boolean) as string[]))];
+  }
+
+  get activeCompaniesCount(): number {
+    return this.parentCompanies.filter((c) => c.status === 'Active').length;
+  }
+
+  get activeWarehousesCount(): number {
+    return this.warehouses.filter((w) => (w.status || 'Active') === 'Active').length;
+  }
+
+  get filteredParentCompanies(): ParentCompanyItem[] {
+    let list = [...this.parentCompanies];
+    if (this.statusFilter !== 'ALL') {
+      list = list.filter((c) => c.status === this.statusFilter);
+    }
+    if (this.industryFilter !== 'ALL') {
+      list = list.filter((c) => c.industry === this.industryFilter);
+    }
+    if (this.searchQuery.trim()) {
+      const q = this.searchQuery.toLowerCase();
+      list = list.filter(
+        (c) =>
+          (c.code && c.code.toLowerCase().includes(q)) ||
+          (c.name && c.name.toLowerCase().includes(q)) ||
+          (c.legalName && c.legalName.toLowerCase().includes(q)) ||
+          (c.taxId && c.taxId.toLowerCase().includes(q)) ||
+          (c.industry && c.industry.toLowerCase().includes(q)) ||
+          (c.headquarters && c.headquarters.toLowerCase().includes(q)) ||
+          (c.country && c.country.toLowerCase().includes(q)) ||
+          (c.contactEmail && c.contactEmail.toLowerCase().includes(q)) ||
+          (c.contactPhone && c.contactPhone.toLowerCase().includes(q))
+      );
+    }
+    return list.sort((a, b) => {
+      let valA: any = (a as any)[this.sortColumn] ?? '';
+      let valB: any = (b as any)[this.sortColumn] ?? '';
+      if (typeof valA === 'string') {
+        valA = valA.toLowerCase();
+        valB = (valB as string).toLowerCase();
+      }
+      if (valA < valB) return this.sortDirection === 'asc' ? -1 : 1;
+      if (valA > valB) return this.sortDirection === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
+
+  get filteredWarehouses(): any[] {
+    let list = [...this.warehouses];
+    if (this.statusFilter !== 'ALL') {
+      list = list.filter((w) => (w.status || 'Active') === this.statusFilter);
+    }
+    if (this.facilityTypeFilter !== 'ALL') {
+      list = list.filter((w) => w.type === this.facilityTypeFilter);
+    }
+    if (this.searchQuery.trim()) {
+      const q = this.searchQuery.toLowerCase();
+      list = list.filter(
+        (w) =>
+          (w.code && w.code.toLowerCase().includes(q)) ||
+          (w.name && w.name.toLowerCase().includes(q)) ||
+          (w.shortName && w.shortName.toLowerCase().includes(q)) ||
+          (w.type && w.type.toLowerCase().includes(q)) ||
+          (w.locatorControl && w.locatorControl.toLowerCase().includes(q)) ||
+          (w.lpnPrefix && w.lpnPrefix.toLowerCase().includes(q)) ||
+          (this.getCompanyName(w.companyId) && this.getCompanyName(w.companyId).toLowerCase().includes(q))
+      );
+    }
+    return list.sort((a, b) => {
+      let valA: any = (a as any)[this.sortColumn] ?? '';
+      let valB: any = (b as any)[this.sortColumn] ?? '';
+      if (typeof valA === 'string') {
+        valA = valA.toLowerCase();
+        valB = (valB as string).toLowerCase();
+      }
+      if (valA < valB) return this.sortDirection === 'asc' ? -1 : 1;
+      if (valA > valB) return this.sortDirection === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
+
+  toggleSort(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) return '⇅';
+    return this.sortDirection === 'asc' ? '▲' : '▼';
   }
 
   // --- PROGRESSIVE ONBOARDING PIPELINE FLOW ---

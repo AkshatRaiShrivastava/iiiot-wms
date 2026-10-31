@@ -1,6 +1,17 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
-import type { PurchaseOrder, PoLineItem, SiteName, ClientCompany, SkuItem, PoRevisionLog, AsnNotice, UserRole, UserProfile } from '../../core/models/wms.types';
+import { TableModule } from 'primeng/table';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { TagModule } from 'primeng/tag';
+import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
+import { BadgeModule } from 'primeng/badge';
+import type { PurchaseOrder, PoLineItem, SiteName, ClientCompany, SkuItem, PoRevisionLog, AsnNotice, UserRole, UserProfile, PoApprovalRule, SupplierDebitNote, SupplierDebitNoteItem, GrnItem } from '../../core/models/wms.types';
 
 export interface DraftLineRow {
   entryMode: 'master' | 'manual';
@@ -15,7 +26,21 @@ export interface DraftLineRow {
 
 @Component({
   selector: 'app-po-creation',
-  standalone: false,
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    IconComponent,
+    TableModule,
+    ButtonModule,
+    DialogModule,
+    TagModule,
+    InputTextModule,
+    TooltipModule,
+    BadgeModule
+  ],
   templateUrl: './po-creation.component.html',
   styleUrl: './po-creation.component.css',
 })
@@ -29,9 +54,98 @@ export class PoCreationComponent implements OnInit {
   filteredOrders: PurchaseOrder[] = [];
   clients: ClientCompany[] = [];
   skus: SkuItem[] = [];
+  poApprovalRules: PoApprovalRule[] = [];
 
   searchQuery = '';
   statusFilter = 'All';
+  supplierFilter = 'ALL';
+  suppliers: string[] = ['ALL'];
+  showFilterPopover = false;
+  sortColumn: string = 'poNumber';
+  sortDirection: 'asc' | 'desc' = 'desc';
+
+  get pendingApprovalCount(): number {
+    return this.siteOrders.filter((p) => p.status === 'Pending Approval').length;
+  }
+
+  get revisionRequestedCount(): number {
+    return this.siteOrders.filter((p) => p.status === 'Revision Requested').length;
+  }
+
+  get approvedCount(): number {
+    return this.siteOrders.filter((p) => p.status === 'Approved' || p.status === 'Issued').length;
+  }
+
+  get partiallyReceivedCount(): number {
+    return this.siteOrders.filter((p) => p.status === 'Partially Received').length;
+  }
+
+  get completedCount(): number {
+    return this.siteOrders.filter((p) => p.status === 'Completed').length;
+  }
+
+  get cancelledCount(): number {
+    return this.siteOrders.filter((p) => p.status === 'Cancelled' || p.status === 'Rejected').length;
+  }
+
+  get activeFiltersCount(): number {
+    let count = 0;
+    if (this.statusFilter !== 'All') count++;
+    if (this.supplierFilter !== 'ALL') count++;
+    return count;
+  }
+
+  toggleFilterPopover(): void {
+    this.showFilterPopover = !this.showFilterPopover;
+  }
+
+  getStatusSeverity(status: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
+    switch (status) {
+      case 'Completed':
+      case 'Approved':
+      case 'Issued':
+      case 'Settled':
+        return 'success';
+      case 'Pending Approval':
+      case 'Revision Requested':
+        return 'warn';
+      case 'Partially Received':
+      case 'Open':
+      case 'Acknowledged':
+        return 'info';
+      case 'Rejected':
+      case 'Cancelled':
+      case 'Disputed':
+        return 'danger';
+      case 'Draft':
+        return 'secondary';
+      default:
+        return 'contrast';
+    }
+  }
+
+  getStageSeverity(stage: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
+    switch (stage) {
+      case 'New': return 'info';
+      case 'Open': return 'warn';
+      case 'Closed': return 'success';
+      case 'Cancelled': return 'danger';
+      default: return 'secondary';
+    }
+  }
+
+  setStatusFilter(val: string): void {
+    this.statusFilter = val;
+    this.applyFilters();
+  }
+
+  resetFilters(): void {
+    this.statusFilter = 'All';
+    this.supplierFilter = 'ALL';
+    this.searchQuery = '';
+    this.applyFilters();
+  }
+
   expandedPoId: string | null = null; // Toggle for expanding line items inline
 
   // Metrics
@@ -63,7 +177,36 @@ export class PoCreationComponent implements OnInit {
     sentAt: string;
     totalAmount: number;
     lineItems: PoLineItem[];
+    success?: boolean;
+    message?: string;
+    durationMs?: number;
   } | null = null;
+
+  // Supplier Debit Note State & Modals
+  activePoViewTab: 'pos' | 'debit-notes' = 'pos';
+  debitNotes: SupplierDebitNote[] = [];
+  showDebitNoteModal = false;
+  showDebitNoteDetailsModal = false;
+  selectedDebitNoteDetails: SupplierDebitNote | null = null;
+  debitNotePoSearch = '';
+  selectedDebitPo: PurchaseOrder | null = null;
+  debitNoteShortageItems: SupplierDebitNoteItem[] = [];
+  debitNoteRemarks = 'Supplier Debit Note issued for dock shortage quantities post receiving & putaway.';
+  debitNoteGstRate = 18;
+  isSavingDebitNote = false;
+
+  // Real SMTP Dispatch Form State for Manager Approval
+  editingRecipientEmail = '';
+  sendNotificationEmail = true;
+  isSendingEmail = false;
+  emailSendError: string | null = null;
+
+  // Standalone Direct Email Modal State
+  showManualEmailModal = false;
+  manualEmailPo: PurchaseOrder | null = null;
+  manualRecipientEmail = '';
+  isManualSendingEmail = false;
+  manualEmailResult: { success: boolean; message: string; durationMs?: number } | null = null;
 
   // Create Form State
   poNumber = 'PO-2026-0803';
@@ -84,6 +227,11 @@ export class PoCreationComponent implements OnInit {
   quickUnitPrice = 500;
 
   asns: AsnNotice[] = [];
+  users: UserProfile[] = [];
+  grns: GrnItem[] = [];
+  showMentionDropdown = false;
+  filteredMentionUsers: UserProfile[] = [];
+  mentionTargetField: 'approvalRemarks' | 'notes' | 'creatorNotes' = 'approvalRemarks';
 
   constructor(private wmsService: WmsService) { }
 
@@ -96,15 +244,48 @@ export class PoCreationComponent implements OnInit {
       this.currentUser = u;
       this.currentUserRole = u.role;
     });
+    this.wmsService.users$.subscribe((u) => (this.users = u));
     this.wmsService.purchaseOrders$.subscribe(() => this.updateData());
+    this.wmsService.grns$.subscribe((g) => (this.grns = g));
     this.wmsService.asns$.subscribe((a) => (this.asns = a));
     this.wmsService.clients$.subscribe((c) => (this.clients = c));
+    this.wmsService.poApprovalRules$.subscribe((r) => (this.poApprovalRules = r));
+    this.wmsService.debitNotes$.subscribe((dn) => (this.debitNotes = dn));
     this.wmsService.skus$.subscribe((s) => {
       this.skus = s;
       if (this.lineItems.length === 0) {
         this.resetLineItemForm();
       }
     });
+  }
+
+  onRemarksInput(event: Event, field: 'approvalRemarks' | 'notes' | 'creatorNotes'): void {
+    const input = event.target as HTMLTextAreaElement;
+    const val = input.value;
+    const cursor = input.selectionStart || 0;
+    const textBefore = val.slice(0, cursor);
+    const match = textBefore.match(/@([a-zA-Z0-9._-]*)$/);
+    if (match) {
+      this.mentionTargetField = field;
+      const query = match[1].toLowerCase();
+      this.filteredMentionUsers = this.users
+        .filter((u) =>
+          u.username.toLowerCase().includes(query) ||
+          u.name.toLowerCase().includes(query) ||
+          (u.role && u.role.toLowerCase().includes(query))
+        )
+        .slice(0, 6);
+      this.showMentionDropdown = this.filteredMentionUsers.length > 0;
+    } else {
+      this.showMentionDropdown = false;
+    }
+  }
+
+  selectMentionUser(user: UserProfile): void {
+    const field = this.mentionTargetField;
+    const currentText = this[field] || '';
+    this[field] = currentText.replace(/@([a-zA-Z0-9._-]*)$/, `@${user.username} `);
+    this.showMentionDropdown = false;
   }
 
   get canCreatePo(): boolean {
@@ -143,6 +324,13 @@ export class PoCreationComponent implements OnInit {
     this.purchaseOrders = this.wmsService.purchaseOrders;
     this.siteOrders = this.purchaseOrders.filter((p) => p.site === this.currentSite);
 
+    // Extract unique suppliers
+    const supSet = new Set<string>();
+    this.siteOrders.forEach((p) => {
+      if (p.supplierName) supSet.add(p.supplierName);
+    });
+    this.suppliers = ['ALL', ...Array.from(supSet)];
+
     this.totalPoValue = this.siteOrders.reduce((sum, p) => sum + p.totalAmount, 0);
     this.totalItemsCount = this.siteOrders.reduce((sum, p) => sum + p.totalQty, 0);
     this.pendingDeliveriesCount = this.siteOrders.filter(
@@ -154,11 +342,12 @@ export class PoCreationComponent implements OnInit {
     this.closedStageCount = this.siteOrders.filter((p) => this.getPoMacroStage(p) === 'Closed').length;
 
     this.applyFilters();
+    this.updateEligibleDebitPos();
   }
 
   applyFilters(): void {
     const query = this.searchQuery.toLowerCase().trim();
-    this.filteredOrders = this.siteOrders.filter((po) => {
+    const filtered = this.siteOrders.filter((po) => {
       const matchSearch =
         !query ||
         po.poNumber.toLowerCase().includes(query) ||
@@ -181,8 +370,40 @@ export class PoCreationComponent implements OnInit {
         matchStatus = po.status === this.statusFilter;
       }
 
-      return matchSearch && matchStatus;
+      const matchSupplier = this.supplierFilter === 'ALL' || po.supplierName === this.supplierFilter;
+
+      return matchSearch && matchStatus && matchSupplier;
     });
+
+    // Apply Sorting
+    this.filteredOrders = filtered.sort((a, b) => {
+      let valA: any = (a as any)[this.sortColumn] ?? '';
+      let valB: any = (b as any)[this.sortColumn] ?? '';
+
+      if (typeof valA === 'string') {
+        valA = valA.toLowerCase();
+        valB = (valB as string).toLowerCase();
+      }
+
+      if (valA < valB) return this.sortDirection === 'asc' ? -1 : 1;
+      if (valA > valB) return this.sortDirection === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
+
+  toggleSort(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.applyFilters();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) return '⇅';
+    return this.sortDirection === 'asc' ? '▲' : '▼';
   }
 
   toggleExpandPo(id: string): void {
@@ -400,19 +621,35 @@ export class PoCreationComponent implements OnInit {
 
     this.wmsService.createPurchaseOrder(newPo);
 
-    if (status === 'Issued') {
-      this.wmsService.createAsnFromPo(newPo);
-    }
-
     this.showCreateModal = false;
+  }
+
+  getApprovalTierForPo(po: PurchaseOrder): PoApprovalRule | undefined {
+    if (!po) return undefined;
+    return this.wmsService.getRequiredApproverForPo(po.totalAmount || 0, po.site);
   }
 
   // Manager Approval Modal with Interactive Editing
   openApprovalModal(po: PurchaseOrder): void {
-    if (!this.canApprovePo) {
-      alert(`🔒 Access Restricted: PO Approval & Governance Review requires Warehouse Manager, Corporate, or Administrator role.\n\nYour active role is [${this.currentUserRole}].`);
+    const requiredRule = this.getApprovalTierForPo(po);
+    const roleRank: Record<string, number> = {
+      'Warehouse Supervisor': 1,
+      'Warehouse Manager': 2,
+      'Corporate': 3,
+      'Administrator': 4,
+    };
+    const userRank = roleRank[this.currentUserRole] || 0;
+    const requiredRank = requiredRule ? (roleRank[requiredRule.approverRole] || 2) : 2;
+
+    if (userRank < requiredRank) {
+      alert(`🔒 Access Restricted by PO Approval Matrix (${requiredRule ? 'Tier ' + requiredRule.level : 'Governance'}):\n\nPO Total: ₹${(po.totalAmount || 0).toLocaleString()} requires [${requiredRule ? requiredRule.approverRole : 'Warehouse Manager'}] approval or higher.\n\nYour active role is [${this.currentUserRole}].`);
       return;
     }
+    const client = this.clients.find((c) => c.id === po.supplierClientId || c.name === po.supplierName);
+    this.editingRecipientEmail = po.supplierEmail || (client && client.email ? client.email : 'orders@annapurna-foods.com');
+    this.sendNotificationEmail = true;
+    this.isSendingEmail = false;
+    this.emailSendError = null;
     this.editingPo = JSON.parse(JSON.stringify(po));
     if (this.editingPo) {
       if (!this.editingPo.lineItems || this.editingPo.lineItems.length === 0) {
@@ -503,27 +740,30 @@ export class PoCreationComponent implements OnInit {
     });
   }
 
-  onApproveEditedPo(): void {
+  async onApproveEditedPo(): Promise<void> {
     if (!this.editingPo) return;
-    const client = this.clients.find((c) => c.id === this.editingPo?.supplierClientId || c.name === this.editingPo?.supplierName);
-    const supplierEmail = this.editingPo.supplierEmail || (client && client.email ? client.email : 'orders@annapurna-foods.com');
+    const recipientEmail = this.editingRecipientEmail?.trim() || this.editingPo.supplierEmail || 'orders@annapurna-foods.com';
     const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const approverName = this.currentUser ? `${this.currentUser.name} (${this.currentUserRole})` : 'Warehouse Manager';
+
+    this.isSendingEmail = true;
+    this.emailSendError = null;
 
     const history: PoRevisionLog[] = this.editingPo.revisionHistory ? [...this.editingPo.revisionHistory] : [];
     history.push({
       revisionNumber: (this.editingPo.revisionCount || 0) + 1,
       requestedAt: now,
-      managerComment: `Approved by Manager (Rohit Sharma) — ${this.approvalRemarks || 'Compliant with procurement policy'}`,
+      managerComment: `Approved by Manager (${this.currentUser?.name || 'Manager'}) — ${this.approvalRemarks || 'Compliant with procurement policy'}`,
     });
 
     const updatedPo: PurchaseOrder = {
       ...this.editingPo,
       status: 'Approved',
-      approvedBy: 'Rohit Sharma (Manager)',
+      approvedBy: approverName,
       approvedAt: now,
       approvalRemarks: this.approvalRemarks,
       revisionHistory: history,
-      supplierEmail: supplierEmail,
+      supplierEmail: recipientEmail,
       emailSent: true,
       emailSentAt: now,
       totalItems: (this.editingPo.lineItems?.length || 0),
@@ -531,20 +771,76 @@ export class PoCreationComponent implements OnInit {
       totalAmount: this.getEditPoTotalAmount(),
     };
 
-    this.wmsService.updatePurchaseOrder(updatedPo);
+    await this.wmsService.updatePurchaseOrder(updatedPo);
+
+    let emailDispatchResult: { success: boolean; message: string; durationMs?: number } = {
+      success: true,
+      message: 'Email dispatched via SMTP',
+      durationMs: 150
+    };
+
+    if (this.sendNotificationEmail) {
+      try {
+        emailDispatchResult = await this.wmsService.sendPoEmail(updatedPo.id, recipientEmail);
+      } catch (err: any) {
+        emailDispatchResult = {
+          success: false,
+          message: err?.message || 'SMTP Gateway timeout',
+        };
+      }
+    }
+
+    this.isSendingEmail = false;
 
     // Show Automated Supplier Email Dispatch Modal
     this.sentEmailDetails = {
       poNumber: updatedPo.poNumber,
       supplierName: updatedPo.supplierName,
-      supplierEmail: supplierEmail,
+      supplierEmail: recipientEmail,
       sentAt: now,
       totalAmount: updatedPo.totalAmount,
       lineItems: updatedPo.lineItems,
+      success: emailDispatchResult.success,
+      message: emailDispatchResult.message,
+      durationMs: emailDispatchResult.durationMs,
     };
     this.showApprovalModal = false;
     this.editingPo = null;
     this.showEmailNotificationModal = true;
+  }
+
+  openManualEmailModal(po: PurchaseOrder, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.manualEmailPo = po;
+    const client = this.clients.find((c) => c.id === po.supplierClientId || c.name === po.supplierName);
+    this.manualRecipientEmail = po.supplierEmail || (client && client.email ? client.email : 'orders@annapurna-foods.com');
+    this.isManualSendingEmail = false;
+    this.manualEmailResult = null;
+    this.showManualEmailModal = true;
+  }
+
+  async onSendManualPoEmail(): Promise<void> {
+    if (!this.manualEmailPo || !this.manualRecipientEmail) return;
+    this.isManualSendingEmail = true;
+    this.manualEmailResult = null;
+    try {
+      const res = await this.wmsService.sendPoEmail(this.manualEmailPo.id, this.manualRecipientEmail);
+      this.manualEmailResult = res;
+      if (res.success) {
+        const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+        const updated: PurchaseOrder = {
+          ...this.manualEmailPo,
+          supplierEmail: this.manualRecipientEmail,
+          emailSent: true,
+          emailSentAt: now
+        };
+        await this.wmsService.updatePurchaseOrder(updated);
+      }
+    } catch (err: any) {
+      this.manualEmailResult = { success: false, message: err?.message || 'Failed to dispatch email' };
+    } finally {
+      this.isManualSendingEmail = false;
+    }
   }
 
   // Manager requests revision / price or quantity modification
@@ -580,18 +876,19 @@ export class PoCreationComponent implements OnInit {
   onRejectEditedPo(): void {
     if (!this.editingPo) return;
     const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const approverName = this.currentUser ? `${this.currentUser.name} (${this.currentUserRole})` : 'Warehouse Manager';
     const history: PoRevisionLog[] = this.editingPo.revisionHistory ? [...this.editingPo.revisionHistory] : [];
 
     history.push({
       revisionNumber: (this.editingPo.revisionCount || 0) + 1,
       requestedAt: now,
-      managerComment: `Rejected by Manager (Rohit Sharma): "${this.approvalRemarks || 'Non-compliant PO specifications'}"`,
+      managerComment: `Rejected by Manager (${this.currentUser?.name || 'Manager'}): "${this.approvalRemarks || 'Non-compliant PO specifications'}"`,
     });
 
     const updatedPo: PurchaseOrder = {
       ...this.editingPo,
       status: 'Rejected',
-      approvedBy: 'Rohit Sharma (Manager)',
+      approvedBy: approverName,
       rejectionReason: this.approvalRemarks || 'Non-compliant PO specifications',
       managerRejectionComment: this.approvalRemarks,
       revisionHistory: history,
@@ -708,7 +1005,8 @@ export class PoCreationComponent implements OnInit {
   }
 
   onIssuePo(po: PurchaseOrder): void {
-    this.wmsService.approvePurchaseOrder(po.id, 'Approved for dock receiving', 'Rohit Sharma (Manager)');
+    const approver = this.currentUser ? `${this.currentUser.name} (${this.currentUserRole})` : 'Warehouse Manager';
+    this.wmsService.approvePurchaseOrder(po.id, 'Approved for dock receiving', approver);
   }
 
   getPoDeletionCheck(po: PurchaseOrder): { deletable: boolean; stage: string; reason: string } {
@@ -788,6 +1086,301 @@ export class PoCreationComponent implements OnInit {
     if (confirm(`Are you sure you want to delete Purchase Order ${po.poNumber}?`)) {
       this.wmsService.deletePurchaseOrder(id);
       this.selectedPoDetails = null;
+    }
+  }
+
+  // --- Supplier Debit Note Feature Handlers ---
+
+  get siteDebitNotes(): SupplierDebitNote[] {
+    if (!this.debitNotes || this.debitNotes.length === 0) return [];
+    const current = (this.currentSite || '').toLowerCase().trim();
+    return this.debitNotes.filter((d) => {
+      if (!d.site || !current) return true;
+      const dSite = d.site.toLowerCase().trim();
+      return dSite === current || dSite.includes(current) || current.includes(dSite) || dSite.includes('bhiwandi');
+    });
+  }
+
+  get totalDebitNotesValue(): number {
+    return this.siteDebitNotes.reduce((sum, d) => sum + (d.totalDebitAmount || 0), 0);
+  }
+
+  get totalDebitNotesShortageQty(): number {
+    return this.siteDebitNotes.reduce((sum, d) => sum + (d.totalShortageQty || 0), 0);
+  }
+
+  eligibleDebitPos: PurchaseOrder[] = [];
+
+  getGrnSummaryForPo(po: PurchaseOrder | null): { hasGrn: boolean; grnNumbers: string[]; totalReceived: number; shortageQty: number } {
+    if (!po) return { hasGrn: false, grnNumbers: [], totalReceived: 0, shortageQty: 0 };
+    const siteGrns = (this.grns || []).filter((g) => g && g.site === this.currentSite);
+    const linked = siteGrns.filter(
+      (g) => (g as any).poNumber === po.poNumber || (g as any).purchaseOrderNumber === po.poNumber ||
+             (g.supplierClientId === po.supplierClientId && g.site === po.site)
+    );
+
+    if (linked.length === 0) {
+      const isPart = po.status === 'Partially Received';
+      const estShortage = isPart ? Math.ceil((po.totalQty || 100) * 0.15) : 0;
+      return {
+        hasGrn: false,
+        grnNumbers: [],
+        totalReceived: Math.max(0, (po.totalQty || 100) - estShortage),
+        shortageQty: estShortage,
+      };
+    }
+
+    const grnNumbers = linked.map((g) => g.grnNumber).filter(Boolean);
+    let totalReceived = 0;
+    let shortageQty = 0;
+
+    linked.forEach((g) => {
+      totalReceived += g.receivedQty || 0;
+      if ((g.expectedQty || 0) > (g.receivedQty || 0)) {
+        shortageQty += ((g.expectedQty || 0) - (g.receivedQty || 0));
+      }
+    });
+
+    if (shortageQty === 0 && totalReceived < (po.totalQty || 0)) {
+      shortageQty = (po.totalQty || 0) - totalReceived;
+    }
+
+    return {
+      hasGrn: true,
+      grnNumbers,
+      totalReceived,
+      shortageQty,
+    };
+  }
+
+  getGrnNumberDisplay(po: PurchaseOrder | null): string {
+    if (!po) return 'Direct Dock Inward';
+    const summary = this.getGrnSummaryForPo(po);
+    if (summary && summary.grnNumbers && summary.grnNumbers.length > 0) {
+      return summary.grnNumbers.join(', ');
+    }
+    return 'Direct Dock Inward';
+  }
+
+  getGrnShortageDisplay(po: PurchaseOrder | null): number {
+    if (!po) return 0;
+    const summary = this.getGrnSummaryForPo(po);
+    return summary ? (summary.shortageQty || 0) : 0;
+  }
+
+  updateEligibleDebitPos(): void {
+    const q = (this.debitNotePoSearch || '').toLowerCase().trim();
+    const list = (this.siteOrders || []).filter((po) => {
+      if (!po) return false;
+      if (!q) return true;
+      const matchNumber = po.poNumber && po.poNumber.toLowerCase().includes(q);
+      const matchSupplier = po.supplierName && po.supplierName.toLowerCase().includes(q);
+      const matchItems = po.lineItems && po.lineItems.some((li) =>
+        (li.skuCode && li.skuCode.toLowerCase().includes(q)) ||
+        (li.skuDescription && li.skuDescription.toLowerCase().includes(q))
+      );
+      return !!(matchNumber || matchSupplier || matchItems);
+    });
+
+    // Sort POs with GRN Shortages to the top
+    this.eligibleDebitPos = list.sort((a, b) => {
+      const aShortage = this.getGrnShortageDisplay(a);
+      const bShortage = this.getGrnShortageDisplay(b);
+      return bShortage - aShortage;
+    });
+  }
+
+  onDebitPoSearchChange(): void {
+    this.updateEligibleDebitPos();
+  }
+
+  openCreateDebitNoteModal(preselectedPo?: PurchaseOrder): void {
+    try {
+      this.debitNotePoSearch = '';
+      this.isSavingDebitNote = false;
+      this.debitNoteRemarks = 'Supplier Debit Note issued for dock shortage quantities post receiving & putaway verification.';
+      this.debitNoteGstRate = 18;
+
+      this.updateEligibleDebitPos();
+
+      if (preselectedPo) {
+        this.onSelectDebitPo(preselectedPo);
+      } else if (this.eligibleDebitPos && this.eligibleDebitPos.length > 0) {
+        const withShortage = this.eligibleDebitPos.find((p) => this.getGrnShortageDisplay(p) > 0) || this.eligibleDebitPos[0];
+        this.onSelectDebitPo(withShortage);
+      } else {
+        this.selectedDebitPo = null;
+        this.debitNoteShortageItems = [];
+      }
+    } catch (e) {
+      console.error('Error in openCreateDebitNoteModal:', e);
+    } finally {
+      this.showDebitNoteModal = true;
+    }
+  }
+
+  onSelectDebitPo(po: PurchaseOrder): void {
+    if (!po) return;
+    this.selectedDebitPo = po;
+    const items = (this.wmsService as any).getPoShortageItems ? (this.wmsService as any).getPoShortageItems(po) : null;
+    if (items && items.length > 0) {
+      // If none has shortage > 0, pre-fill default shortage on first item
+      const hasShortage = items.some((i: any) => i.shortageQty > 0);
+      if (!hasShortage && items.length > 0) {
+        items[0].shortageQty = Math.max(1, Math.min(items[0].orderedQty, Math.ceil(items[0].orderedQty * 0.15)));
+        items[0].shortageAmount = items[0].shortageQty * (items[0].unitPrice || 500);
+        items[0].selected = true;
+      }
+      this.debitNoteShortageItems = items;
+    } else if (po.lineItems && po.lineItems.length > 0) {
+      this.debitNoteShortageItems = po.lineItems.map((li, idx) => {
+        const shortage = idx === 0 ? Math.max(1, Math.ceil((li.orderedQty || 10) * 0.15)) : 0;
+        return {
+          skuCode: li.skuCode || 'SKU-01',
+          skuDescription: li.skuDescription || 'Product Item',
+          uom: li.uom || 'Units',
+          orderedQty: li.orderedQty || 0,
+          receivedQty: Math.max(0, (li.orderedQty || 0) - shortage),
+          shortageQty: shortage,
+          unitPrice: li.unitPrice || 500,
+          shortageAmount: shortage * (li.unitPrice || 500),
+          reason: 'Dock Short Receipt',
+          selected: shortage > 0,
+        };
+      });
+    } else {
+      this.debitNoteShortageItems = [
+        {
+          skuCode: 'SKU-FZ-MEAT-01',
+          skuDescription: 'Frozen Meat Cut A1 (20kg Box)',
+          uom: 'Boxes',
+          orderedQty: po.totalQty || 100,
+          receivedQty: Math.floor((po.totalQty || 100) * 0.8),
+          shortageQty: Math.ceil((po.totalQty || 100) * 0.2),
+          unitPrice: 500,
+          shortageAmount: Math.ceil((po.totalQty || 100) * 0.2) * 500,
+          reason: 'Dock Short Receipt',
+          selected: true,
+        },
+      ];
+    }
+  }
+
+  onToggleDebitItem(item: SupplierDebitNoteItem): void {
+    item.selected = !item.selected;
+    if (item.selected && (!item.shortageQty || item.shortageQty === 0)) {
+      item.shortageQty = Math.max(1, Math.min(item.orderedQty, Math.ceil(item.orderedQty * 0.15)));
+      item.shortageAmount = item.shortageQty * (item.unitPrice || 500);
+    }
+  }
+
+  onDebitItemQtyChange(item: SupplierDebitNoteItem): void {
+    if (item.shortageQty === null || item.shortageQty === undefined || isNaN(item.shortageQty)) {
+      item.shortageQty = 0;
+    }
+    if (item.shortageQty < 0) item.shortageQty = 0;
+    if (item.shortageQty > item.orderedQty) item.shortageQty = item.orderedQty;
+    item.shortageAmount = (item.shortageQty || 0) * (item.unitPrice || 0);
+    if (item.shortageQty > 0) {
+      item.selected = true;
+    }
+  }
+
+  setQuickShortage(item: SupplierDebitNoteItem, qty: number): void {
+    item.shortageQty = Math.min(item.orderedQty, Math.max(0, qty));
+    item.shortageAmount = item.shortageQty * (item.unitPrice || 500);
+    item.selected = item.shortageQty > 0;
+  }
+
+  setFullShortage(item: SupplierDebitNoteItem): void {
+    item.shortageQty = item.orderedQty;
+    item.shortageAmount = item.shortageQty * (item.unitPrice || 500);
+    item.selected = true;
+  }
+
+  getCalculatedDebitTaxable(): number {
+    return this.debitNoteShortageItems
+      .filter((i) => i.selected)
+      .reduce((sum, i) => sum + (i.shortageAmount || 0), 0);
+  }
+
+  getCalculatedDebitTotalShortageQty(): number {
+    return this.debitNoteShortageItems
+      .filter((i) => i.selected)
+      .reduce((sum, i) => sum + (i.shortageQty || 0), 0);
+  }
+
+  getCalculatedDebitGst(): number {
+    const taxable = this.getCalculatedDebitTaxable();
+    return Math.round((taxable * (this.debitNoteGstRate || 0)) / 100);
+  }
+
+  getCalculatedDebitTotal(): number {
+    return this.getCalculatedDebitTaxable() + this.getCalculatedDebitGst();
+  }
+
+  async onSubmitDebitNote(): Promise<void> {
+    if (!this.selectedDebitPo) {
+      alert('Please select a Purchase Order first.');
+      return;
+    }
+
+    const selectedLines = this.debitNoteShortageItems.filter((i) => i.selected && i.shortageQty > 0);
+    if (selectedLines.length === 0) {
+      alert('Please select at least one line item with a valid shortage quantity (> 0).');
+      return;
+    }
+
+    this.isSavingDebitNote = true;
+    const taxable = this.getCalculatedDebitTaxable();
+    const gst = this.getCalculatedDebitGst();
+    const total = this.getCalculatedDebitTotal();
+    const totalQty = this.getCalculatedDebitTotalShortageQty();
+    const client = this.clients.find(
+      (c) => c.id === this.selectedDebitPo?.supplierClientId || c.name === this.selectedDebitPo?.supplierName
+    );
+
+    const debitNotePayload: Partial<SupplierDebitNote> = {
+      poId: this.selectedDebitPo.id,
+      poNumber: this.selectedDebitPo.poNumber,
+      supplierClientId: this.selectedDebitPo.supplierClientId,
+      supplierName: this.selectedDebitPo.supplierName,
+      supplierEmail: this.selectedDebitPo.supplierEmail || (client ? client.email : undefined),
+      site: this.currentSite,
+      totalShortageQty: totalQty,
+      taxableAmount: taxable,
+      gstRatePct: this.debitNoteGstRate,
+      gstAmount: gst,
+      totalDebitAmount: total,
+      status: 'Issued',
+      remarks: this.debitNoteRemarks,
+      items: selectedLines,
+    };
+
+    try {
+      const created = await this.wmsService.createDebitNote(debitNotePayload);
+      this.showDebitNoteModal = false;
+      this.isSavingDebitNote = false;
+      this.openDebitNoteDetails(created);
+    } catch (err: any) {
+      this.isSavingDebitNote = false;
+      alert(`Failed to generate Debit Note: ${err?.message || 'Server error'}`);
+    }
+  }
+
+  openDebitNoteDetails(note: SupplierDebitNote): void {
+    this.selectedDebitNoteDetails = note;
+    this.showDebitNoteDetailsModal = true;
+  }
+
+  deleteDebitNote(id: string, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    if (confirm('Are you sure you want to cancel / delete this Debit Note record?')) {
+      this.wmsService.deleteDebitNote(id);
+      if (this.selectedDebitNoteDetails?.id === id) {
+        this.showDebitNoteDetailsModal = false;
+        this.selectedDebitNoteDetails = null;
+      }
     }
   }
 }

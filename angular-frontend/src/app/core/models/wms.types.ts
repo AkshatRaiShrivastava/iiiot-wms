@@ -124,11 +124,22 @@ export interface UserSettings {
 
 export interface ClientCompany {
   id: string;
+  clientCode?: string;
   name: string;
   gstin: string;
+  pan?: string;
   isClient: boolean;
   isProvider: boolean;
+  businessType?: string;
+  contactPerson?: string;
   email?: string;
+  phone?: string;
+  address?: string;
+  pincode?: string;
+  district?: string;
+  state?: string;
+  country?: string;
+  billingModel?: string;
   status: 'Active' | 'Inactive';
 }
 
@@ -148,6 +159,23 @@ export interface SkuItem {
   tareWeightKg?: number;
   weightTolerancePct?: number;
   unitPrice?: number;
+  category?: string;
+
+  // Item Dimensions and Cost (Unit / Each UOM Level)
+  unit_cost?: number;
+  unit_length?: number;
+  unit_width?: number;
+  unit_height?: number;
+  unit_weight?: number;
+  unit_volume?: number;
+
+  unitCost?: number;
+  unitLength?: number;
+  unitWidth?: number;
+  unitHeight?: number;
+  unitWeight?: number;
+  unitVolume?: number;
+  conversionFactor?: number;
 }
 
 export interface FuaItem {
@@ -178,6 +206,56 @@ export interface FuaItem {
   childLpns?: string[];
   parentLot?: string;
   genealogy?: LotGenealogyNode[];
+
+  // LPN Item Dimensions and Cost
+  unit_cost?: number;
+  unit_length?: number;
+  unit_width?: number;
+  unit_height?: number;
+  unit_weight?: number;
+  unit_volume?: number;
+  total_cost?: number;
+  total_weight_kg?: number;
+  total_volume?: number;
+
+  unitCost?: number;
+  unitLength?: number;
+  unitWidth?: number;
+  unitHeight?: number;
+  unitWeight?: number;
+  unitVolume?: number;
+  totalCost?: number;
+  totalWeightKg?: number;
+  totalVolume?: number;
+}
+
+export interface ItemLotSummary {
+  fuaCode: string;
+  lot: string;
+  expiry: string;
+  qty: number;
+  binLocation: string;
+  zone: string;
+  site: SiteName;
+  tempReading: number;
+  status: string;
+  clientName: string;
+}
+
+export interface ItemWiseInventory {
+  skuId: string;
+  skuCode: string;
+  skuName: string;
+  category: string;
+  uom: string;
+  totalOnHandQty: number;
+  availableQty: number;
+  qcHoldQty: number;
+  quarantinedQty: number;
+  reservedQty: number;
+  palletCount: number;
+  stockStatus: 'In Stock' | 'Low Stock' | 'Out of Stock';
+  lots: ItemLotSummary[];
 }
 
 export interface QcDispositionRecord {
@@ -205,6 +283,9 @@ export interface GrnLineItem {
   description: string;
   expectedQty: number;
   receivedQty: number;
+  passedQty?: number;
+  holdQty?: number;
+  failedQty?: number;
   damagedQty?: number;
   damageType?: string;
   damageProofUrls?: string[];
@@ -213,11 +294,13 @@ export interface GrnLineItem {
   visionStatus: 'Matched' | 'Shortage' | 'Overage' | 'Pending';
   qcStatus?: 'Passed' | 'Failed' | 'Hold' | 'Pending QC';
   qcRemarks?: string;
+  conversionFactor?: number;
 }
 
 export interface GrnItem {
   id: string;
   grnNumber: string;
+  poNumber?: string;
   date: string;
   supplierClientId: string;
   supplierName: string;
@@ -237,8 +320,60 @@ export interface GrnItem {
   site: SiteName;
   dock: string;
   assignedGateNumber?: string;
+  palletCount?: number;
+  palletType?: 'Euro (1200x800mm)' | 'Industrial (1200x1000mm)' | 'Plastic Hygienic Pallet' | 'Wooden ISPM-15' | 'Custom';
+  palletHeightM?: number;
+  palletGrossWeightKg?: number;
+  stackability?: 'Stackable (Max 2 Tiers)' | 'Non-Stackable (Fragile)' | 'Heavy Bottom Base Only';
+  targetTemperatureZone?: 'Deep Freeze (-25°C to -18°C)' | 'Chilled (+2°C to +4°C)' | 'Controlled Ambient (+15°C to +25°C)';
+  preAssignedZone?: string;
+  putawayStrategyDirective?: 'FEFO (First-Expired-First-Out)' | 'FIFO (First-In-First-Out)' | 'Velocity Fast-Pick';
+  pallets?: GrnPalletDetail[];
   lineItems: GrnLineItem[];
   requiredDocs: { name: string; received: boolean; mandatory: boolean }[];
+}
+
+export interface GrnPalletDetail {
+  id?: string;
+  grnItemId?: string;
+  grnNumber?: string;
+  palletNumber: number;
+  palletLpn: string;
+  skuCode: string;
+  skuDescription: string;
+  qty: number;
+  uom: string;
+  lotNumber: string;
+  expiryDate: string;
+  targetBin?: string;
+  targetZone?: string;
+  weightKg?: number;
+  palletType?: string;
+  stackable?: boolean;
+  status?: string;
+  conversionFactor?: number;
+  isFullPallet?: boolean;
+
+  // LPN Table Item Dimensions and Cost (Unit / Each UOM Level)
+  unit_cost?: number;
+  unit_length?: number;
+  unit_width?: number;
+  unit_height?: number;
+  unit_weight?: number;
+  unit_volume?: number;
+  total_cost?: number;
+  total_weight_kg?: number;
+  total_volume?: number;
+
+  unitCost?: number;
+  unitLength?: number;
+  unitWidth?: number;
+  unitHeight?: number;
+  unitWeight?: number;
+  unitVolume?: number;
+  totalCost?: number;
+  totalWeightKg?: number;
+  totalVolume?: number;
 }
 
 export interface PutawayTask {
@@ -259,6 +394,18 @@ export interface PutawayTask {
   status: 'Pending' | 'Assigned' | 'In Progress' | 'Confirmed';
   site: SiteName;
   tempCompatible: boolean;
+  clientId?: string;
+  clientName?: string;
+  lot?: string;
+  expiry?: string;
+  grnNumber?: string;
+  assignedGroup?: string;
+  assignedTo?: string;
+  assignedToUserId?: string;
+  assignedBy?: string;
+  assignedAt?: string;
+  completedBy?: string;
+  completedAt?: string;
 }
 
 export interface DispatchItem {
@@ -300,6 +447,82 @@ export interface CalendarTask {
   site: SiteName;
 }
 
+export type PickSlipGroupingRule = 'ORDER_PICKING' | 'ZONE_PICKING' | 'BULK_PICKING' | 'CLUSTER_PICKING';
+
+export interface WmsWaveTemplate {
+  id: string;
+  templateCode: string;
+  templateName: string;
+  site: string;
+  carrier?: string;
+  customerTier?: string;
+  timeFenceHours: number;
+  shipMethod?: string;
+  pickSlipGroupingRule: PickSlipGroupingRule;
+  autoAllocate: boolean;
+  autoPickConfirm: boolean;
+  enforceShipSets: boolean;
+  deliveryGroupingEnabled: boolean;
+  allocationStrategy: string;
+  isActive: boolean;
+  createdAt?: string;
+}
+
+export interface WmsDelivery {
+  id: string;
+  deliveryNumber: string;
+  customerId: string;
+  customerName: string;
+  shipToAddress: string;
+  carrier: string;
+  shipMethod: string;
+  site: string;
+  status: 'OPEN' | 'WAVED' | 'ALLOCATED' | 'LOADED' | 'CLOSED' | 'CANCELLED';
+  waveId?: string;
+  tripId?: string;
+  orderCount?: number;
+  totalLinesCount?: number;
+  totalWeightKg: number;
+  totalVolumeM3: number;
+  createdAt?: string;
+}
+
+export interface WmsPickSlip {
+  id: string;
+  pickSlipNumber: string;
+  waveId: string;
+  groupingRule: PickSlipGroupingRule;
+  zone?: string;
+  assignedOperator?: string;
+  equipmentCode?: string;
+  totalLines: number;
+  totalQty: number;
+  pickedQty?: number;
+  status: 'DISPATCHED' | 'IN_PICKING' | 'COMPLETED';
+  site?: string;
+  createdAt?: string;
+}
+
+export interface WmsWaveBuildRequestDto {
+  waveCode?: string;
+  site?: string;
+  carrier?: string;
+  priority?: string;
+  cutoffTime?: string;
+  operatorCount?: number;
+  templateId?: string;
+  pickSlipGroupingRule?: PickSlipGroupingRule;
+  deliveryGroupingEnabled: boolean;
+  enforceShipSets: boolean;
+  timeFenceHours?: number;
+  customerTier?: string;
+  shipMethod?: string;
+  autoAllocate?: boolean;
+  autoPickConfirm?: boolean;
+  selectedOrderIds: string[];
+  selectedDeliveryIds?: string[];
+}
+
 export interface WaveItem {
   id: string;
   waveCode: string;
@@ -315,6 +538,37 @@ export interface WaveItem {
   eta: string;
   status: 'Unallocated' | 'Allocated' | 'Released' | 'In Progress' | 'Complete';
   autoReleaseTime: string;
+  templateId?: string;
+  pickSlipGroupingRule?: PickSlipGroupingRule;
+  enforceShipSets?: boolean;
+  deliveryGroupingEnabled?: boolean;
+  waveNumber?: string;
+  orderCount?: number;
+  totalUnits?: number;
+}
+
+export interface OrderLine {
+  id: string;
+  orderId: string;
+  lineNumber: number;
+  skuCode: string;
+  skuDescription: string;
+  orderedQty: number;
+  allocatedQty: number;
+  pickedQty: number;
+  packedQty: number;
+  shippedQty: number;
+  uom: string;
+  requiredLotNumber?: string;
+  status: 'Unallocated' | 'Partially Allocated' | 'Allocated' | 'In Progress' | 'Picked' | 'Packed' | 'Shipped' | 'Cancelled';
+  cutoffTime?: string;
+  site?: string;
+  unitPrice?: number;
+  totalAmount?: number;
+  volumeM3?: number;
+  weightKg?: number;
+  shipSetCode?: string;
+  isShipSetRequired?: boolean;
 }
 
 export interface OrderItem {
@@ -326,8 +580,149 @@ export interface OrderItem {
   priority: 'Standard' | 'High' | 'Urgent';
   cutoffTime: string;
   waveId?: string;
-  status: 'Unallocated' | 'Allocated' | 'Released' | 'In Progress' | 'Complete';
+  status: 'Unallocated' | 'Allocated' | 'Released' | 'In Progress' | 'Complete' | 'Shipped';
   site: SiteName;
+  carrier?: string;
+  destinationCity?: string;
+  destinationAddress?: string;
+  shipToAddress?: string;
+  shipMethod?: string;
+  deliveryId?: string;
+  shipSetCode?: string;
+  isShipSetRequired?: boolean;
+  customerTier?: string;
+  scheduledShipDate?: string;
+  materialStatusCheckPassed?: boolean;
+  totalOrderedQty?: number;
+  totalAllocatedQty?: number;
+  totalPickedQty?: number;
+  totalShippedQty?: number;
+  totalAmount?: number;
+  totalVolumeM3?: number;
+  totalWeightKg?: number;
+  orderDate?: string;
+  notes?: string;
+  lines?: OrderLine[];
+}
+
+export interface WmsSoftAllocation {
+  id: string;
+  orderId: string;
+  orderLineId?: string;
+  waveId?: string;
+  fuaId: string;
+  lpn: string;
+  location: string;
+  skuCode: string;
+  allocatedQty: number;
+  status: 'RESERVED' | 'PICKED' | 'RELEASED' | 'CANCELLED';
+  reservationExpiresAt?: string;
+  allocatedBy?: string;
+  allocatedAt?: string;
+}
+
+export interface WmsCartonBoxMaster {
+  id: string;
+  boxCode: string;
+  boxName: string;
+  lengthM: number;
+  widthM: number;
+  heightM: number;
+  maxVolumeM3: number;
+  maxWeightKg: number;
+  tareWeightKg: number;
+  boxType: string;
+  barcodePrefix?: string;
+  isActive: boolean;
+}
+
+export interface CartonLineItem {
+  id: string;
+  cartonId: string;
+  orderId: string;
+  orderLineId?: string;
+  skuCode: string;
+  packedQty: number;
+  lotNumber?: string;
+  pickedLpn?: string;
+  packedAt?: string;
+}
+
+export interface WmsDockStagingMapping {
+  id: string;
+  dockDoorNumber: string;
+  stagingLaneLocation: string;
+  carrierCode?: string;
+  currentDispatchId?: string;
+  status: 'AVAILABLE' | 'OCCUPIED' | 'RESERVED';
+  updatedAt?: string;
+}
+
+export interface CartonPackItem {
+  skuCode: string;
+  skuDescription?: string;
+  qty: number;
+  weightKg: number;
+  volumeM3: number;
+}
+
+export interface CartonPackageDetail {
+  packageNumber: number;
+  boxTypeCode: string;
+  description: string;
+  lengthM: number;
+  widthM: number;
+  heightM: number;
+  maxVolumeM3: number;
+  calculatedVolumeM3: number;
+  volumeUtilizationPct: number;
+  maxWeightKg: number;
+  calculatedWeightKg: number;
+  items: CartonPackItem[];
+}
+
+export interface CartonizationResult {
+  orderId: string;
+  suggestedBoxCode: string;
+  totalCalculatedVolumeM3: number;
+  totalCalculatedWeightKg: number;
+  description: string;
+  packages?: CartonPackageDetail[];
+  totalCartonsRequired?: number;
+}
+
+export interface WmsTaskTypeRule {
+  id: string;
+  ruleCode: string;
+  ruleName: string;
+  priority: number;
+  taskType: 'FORKLIFT' | 'REACH_TRUCK' | 'PALLET_JACK' | 'CART' | string;
+  minWeightKg?: number;
+  maxWeightKg?: number;
+  minRackLevel?: number;
+  maxRackLevel?: number;
+  packagingLevel?: 'Full_Pallet' | 'Case' | 'Piece' | string;
+  zone?: string;
+  requiredEquipment: string;
+  requiredSkill?: string;
+  isActive: boolean;
+  createdAt?: string;
+}
+
+export interface ShortPickRequestDto {
+  actualFoundQty: number;
+  exceptionReason: string;
+  operatorName?: string;
+  toLpn?: string;
+}
+
+export interface ShortPickResultDto {
+  taskId: string;
+  confirmedQty: number;
+  shortQty: number;
+  cycleCountTaskId?: string;
+  replacementTaskId?: string;
+  message: string;
 }
 
 export interface PickTask {
@@ -344,8 +739,25 @@ export interface PickTask {
   coordY?: number;
   coordZ?: number;
   visionStatus: 'Matched' | 'Scanning' | 'Short';
-  status: 'Assigned' | 'In Progress' | 'Complete' | 'Exception';
+  status: 'Assigned' | 'In Progress' | 'Complete' | 'Exception' | 'ShortComplete';
   site: SiteName;
+  orderId?: string;
+  orderLineId?: string;
+  allocatedFuaId?: string;
+  toLpn?: string;
+  toLocation?: string;
+  taskType?: string;
+  allocatedQty?: number;
+  pickedQty?: number;
+  pickSlipId?: string;
+  clusterSlotId?: string;
+  zone?: string;
+  confirmedQty?: number;
+  shortQty?: number;
+  exceptionReason?: string;
+  cycleCountTaskId?: string;
+  packagingLevel?: 'Full_Pallet' | 'Case' | 'Piece' | string;
+  requiredSkill?: string;
 }
 
 export interface CartonItem {
@@ -353,13 +765,15 @@ export interface CartonItem {
   cartonId: string;
   orderId: string;
   clientName: string;
-  cartonType: 'Heavy Insulated Box' | 'Standard Cold Tote' | 'Ambient Corrugated' | 'Pallet Box';
+  cartonType: string;
   expectedWeightKg: number;
   actualWeightKg: number;
   weightVariancePct: number;
   packedBy: string;
   visionStatus: 'Verified' | 'Mismatch' | 'Pending';
   sealedAt?: string;
+  boxMasterCode?: string;
+  items?: CartonLineItem[];
 }
 
 export interface CycleCountVariance {
@@ -604,6 +1018,22 @@ export interface AsnRevisionLog {
   resubmittedNotes?: string;
 }
 
+export interface AsnPalletDetail {
+  palletNumber: number;
+  palletLpn: string;
+  skuCode: string;
+  skuDescription: string;
+  qty: number;
+  uom: string;
+  lotNumber: string;
+  expiryDate: string;
+  targetBin?: string;
+  targetZone?: string;
+  weightKg?: number;
+  palletType?: string;
+  stackable?: boolean;
+}
+
 export interface AsnNotice {
   id: string;
   asnNumber: string;
@@ -630,6 +1060,15 @@ export interface AsnNotice {
   status: 'Pending Approval' | 'Revision Requested' | 'In Transit' | 'Arrived at Gate' | 'Received & Docked' | 'Cancelled';
   totalPackagesCount: number;
   totalWeightKg: number;
+  palletCount?: number;
+  palletType?: 'Euro (1200x800mm)' | 'Industrial (1200x1000mm)' | 'Plastic Hygienic Pallet' | 'Wooden ISPM-15' | 'Custom';
+  palletHeightM?: number;
+  palletGrossWeightKg?: number;
+  stackability?: 'Stackable (Max 2 Tiers)' | 'Non-Stackable (Fragile)' | 'Heavy Bottom Base Only';
+  targetTemperatureZone?: 'Deep Freeze (-25°C to -18°C)' | 'Chilled (+2°C to +4°C)' | 'Controlled Ambient (+15°C to +25°C)';
+  preAssignedZone?: string;
+  putawayStrategyDirective?: 'FEFO (First-Expired-First-Out)' | 'FIFO (First-In-First-Out)' | 'Velocity Fast-Pick';
+  pallets?: AsnPalletDetail[];
   notes?: string;
   items: AsnLineItem[];
 }
@@ -642,3 +1081,436 @@ export interface WarehouseGate {
   currentAsnNumber?: string;
   unloadingTaskInfo?: string;
 }
+
+export interface PoApprovalRule extends BaseAuditFields {
+  id: string;
+  ruleCode: string;
+  level: number;
+  minAmount: number;
+  maxAmount: number;
+  approverRole: string;
+  site: string;
+  autoApprovalAllowed: boolean;
+  slaHours: number;
+  description?: string;
+  status: 'Active' | 'Inactive';
+}
+
+export interface ZoneStorageLineRecord extends BaseAuditFields {
+  id: string;
+  subinventoryId?: string;
+  zoneCode: string;
+  storageLine: string;
+  description?: string;
+  status: 'Active' | 'Inactive';
+  length_m?: number;
+  width_m?: number;
+  height_m?: number;
+  volume_m3?: number;
+  max_weight_capacity_kg?: number;
+  total_capacity_units?: number;
+}
+
+export interface AisleRackRecord extends BaseAuditFields {
+  id: string;
+  zoneStorageLineId?: string;
+  aisleCode: string;
+  rackCode: string;
+  maxWeightKg?: string;
+  status: 'Active' | 'Inactive';
+  length_m?: number;
+  width_m?: number;
+  height_m?: number;
+  volume_m3?: number;
+  max_weight_capacity_kg?: number;
+  total_capacity_units?: number;
+}
+
+export interface RackLayerRecord extends BaseAuditFields {
+  id: string;
+  aisleRackId?: string;
+  layerCode: string;
+  type: string;
+  heightMeters?: string;
+  status: 'Active' | 'Inactive';
+  length_m?: number;
+  width_m?: number;
+  height_m?: number;
+  volume_m3?: number;
+  max_weight_capacity_kg?: number;
+  total_capacity_units?: number;
+}
+
+export interface StockLocatorRecord extends BaseAuditFields {
+  id: string;
+  rackLayerId?: string;
+  code: string;
+  subinventory: string;
+  capacityUnits?: number;
+  capacity_units?: number;
+  status: 'Active' | 'Inactive';
+  length_m?: number;
+  width_m?: number;
+  height_m?: number;
+  volume_m3?: number;
+  max_weight_kg?: number;
+}
+
+export interface HierarchyValidationIssue {
+  level: 'Zone' | 'Rack' | 'Layer' | 'Bin';
+  id: string;
+  code: string;
+  rule: string;
+  expected: number;
+  actual: number;
+  message: string;
+}
+
+export interface HierarchyValidationReport {
+  success: boolean;
+  totalZones: number;
+  totalRacks: number;
+  totalLayers: number;
+  totalBins: number;
+  isValid: boolean;
+  discrepancyCount: number;
+  issues: HierarchyValidationIssue[];
+}
+
+export interface InAppNotification extends BaseAuditFields {
+  id: string;
+  title: string;
+  message: string;
+  category: 'Inbound' | 'Quality' | 'Inventory' | 'Outbound' | 'System';
+  notificationType: 'PO_CREATED' | 'PO_APPROVED' | 'PO_REJECTED' | 'ASN_SUBMITTED' | 'ASN_APPROVED' | 'GRN_VERIFIED' | 'GRN_VARIANCE_ALERT' | string;
+  priority: 'Normal' | 'High' | 'Critical' | 'Info';
+  entityId?: string;
+  entityType?: string;
+  actionUrl?: string;
+  targetSite?: string;
+  targetUserId?: string;
+  targetRole?: string;
+  isRead: boolean;
+  readAt?: string;
+  createdDate?: string;
+}
+
+export interface SupplierDebitNoteItem {
+  skuCode: string;
+  skuDescription: string;
+  uom: string;
+  orderedQty: number;
+  receivedQty: number;
+  shortageQty: number;
+  unitPrice: number;
+  shortageAmount: number;
+  reason?: string;
+  selected?: boolean;
+}
+
+export interface SupplierDebitNote {
+  id: string;
+  debitNoteNumber: string;
+  poId: string;
+  poNumber: string;
+  grnNumber?: string;
+  supplierClientId?: string;
+  supplierName: string;
+  supplierEmail?: string;
+  site: SiteName;
+  issueDate: string;
+  totalShortageQty: number;
+  taxableAmount: number;
+  gstRatePct: number;
+  gstAmount: number;
+  totalDebitAmount: number;
+  status: 'Draft' | 'Issued' | 'Acknowledged' | 'Settled';
+  remarks?: string;
+  createdBy?: string;
+  createdAt?: string;
+  items: SupplierDebitNoteItem[];
+}
+export interface LotSplitItemDto {
+  childLotNumber: string;
+  qty: number;
+  targetLpn?: string;
+  targetZone?: string;
+  targetBin?: string;
+  expiryDate?: string;
+  tempReading?: number;
+}
+
+export interface LotSplitRequestDto {
+  sourceFuaId: string;
+  parentLotNumber: string;
+  skuCode: string;
+  warehouseId: string;
+  reasonCode: string;
+  remarks?: string;
+  splits: LotSplitItemDto[];
+}
+
+export interface LotMergeSourceDto {
+  fuaId: string;
+  lotNumber: string;
+  qtyToMerge: number;
+}
+
+export interface LotMergeRequestDto {
+  resultantLotNumber: string;
+  skuCode: string;
+  warehouseId: string;
+  targetLpn?: string;
+  targetZone?: string;
+  targetBin?: string;
+  reasonCode: string;
+  remarks?: string;
+  sources: LotMergeSourceDto[];
+}
+
+export interface DeviceSpatialMapping extends BaseAuditFields {
+  id: string;
+  subinventoryId?: string;
+  subinventoryCode?: string;
+  locatorId?: string;
+  locatorCode?: string;
+  deviceType: 'PRINTER' | 'RFID_PORTAL' | 'CCTV_GATE' | 'SCALE';
+  deviceId: string;
+  deviceName: string;
+  ipAddress?: string;
+  port?: number;
+  protocol?: 'ZPL_SOCKET' | 'MQTT' | 'LLRP' | 'REST_HTTP' | 'RTSP';
+  macAddress?: string;
+  isDefault: boolean;
+  status: 'Active' | 'Inactive' | 'Maintenance';
+  site?: SiteName;
+}
+
+export interface UserDeviceSession extends BaseAuditFields {
+  id: string;
+  userId: string;
+  userName: string;
+  userRole: string;
+  terminalIdentifier: string;
+  assignedEquipmentId?: string;
+  assignedEquipmentCode?: string;
+  currentSubinventory?: string;
+  currentLocator?: string;
+  loginTimestamp: string;
+  lastHeartbeatTimestamp?: string;
+  isActive: boolean;
+  site?: SiteName;
+}
+
+export interface BusinessFlowLabelAssignment extends BaseAuditFields {
+  id: string;
+  businessMilestone: 'ON_RECEIPT' | 'PUTAWAY_DROP' | 'QC_REJECT' | 'CARTON_PACK' | 'DISPATCH' | string;
+  flowName: string;
+  formatCode: string;
+  subinventoryFilter?: string;
+  targetPrinterType?: string;
+  rawZplTemplate?: string;
+  isActive: boolean;
+  site?: SiteName;
+}
+
+export interface ResolvePrinterResult {
+  success: boolean;
+  printerId?: string;
+  printerName?: string;
+  ipAddress: string;
+  port: number;
+  formatCode?: string;
+  rawZplTemplate?: string;
+  isFallback: boolean;
+  message: string;
+}
+
+// =========================================================================
+// PHASE 2: ENTERPRISE LOGISTICS & ADVANCED PICKING RULES
+// =========================================================================
+
+export interface WmsCrossdockRule extends BaseAuditFields {
+  id: string;
+  ruleCode: string;
+  ruleName: string;
+  priority: number;
+  crossdockType: 'OPPORTUNITY_CROSSDOCK' | 'PLANNED_CROSSDOCK' | string;
+  itemCategory?: string;
+  customerTier?: string;
+  maxTimeFenceHours: number;
+  directToStagingLane: string;
+  autoAllocate: boolean;
+  isActive: boolean;
+}
+
+export interface CrossdockEvaluateRequestDto {
+  inboundReceiptId: string;
+  skuCode: string;
+  receivedQty: number;
+  lotNumber?: string;
+  expiryDate?: string;
+  warehouseId?: string;
+}
+
+export interface CrossdockEvaluateResultDto {
+  isCrossdockMatched: boolean;
+  matchedOrderId?: string;
+  matchedOrderLineId?: string;
+  allocatedQty: number;
+  stagingLane?: string;
+  crossdockTaskId?: string;
+  message: string;
+}
+
+export interface WmsPickingStrategy extends BaseAuditFields {
+  id: string;
+  strategyCode: string;
+  strategyName: string;
+  priority: number;
+  customerTier?: string;
+  itemCategory?: string;
+  allocationRule: 'FEFO' | 'FIFO' | 'FULL_PALLET_FIRST' | string;
+  site?: string;
+  description?: string;
+  isActive: boolean;
+}
+
+export interface WmsTripStop extends BaseAuditFields {
+  id: string;
+  tripId: string;
+  stopSequence: number;
+  deliveryId: string;
+  deliveryNumber: string;
+  customerName: string;
+  destinationCity: string;
+  shipToAddress: string;
+  estimatedArrival?: string;
+  stagedDockDoor?: string;
+  weightKg: number;
+  volumeM3: number;
+  status: 'PENDING' | 'LOADED' | 'DISPATCHED' | 'DELIVERED';
+}
+
+export interface WmsTrip extends BaseAuditFields {
+  id: string;
+  tripNumber: string;
+  carrierCode: string;
+  carrierName: string;
+  vehicleType: string;
+  licensePlate?: string;
+  scheduledDeparture?: string;
+  dockDoor?: string;
+  status: 'PLANNED' | 'STAGED' | 'LOADING' | 'DISPATCHED' | 'COMPLETED';
+  site: string;
+  totalDeliveriesCount: number;
+  totalStopsCount: number;
+  totalWeightKg: number;
+  totalVolumeM3: number;
+  maxWeightCapacityKg: number;
+  maxVolumeCapacityM3: number;
+  weightUtilizationPct: number;
+  volumeUtilizationPct: number;
+  stops?: WmsTripStop[];
+}
+
+export interface TripConsolidationRequestDto {
+  site: string;
+  carrierCode?: string;
+  vehicleType?: string;
+  scheduledDeparture?: string;
+  deliveryIds?: string[];
+}
+
+export interface TripDockAssignRequestDto {
+  tripId: string;
+  dockDoor: string;
+}
+
+export interface WmsComplianceLabelRule extends BaseAuditFields {
+  id: string;
+  ruleCode: string;
+  ruleName: string;
+  customerId?: string;
+  customerName?: string;
+  customerTier?: string;
+  carrier?: string;
+  formatType: 'WALMART_UCC128' | 'AMAZON_SSCC' | 'GS1_128_STANDARD' | string;
+  templateCode: string;
+  barcodeSymbology: string;
+  labelWidthMm: number;
+  labelHeightMm: number;
+  zplTemplate: string;
+  isActive: boolean;
+}
+
+export interface ComplianceLabelRenderRequestDto {
+  customerId?: string;
+  customerTier?: string;
+  carrier?: string;
+  deliveryId?: string;
+  orderId?: string;
+  sscc18?: string;
+  destinationZip?: string;
+  skuCode?: string;
+  lotNumber?: string;
+}
+
+export interface ComplianceLabelRenderResultDto {
+  ruleCode: string;
+  formatType: string;
+  templateCode: string;
+  barcodeSymbology: string;
+  renderedZpl: string;
+  message: string;
+}
+
+export interface WmsOutboundCallbackLog {
+  id: string;
+  transmissionId: string;
+  dispatchCode: string;
+  orderId?: string;
+  targetHostErp: string;
+  documentType: string;
+  protocol?: string;
+  trackingNumber?: string;
+  carrierCode?: string;
+  ewayBillNumber?: string;
+  totalUnitsShipped: number;
+  status: string;
+  shippedAt?: string;
+  sentAt?: string;
+  createdAt?: string;
+  payloadPreview?: string;
+  payloadJson?: string;
+  httpStatusCode?: number;
+  responseMessage?: string;
+}
+
+export interface CartonScanItem {
+  id: string;
+  skuCode: string;
+  skuDescription: string;
+  targetQty: number;
+  scannedQty: number;
+  unitWeightKg: number;
+  status: 'PENDING' | 'IN_PACKING' | 'PACKED';
+}
+
+export interface TrailerLoadingStop {
+  stopSequence: number;
+  loadingOrder: number; // 1 = First loaded (Nose/Front), 2 = Center, 3 = Last loaded (Tailgate)
+  destinationCity: string;
+  facilityName: string;
+  orderCount: number;
+  totalCartons: number;
+  totalWeightKg: number;
+  status: 'QUEUED' | 'LOADING' | 'VERIFIED';
+  palletLpns: string[];
+  isLoaded?: boolean;
+  trailerSection?: string;
+  orderNumbers?: string[];
+}
+
+
+

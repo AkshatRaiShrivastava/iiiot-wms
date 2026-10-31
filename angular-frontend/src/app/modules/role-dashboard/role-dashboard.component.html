@@ -1,0 +1,771 @@
+<div class="role-dashboard-container">
+  <!-- Top Header & Role Switcher / Simulator Bar -->
+  <div class="role-header">
+    <div class="role-title-area">
+      <h1>Role Operations Dashboard</h1>
+      <p class="role-subtitle">
+        Custom operational command view tailored for <strong>{{ activeRole }}</strong> at <strong>{{ currentSite }}</strong>
+      </p>
+    </div>
+
+    <div class="role-actions-area">
+      <div class="role-selector-wrapper">
+        <span class="role-selector-label">Role View:</span>
+        <select class="role-select" [ngModel]="previewRoleOverride || 'DEFAULT'" (ngModelChange)="setRolePreview($event)">
+          <option value="DEFAULT">Current User Role ({{ currentUser?.role || 'Manager' }})</option>
+          <option *ngFor="let r of availableRoles" [value]="r">Switch to: {{ r }}</option>
+        </select>
+      </div>
+      <span class="badge-role">{{ activeRole }}</span>
+    </div>
+  </div>
+
+  <!-- DYNAMIC ROLE VIEW CONTAINER -->
+  <ng-container [ngSwitch]="activeRole">
+
+    <!-- ========================================== -->
+    <!-- 1. PICK OPERATOR / DRIVER COMMAND VIEW     -->
+    <!-- ========================================== -->
+    <ng-container *ngSwitchCase="'Pick Operator'">
+      <!-- Operator KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Active Pick Tasks</span>
+            <app-icon name="boxes" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">{{ operatorAssignedPicks.length }}</div>
+          <div class="kpi-subtext">Assigned in active wave</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Putaway Pending</span>
+            <app-icon name="layers" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">{{ operatorAssignedPutaways.length }}</div>
+          <div class="kpi-subtext">LPNs awaiting bin rack</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Completed Today</span>
+            <app-icon name="check-circle" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">{{ operatorCompletedCount }}</div>
+          <div class="kpi-subtext">Velocity: 42 units/hr</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Pick Accuracy</span>
+            <app-icon name="award" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">99.8%</div>
+          <div class="kpi-subtext">Target: &gt;99.5%</div>
+        </div>
+      </div>
+
+      <div class="dashboard-content-grid">
+        <!-- Assigned Pick Queue -->
+        <div class="dashboard-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Your Current Pick Wave Queue</h2>
+            <button class="btn-dark" (click)="openScannerModal()">
+              <app-icon name="smartphone"></app-icon>
+              <span>RF Mobile Scanner</span>
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="dashboard-table" *ngIf="operatorAssignedPicks.length > 0; else noPicks">
+              <thead>
+                <tr>
+                  <th>Task ID</th>
+                  <th>SKU Code</th>
+                  <th>Location Bin</th>
+                  <th>Qty Required</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let p of operatorAssignedPicks">
+                  <td><strong>{{ p.id }}</strong></td>
+                  <td>{{ p.skuCode || 'SKU-GEN' }}</td>
+                  <td><span class="badge badge-normal">{{ p.fromLocation || 'BIN-A1' }}</span></td>
+                  <td><strong>{{ p.qty || 1 }}</strong></td>
+                  <td>
+                    <span class="badge" [ngClass]="p.status === 'Complete' ? 'badge-active' : 'badge-pending'">
+                      {{ p.status }}
+                    </span>
+                  </td>
+                  <td>
+                    <button class="btn-outline" (click)="navigateToModule(9)">Go to Picking</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <ng-template #noPicks>
+              <div class="empty-state">No active picking tasks assigned. Check order wave queue.</div>
+            </ng-template>
+          </div>
+        </div>
+
+        <!-- Quick Operator Shortcuts -->
+        <div class="dashboard-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Operator Quick Actions</h2>
+          </div>
+          <div class="quick-action-list">
+            <div class="quick-action-item" (click)="openScannerModal()">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Scan Barcode / LPN</span>
+                <span class="quick-action-desc">Verify bin location or item</span>
+              </div>
+              <app-icon name="smartphone"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(4)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Receiving & Putaway Tasks</span>
+                <span class="quick-action-desc">View assigned putaway staging</span>
+              </div>
+              <app-icon name="boxes"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(10)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Cycle Count Execution</span>
+                <span class="quick-action-desc">Perform blind physical count</span>
+              </div>
+              <app-icon name="search"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(7)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Inventory & Bin Lookup</span>
+                <span class="quick-action-desc">Check available stock in racks</span>
+              </div>
+              <app-icon name="layers"></app-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ========================================== -->
+    <!-- 2. WAREHOUSE MANAGER / SUPERVISOR VIEW     -->
+    <!-- ========================================== -->
+    <ng-container *ngSwitchCase="'Warehouse Manager'">
+      <!-- Manager KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Pending PO Approvals</span>
+            <app-icon name="file-text" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">{{ pendingPoApprovals.length }}</div>
+          <div class="kpi-subtext">Awaiting manager authorization</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Inbound ASNs</span>
+            <app-icon name="truck" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">{{ pendingAsns.length }}</div>
+          <div class="kpi-subtext">Expected dock deliveries</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Total PO Pipeline Value</span>
+            <app-icon name="layers" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">₹{{ todayTotalPoValue | number:'1.0-0' }}</div>
+          <div class="kpi-subtext">Across active procurement lines</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Urgent Escalations</span>
+            <app-icon name="alert-triangle" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">{{ urgentAlerts.length }}</div>
+          <div class="kpi-subtext">Critical dock / temperature alerts</div>
+        </div>
+      </div>
+
+      <div class="dashboard-content-grid">
+        <!-- Urgent PO Approval Queue -->
+        <div class="dashboard-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Urgent Inbound Purchase Orders Awaiting Approval</h2>
+            <button class="panel-action-btn" (click)="navigateToModule(25)">Manage All POs</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="dashboard-table" *ngIf="pendingPoApprovals.length > 0; else noPendingPo">
+              <thead>
+                <tr>
+                  <th>PO Number</th>
+                  <th>Supplier</th>
+                  <th>Site</th>
+                  <th>Total (₹)</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let po of pendingPoApprovals.slice(0, 5)">
+                  <td><strong>{{ po.poNumber }}</strong></td>
+                  <td>{{ po.supplierName || 'Global Supplier' }}</td>
+                  <td>{{ po.site || currentSite }}</td>
+                  <td>₹{{ (po.totalAmount || 0) | number:'1.0-0' }}</td>
+                  <td>
+                    <span class="badge badge-pending">{{ po.status }}</span>
+                  </td>
+                  <td>
+                    <button class="btn-outline" (click)="openPoReview(po)">Review & Approve</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <ng-template #noPendingPo>
+              <div class="empty-state">All Purchase Orders are approved and cleared.</div>
+            </ng-template>
+          </div>
+        </div>
+
+        <!-- Manager Quick Command Center -->
+        <div class="dashboard-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Operations Clearance</h2>
+          </div>
+          <div class="quick-action-list">
+            <div class="quick-action-item" (click)="navigateToModule(25)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Create Purchase Order (PO)</span>
+                <span class="quick-action-desc">Authorise new inbound procurement</span>
+              </div>
+              <app-icon name="file-text"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(27)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Advance Shipping Notices (ASN)</span>
+                <span class="quick-action-desc">Review vendor dispatch manifests</span>
+              </div>
+              <app-icon name="truck"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(3)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Inbound GRN Receiving & Quality</span>
+                <span class="quick-action-desc">Authorize goods receipt note</span>
+              </div>
+              <app-icon name="boxes"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(28)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Facility Heatmap Analytics</span>
+                <span class="quick-action-desc">Inspect rack density & velocity</span>
+              </div>
+              <app-icon name="layers"></app-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ========================================== -->
+    <!-- 3. CORPORATE / SUPERUSER GOVERNANCE VIEW   -->
+    <!-- ========================================== -->
+    <ng-container *ngSwitchCase="'Corporate'">
+      <!-- Multi-Facility Overview KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Active Warehouse Sites</span>
+            <app-icon name="building-2" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">3 Sites</div>
+          <div class="kpi-subtext">CFS Bhiwandi, Noida, Child Facility</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Network Utilization</span>
+            <app-icon name="layers" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">84.6%</div>
+          <div class="kpi-subtext">Avg capacity across all zones</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Enterprise Inventory Value</span>
+            <app-icon name="boxes" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">₹14.2 Cr</div>
+          <div class="kpi-subtext">Across 2,400+ distinct SKUs</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">SLA Compliance Rate</span>
+            <app-icon name="award" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">98.4%</div>
+          <div class="kpi-subtext">Ontime dispatch & inbound turnaround</div>
+        </div>
+      </div>
+
+      <div class="dashboard-content-grid">
+        <div class="dashboard-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Multi-Facility Warehouse Utilization Summary</h2>
+            <button class="panel-action-btn" (click)="navigateToModule(29)">Superuser Governance</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="dashboard-table">
+              <thead>
+                <tr>
+                  <th>Facility Site</th>
+                  <th>Location Code</th>
+                  <th>Capacity Utilized</th>
+                  <th>Daily Inbound (Units)</th>
+                  <th>Daily Outbound (Units)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>CFS Bhiwandi Main Facility</strong></td>
+                  <td>BHW-CFS-01</td>
+                  <td><strong>88.5%</strong></td>
+                  <td>1,420</td>
+                  <td>1,210</td>
+                  <td><span class="badge badge-active">Operational</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Noida Sec-15 Regional Hub</strong></td>
+                  <td>NOI-SEC-15</td>
+                  <td><strong>74.2%</strong></td>
+                  <td>980</td>
+                  <td>860</td>
+                  <td><span class="badge badge-active">Operational</span></td>
+                </tr>
+                <tr>
+                  <td><strong>New Child Warehouse Facility</strong></td>
+                  <td>NCW-FAC-03</td>
+                  <td><strong>62.0%</strong></td>
+                  <td>450</td>
+                  <td>390</td>
+                  <td><span class="badge badge-active">Operational</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Corporate Actions -->
+        <div class="dashboard-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Executive Decision Hub</h2>
+          </div>
+          <div class="quick-action-list">
+            <div class="quick-action-item" (click)="navigateToModule(29)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Superuser & Parent Companies</span>
+                <span class="quick-action-desc">Manage multi-tenant entities</span>
+              </div>
+              <app-icon name="shield"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(13)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">AI Predictive Insights</span>
+                <span class="quick-action-desc">Forecast throughput demand spikes</span>
+              </div>
+              <app-icon name="cpu"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(19)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Executive Reports & BI Export</span>
+                <span class="quick-action-desc">Export compliance & financial summaries</span>
+              </div>
+              <app-icon name="file-text"></app-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ========================================== -->
+    <!-- 4. ADMINISTRATOR COMMAND VIEW              -->
+    <!-- ========================================== -->
+    <ng-container *ngSwitchCase="'Administrator'">
+      <!-- Admin KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Active System Users</span>
+            <app-icon name="users" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">14 Users</div>
+          <div class="kpi-subtext">Across 8 distinct security roles</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">API & Webhook Health</span>
+            <app-icon name="network" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">100%</div>
+          <div class="kpi-subtext">All 4 external endpoints online</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Security Logs</span>
+            <app-icon name="shield" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">0 Flags</div>
+          <div class="kpi-subtext">No unauthorized access attempts</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">DB Sync Health</span>
+            <app-icon name="sliders" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">Healthy</div>
+          <div class="kpi-subtext">Latency: 14ms (SQL Server)</div>
+        </div>
+      </div>
+
+      <div class="dashboard-content-grid">
+        <div class="dashboard-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">System Role Distribution & RBAC Controls</h2>
+            <button class="panel-action-btn" (click)="navigateToModule(20)">Open User & RBAC Master</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="dashboard-table">
+              <thead>
+                <tr>
+                  <th>Role Name</th>
+                  <th>Assigned Users</th>
+                  <th>Permission Level</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Administrator</strong></td>
+                  <td>2</td>
+                  <td><span class="badge badge-active">Full System Access</span></td>
+                  <td>Active</td>
+                </tr>
+                <tr>
+                  <td><strong>Warehouse Manager</strong></td>
+                  <td>4</td>
+                  <td><span class="badge badge-active">Operations Full</span></td>
+                  <td>Active</td>
+                </tr>
+                <tr>
+                  <td><strong>Pick Operator</strong></td>
+                  <td>5</td>
+                  <td><span class="badge badge-normal">Execute Only</span></td>
+                  <td>Active</td>
+                </tr>
+                <tr>
+                  <td><strong>Safety Officer</strong></td>
+                  <td>2</td>
+                  <td><span class="badge badge-normal">QC & Telemetry</span></td>
+                  <td>Active</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="dashboard-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">System Administration Tools</h2>
+          </div>
+          <div class="quick-action-list">
+            <div class="quick-action-item" (click)="navigateToModule(20)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Users & Role Master</span>
+                <span class="quick-action-desc">Provision accounts & security policies</span>
+              </div>
+              <app-icon name="users"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(22)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Integration Hub & Webhooks</span>
+                <span class="quick-action-desc">Inspect ERP/WMS data pipelines</span>
+              </div>
+              <app-icon name="network"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(23)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Master Setup Engine</span>
+                <span class="quick-action-desc">Configure master lookup registries</span>
+              </div>
+              <app-icon name="settings"></app-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ========================================== -->
+    <!-- 5. SAFETY OFFICER & QC COMMAND VIEW        -->
+    <!-- ========================================== -->
+    <ng-container *ngSwitchCase="'Safety Officer'">
+      <!-- Safety & QC KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Quarantine Hold Bins</span>
+            <app-icon name="alert-triangle" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">4 Lots</div>
+          <div class="kpi-subtext">Isolation Bin QZ-01-A</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Cold-Chain Temp</span>
+            <app-icon name="cpu" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">-18.4°C</div>
+          <div class="kpi-subtext">Nominal Range (-22°C to -15°C)</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">COA Compliance</span>
+            <app-icon name="file-text" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">100%</div>
+          <div class="kpi-subtext">All active batches verified</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Safety Incidents (30d)</span>
+            <app-icon name="shield" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">0</div>
+          <div class="kpi-subtext">Zero lost-time incidents</div>
+        </div>
+      </div>
+
+      <div class="dashboard-content-grid">
+        <div class="dashboard-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Active Quarantine Lots & Inspection Queue</h2>
+            <button class="panel-action-btn" (click)="navigateToModule(26)">Go to QC Inspection Hub</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="dashboard-table">
+              <thead>
+                <tr>
+                  <th>Lot / Batch</th>
+                  <th>SKU Description</th>
+                  <th>Location Bin</th>
+                  <th>Hold Reason</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>LOT-2026-991</strong></td>
+                  <td>Pharmaceutical Cold Saline</td>
+                  <td>BIN-QZ-01-A</td>
+                  <td>Temperature Excursion (+2.4°C)</td>
+                  <td><span class="badge badge-critical">Under Inspection</span></td>
+                </tr>
+                <tr>
+                  <td><strong>LOT-2026-882</strong></td>
+                  <td>Organic Coconut Sugar 25kg</td>
+                  <td>BIN-QZ-02-B</td>
+                  <td>Packaging Seal Integrity Test</td>
+                  <td><span class="badge badge-pending">Pending Lab Sample</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="dashboard-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Safety & Telemetry Shortcuts</h2>
+          </div>
+          <div class="quick-action-list">
+            <div class="quick-action-item" (click)="navigateToModule(26)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Quarantine & Disposition Hub</span>
+                <span class="quick-action-desc">Approve SCRAP or Return-to-Vendor</span>
+              </div>
+              <app-icon name="shield"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(11)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">IoT Telemetry & Temperature Network</span>
+                <span class="quick-action-desc">Live sensor reading monitors</span>
+              </div>
+              <app-icon name="cpu"></app-icon>
+            </div>
+
+            <div class="quick-action-item" (click)="navigateToModule(14)">
+              <div class="quick-action-info">
+                <span class="quick-action-title">Alerts & Escalations Center</span>
+                <span class="quick-action-desc">Acknowledge critical safety flags</span>
+              </div>
+              <app-icon name="alert-triangle"></app-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ========================================== -->
+    <!-- FALLBACK / SUPERVISOR / OTHER DEFAULT VIEW -->
+    <!-- ========================================== -->
+    <ng-container *ngSwitchDefault>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Active Site</span>
+            <app-icon name="building-2" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">{{ currentSite }}</div>
+          <div class="kpi-subtext">Role: {{ activeRole }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Inbound Tasks</span>
+            <app-icon name="boxes" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">{{ grns.length }}</div>
+          <div class="kpi-subtext">Active GRNs</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Pending ASNs</span>
+            <app-icon name="truck" class="kpi-icon"></app-icon>
+          </div>
+          <div class="kpi-value">{{ pendingAsns.length }}</div>
+          <div class="kpi-subtext">Dock queue</div>
+        </div>
+      </div>
+
+      <div class="dashboard-panel" style="margin-top: 1.25rem;">
+        <div class="panel-header">
+          <h2 class="panel-title">Operations Clearance</h2>
+        </div>
+        <div class="quick-action-list">
+          <div class="quick-action-item" (click)="navigateToModule(1)">
+            <div class="quick-action-info">
+              <span class="quick-action-title">Open Control Tower Dashboard</span>
+              <span class="quick-action-desc">Full facility bird's eye view</span>
+            </div>
+            <app-icon name="truck"></app-icon>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+  </ng-container>
+
+  <!-- ========================================== -->
+  <!-- MODALS                                     -->
+  <!-- ========================================== -->
+
+  <!-- RF Mobile Scanner Simulator Modal -->
+  <p-dialog
+    [(visible)]="showScannerModal"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '95vw', maxWidth: '480px' }"
+    [closable]="false"
+    styleClass="custom-wms-dialog"
+  >
+    <ng-template pTemplate="header">
+      <div class="flex items-center justify-between w-full">
+        <h3 class="text-base font-bold text-slate-900">RF Mobile Barcode & LPN Scanner</h3>
+        <button class="text-slate-400 hover:text-slate-600 text-lg font-bold" (click)="closeScannerModal()">&times;</button>
+      </div>
+    </ng-template>
+    <div class="space-y-3 pt-1">
+      <p class="text-xs text-slate-500">
+        Scan SKU barcode or pallet LPN to verify location, bin rack, or pick validation.
+      </p>
+      <input
+        type="text"
+        class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        placeholder="e.g. LPN-BHW-PLT-001 or SKU-ELEC-01"
+        [(ngModel)]="scanBarcode"
+        (keyup.enter)="simulateScan()"
+        autofocus
+      />
+      <div class="p-2.5 rounded-lg text-xs font-semibold" *ngIf="scanMessage" [ngClass]="scanSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
+        {{ scanMessage }}
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end items-center gap-2 w-full">
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm" (click)="closeScannerModal()">Cancel</button>
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm" (click)="simulateScan()">Verify Scan</button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Manager PO Quick Review Modal -->
+  <p-dialog
+    [(visible)]="selectedPoForReview"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '95vw', maxWidth: '520px' }"
+    [closable]="false"
+    styleClass="custom-wms-dialog"
+  >
+    <ng-template pTemplate="header" *ngIf="selectedPoForReview">
+      <div class="flex items-center justify-between w-full">
+        <h3 class="text-base font-bold text-slate-900">Approve Purchase Order: {{ selectedPoForReview.poNumber }}</h3>
+        <button class="text-slate-400 hover:text-slate-600 text-lg font-bold" (click)="closePoReview()">&times;</button>
+      </div>
+    </ng-template>
+    <div *ngIf="selectedPoForReview" class="space-y-3 pt-1 text-xs text-slate-700">
+      <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2">
+        <div><strong class="text-slate-900">Supplier:</strong> {{ selectedPoForReview.supplierName || 'Global Supplier' }}</div>
+        <div><strong class="text-slate-900">Facility:</strong> {{ selectedPoForReview.site || currentSite }}</div>
+        <div><strong class="text-slate-900">Total Value:</strong> ₹{{ (selectedPoForReview.totalAmount || 0) | number:'1.2-2' }}</div>
+        <div><strong class="text-slate-900">Items Count:</strong> {{ selectedPoForReview.lineItems?.length || 1 }} line(s)</div>
+      </div>
+    </div>
+    <ng-template pTemplate="footer" *ngIf="selectedPoForReview">
+      <div class="flex justify-end items-center gap-2 w-full">
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm" (click)="closePoReview()">Cancel</button>
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition-colors shadow-sm" (click)="rejectPo(selectedPoForReview)">Reject</button>
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm" (click)="approvePo(selectedPoForReview)">Approve PO</button>
+      </div>
+    </ng-template>
+  </p-dialog>
+</div>

@@ -30,13 +30,6 @@ public class SkusController : ApiControllerBase<SkuItem>
     }
 
     protected override string GetEntityId(SkuItem entity) => entity.Id;
-
-    [HttpGet]
-    public override async Task<IActionResult> GetAll()
-    {
-        var items = await _inventoryService.GetAllSkusAsync();
-        return Ok(new { data = items });
-    }
 }
 
 [Route("api/v1/fuas")]
@@ -50,20 +43,6 @@ public class FuasController : ApiControllerBase<FuaItem>
     }
 
     protected override string GetEntityId(FuaItem entity) => entity.Id;
-
-    [HttpGet]
-    public override async Task<IActionResult> GetAll()
-    {
-        var items = await _inventoryService.GetAllFuasAsync();
-        return Ok(new { data = items });
-    }
-}
-
-[Route("api/v1/cartons")]
-public class CartonsController : ApiControllerBase<CartonItem>
-{
-    public CartonsController(IRepository<CartonItem> repository) : base(repository) { }
-    protected override string GetEntityId(CartonItem entity) => entity.Id;
 }
 
 [Route("api/v1/cycleVariances")]
@@ -77,13 +56,6 @@ public class CycleVariancesController : ApiControllerBase<CycleCountVariance>
     }
 
     protected override string GetEntityId(CycleCountVariance entity) => entity.Id;
-
-    [HttpGet]
-    public override async Task<IActionResult> GetAll()
-    {
-        var items = await _inventoryService.GetAllCycleVariancesAsync();
-        return Ok(new { data = items });
-    }
 }
 
 [Route("api/v1/locations")]
@@ -97,11 +69,24 @@ public class LocationsController : ApiControllerBase<LocationNode>
     }
 
     protected override string GetEntityId(LocationNode entity) => entity.Id;
+}
 
-    [HttpGet]
-    public override async Task<IActionResult> GetAll()
+[Route("api/v1/inventory")]
+[ApiController]
+public class InventorySummaryController : ControllerBase
+{
+    private readonly IInventoryService _inventoryService;
+
+    public InventorySummaryController(IInventoryService inventoryService)
     {
-        var items = await _inventoryService.GetAllLocationsAsync();
+        _inventoryService = inventoryService;
+    }
+
+    [HttpGet("item-wise")]
+    public async Task<IActionResult> GetItemWiseInventory([FromQuery] string? site = null)
+    {
+        var items = await _inventoryService.GetItemWiseInventoryAsync(site);
         return Ok(new { data = items });
     }
 }
+

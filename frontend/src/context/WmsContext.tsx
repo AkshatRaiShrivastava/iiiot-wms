@@ -32,35 +32,6 @@ import type {
   EquipmentItem,
   IntegrationConnection,
 } from '../types';
-import {
-  INITIAL_CLIENTS,
-  INITIAL_SKUS,
-  INITIAL_FUAS,
-  INITIAL_GRNS,
-  INITIAL_PUTAWAY_TASKS,
-  INITIAL_DISPATCHES,
-  INITIAL_CALENDAR_TASKS,
-  INITIAL_WAVES,
-  INITIAL_ORDERS,
-  INITIAL_PICK_TASKS,
-  INITIAL_CARTONS,
-  INITIAL_CYCLE_VARIANCES,
-  INITIAL_SENSORS,
-  INITIAL_RFID_EVENTS,
-  INITIAL_CAMERAS,
-  INITIAL_ANPR_LOGS,
-  INITIAL_ALERTS,
-  INITIAL_PREDICTIVE_INSIGHTS,
-  INITIAL_LOCATIONS,
-  INITIAL_EQUIPMENTS,
-  INITIAL_TRANSPORTS,
-  INITIAL_DRIVERS,
-  INITIAL_REGIONS,
-  INITIAL_RECEPTION_DOCS,
-  INITIAL_CARGO_TYPES,
-  INITIAL_INTEGRATIONS,
-  INITIAL_USERS,
-} from '../mockData/seedData';
 
 interface WmsContextType {
   // Auth & Session state
@@ -189,81 +160,81 @@ export const WmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [liveSimulation, setLiveSimulation] = useState<boolean>(true);
 
   // Core domain state
-  const [clients, setClients] = useState<ClientCompany[]>(INITIAL_CLIENTS);
-  const [skus, setSkus] = useState<SkuItem[]>(INITIAL_SKUS);
-  const [fuas, setFuas] = useState<FuaItem[]>(INITIAL_FUAS);
-  const [grns, setGrns] = useState<GrnItem[]>(INITIAL_GRNS);
-  const [putawayTasks, setPutawayTasks] = useState<PutawayTask[]>(INITIAL_PUTAWAY_TASKS);
-  const [dispatches, setDispatches] = useState<DispatchItem[]>(INITIAL_DISPATCHES);
-  const [calendarTasks, setCalendarTasks] = useState<CalendarTask[]>(INITIAL_CALENDAR_TASKS);
-  const [waves, setWaves] = useState<WaveItem[]>(INITIAL_WAVES);
-  const [orders, setOrders] = useState<OrderItem[]>(INITIAL_ORDERS);
-  const [pickTasks, setPickTasks] = useState<PickTask[]>(INITIAL_PICK_TASKS);
-  const [cartons, setCartons] = useState<CartonItem[]>(INITIAL_CARTONS);
-  const [cycleVariances, setCycleVariances] = useState<CycleCountVariance[]>(INITIAL_CYCLE_VARIANCES);
-  const [sensors, setSensors] = useState<SensorItem[]>(INITIAL_SENSORS);
-  const [rfidEvents] = useState<RfidEvent[]>(INITIAL_RFID_EVENTS);
-  const [cameras] = useState<CameraItem[]>(INITIAL_CAMERAS);
-  const [anprLogs] = useState<AnprEvent[]>(INITIAL_ANPR_LOGS);
-  const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
-  const [insights] = useState<PredictiveInsight[]>(INITIAL_PREDICTIVE_INSIGHTS);
-  const [locations, setLocations] = useState<LocationNode[]>(INITIAL_LOCATIONS);
-  const [equipments, setEquipments] = useState<EquipmentItem[]>(INITIAL_EQUIPMENTS);
-  const [transports] = useState<TransportCompany[]>(INITIAL_TRANSPORTS);
-  const [drivers, setDrivers] = useState<DriverItem[]>(INITIAL_DRIVERS);
-  const [users, setUsers] = useState<UserProfile[]>(INITIAL_USERS);
-  const [regions] = useState<RegionConfig[]>(INITIAL_REGIONS);
-  const [receptionDocs] = useState<ReceptionDocumentConfig[]>(INITIAL_RECEPTION_DOCS);
-  const [cargoTypes] = useState<CargoTransportTypeConfig[]>(INITIAL_CARGO_TYPES);
-  const [integrations] = useState<IntegrationConnection[]>(INITIAL_INTEGRATIONS);
+  const [clients, setClients] = useState<ClientCompany[]>([]);
+  const [skus, setSkus] = useState<SkuItem[]>([]);
+  const [fuas, setFuas] = useState<FuaItem[]>([]);
+  const [grns, setGrns] = useState<GrnItem[]>([]);
+  const [putawayTasks, setPutawayTasks] = useState<PutawayTask[]>([]);
+  const [dispatches, setDispatches] = useState<DispatchItem[]>([]);
+  const [calendarTasks, setCalendarTasks] = useState<CalendarTask[]>([]);
+  const [waves, setWaves] = useState<WaveItem[]>([]);
+  const [orders, setOrders] = useState<OrderItem[]>([]);
+  const [pickTasks, setPickTasks] = useState<PickTask[]>([]);
+  const [cartons, setCartons] = useState<CartonItem[]>([]);
+  const [cycleVariances, setCycleVariances] = useState<CycleCountVariance[]>([]);
+  const [sensors, setSensors] = useState<SensorItem[]>([]);
+  const [rfidEvents] = useState<RfidEvent[]>([]);
+  const [cameras] = useState<CameraItem[]>([]);
+  const [anprLogs] = useState<AnprEvent[]>([]);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [insights] = useState<PredictiveInsight[]>([]);
+  const [locations, setLocations] = useState<LocationNode[]>([]);
+  const [equipments, setEquipments] = useState<EquipmentItem[]>([]);
+  const [transports] = useState<TransportCompany[]>([]);
+  const [drivers, setDrivers] = useState<DriverItem[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [regions] = useState<RegionConfig[]>([]);
+  const [receptionDocs] = useState<ReceptionDocumentConfig[]>([]);
+  const [cargoTypes] = useState<CargoTransportTypeConfig[]>([]);
+  const [integrations] = useState<IntegrationConnection[]>([]);
 
-  // Load Initial JSON Data from JSON Server (http://localhost:3000)
+  // Load Initial Data from Backend API (http://localhost:8082)
   useEffect(() => {
     async function loadJsonServerData() {
       try {
-        const clientsData = await fetchApiData('clients', INITIAL_CLIENTS);
-        if (clientsData && clientsData.length > 0) setClients(clientsData);
+        const clientsData = await fetchApiData('clients', []);
+        if (clientsData) setClients(clientsData);
 
-        const skusData = await fetchApiData('skus', INITIAL_SKUS);
-        if (skusData && skusData.length > 0) setSkus(skusData);
+        const skusData = await fetchApiData('skus', []);
+        if (skusData) setSkus(skusData);
 
-        const fuasData = await fetchApiData('fuas', INITIAL_FUAS);
-        if (fuasData && fuasData.length > 0) setFuas(fuasData);
+        const fuasData = await fetchApiData('fuas', []);
+        if (fuasData) setFuas(fuasData);
 
-        const grnsData = await fetchApiData('grns', INITIAL_GRNS);
-        if (grnsData && grnsData.length > 0) setGrns(grnsData);
+        const grnsData = await fetchApiData('grns', []);
+        if (grnsData) setGrns(grnsData);
 
-        const putawaysData = await fetchApiData('putawayTasks', INITIAL_PUTAWAY_TASKS);
-        if (putawaysData && putawaysData.length > 0) setPutawayTasks(putawaysData);
+        const putawaysData = await fetchApiData('putawayTasks', []);
+        if (putawaysData) setPutawayTasks(putawaysData);
 
-        const dispatchesData = await fetchApiData('dispatches', INITIAL_DISPATCHES);
-        if (dispatchesData && dispatchesData.length > 0) setDispatches(dispatchesData);
+        const dispatchesData = await fetchApiData('dispatches', []);
+        if (dispatchesData) setDispatches(dispatchesData);
 
-        const calendarData = await fetchApiData('calendarTasks', INITIAL_CALENDAR_TASKS);
-        if (calendarData && calendarData.length > 0) setCalendarTasks(calendarData);
+        const calendarData = await fetchApiData('calendarTasks', []);
+        if (calendarData) setCalendarTasks(calendarData);
 
-        const wavesData = await fetchApiData('waves', INITIAL_WAVES);
-        if (wavesData && wavesData.length > 0) setWaves(wavesData);
+        const wavesData = await fetchApiData('waves', []);
+        if (wavesData) setWaves(wavesData);
 
-        const ordersData = await fetchApiData('orders', INITIAL_ORDERS);
-        if (ordersData && ordersData.length > 0) setOrders(ordersData);
+        const ordersData = await fetchApiData('orders', []);
+        if (ordersData) setOrders(ordersData);
 
-        const picksData = await fetchApiData('pickTasks', INITIAL_PICK_TASKS);
-        if (picksData && picksData.length > 0) setPickTasks(picksData);
+        const picksData = await fetchApiData('pickTasks', []);
+        if (picksData) setPickTasks(picksData);
 
-        const cartonsData = await fetchApiData('cartons', INITIAL_CARTONS);
-        if (cartonsData && cartonsData.length > 0) setCartons(cartonsData);
+        const cartonsData = await fetchApiData('cartons', []);
+        if (cartonsData) setCartons(cartonsData);
 
-        const cycleData = await fetchApiData('cycleVariances', INITIAL_CYCLE_VARIANCES);
-        if (cycleData && cycleData.length > 0) setCycleVariances(cycleData);
+        const cycleData = await fetchApiData('cycleVariances', []);
+        if (cycleData) setCycleVariances(cycleData);
 
-        const alertsData = await fetchApiData('alerts', INITIAL_ALERTS);
-        if (alertsData && alertsData.length > 0) setAlerts(alertsData);
+        const alertsData = await fetchApiData('alerts', []);
+        if (alertsData) setAlerts(alertsData);
 
-        const equipmentData = await fetchApiData('equipments', INITIAL_EQUIPMENTS);
-        if (equipmentData && equipmentData.length > 0) setEquipments(equipmentData);
+        const equipmentData = await fetchApiData('equipments', []);
+        if (equipmentData) setEquipments(equipmentData);
       } catch (err) {
-        console.warn('Using local fallback seed data.', err);
+        console.warn('Failed to load initial data from backend API.', err);
       }
     }
     loadJsonServerData();

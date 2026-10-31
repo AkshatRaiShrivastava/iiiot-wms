@@ -240,6 +240,29 @@ body {
   letter-spacing: 0.05em;
 }
 
+.sortable-th {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sortable-th:hover {
+  background-color: #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+.sort-icon {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 11px;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.sortable-th:hover .sort-icon {
+  opacity: 1;
+}
+
 .wms-table td {
   padding: 14px 16px;
   border-bottom: 1px solid #F1F5F9;
@@ -413,66 +436,114 @@ body {
 }
 
 /* ==========================================
-   GLOBAL PRINT STYLESHEET (Clean GRN Report Printing)
+   GLOBAL PRINT STYLESHEET (Clean GRN Report & Page Printing)
    ========================================== */
 @media print {
-  /* Hide application sidebar, topbar, background controls and main page cards */
-  .sidebar,
-  .topbar,
-  .header-row,
-  .grn-table-card,
-  .no-print,
-  .close-btn,
-  button {
-    display: none !important;
-  }
-
-  body, html {
+  /* Common reset for printing */
+  html, body {
     background: #ffffff !important;
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
     height: auto !important;
+    min-height: 100% !important;
     overflow: visible !important;
   }
 
-  .app-container {
-    display: block !important;
-    height: auto !important;
-    width: 100% !important;
-    overflow: visible !important;
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  /* Always hide main app navigation & interactive buttons during print */
+  .layout-sidebar,
+  .layout-topbar,
+  .sidebar,
+  .topbar,
+  .layout-mask,
+  .no-print,
+  .close-btn,
+  button:not(.allow-print),
+  .p-button:not(.allow-print),
+  .p-dialog-header,
+  .p-dialog-footer {
+    display: none !important;
+  }
+
+  .layout-main,
+  .layout-main-container,
+  .app-container,
   .main-content,
-  .view-container,
-  .inbound-grn-wrapper {
+  .view-container {
     display: block !important;
     padding: 0 !important;
     margin: 0 !important;
-    overflow: visible !important;
-    height: auto !important;
     width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
     background: #ffffff !important;
   }
 
-  .modal-overlay {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    height: auto !important;
-    background: #ffffff !important;
+  /* --- CASE 1: When printing from the GRN Report Modal --- */
+  body.printing-grn-report .inbound-grn-wrapper > *:not(.printable-grn-dialog),
+  body.printing-grn-report .header-row,
+  body.printing-grn-report .filter-toolbar,
+  body.printing-grn-report .p-table {
+    display: none !important;
+  }
+
+  body.printing-grn-report .p-dialog-mask,
+  body:has(.printable-grn-dialog) .p-dialog-mask {
+    position: static !important;
+    display: block !important;
+    background: transparent !important;
     padding: 0 !important;
     margin: 0 !important;
-    display: block !important;
-    z-index: 999999 !important;
+    width: 100% !important;
+    height: auto !important;
     overflow: visible !important;
+    z-index: auto !important;
+  }
+
+  body.printing-grn-report .p-dialog,
+  body.printing-grn-report .printable-grn-dialog,
+  body:has(.printable-grn-dialog) .printable-grn-dialog {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    transform: none !important;
+    overflow: visible !important;
+  }
+
+  body.printing-grn-report .p-dialog-content,
+  body:has(.printable-grn-dialog) .p-dialog-content {
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 
   .printable-grn-report {
-    position: relative !important;
-    top: 0 !important;
-    left: 0 !important;
+    display: block !important;
+    position: static !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
@@ -483,17 +554,58 @@ body {
     color: #000000 !important;
     max-height: none !important;
     overflow: visible !important;
-    border-radius: 0 !important;
   }
 
-  /* Ensure vivid color rendering for headers & badges when printing */
-  * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
+  /* --- CASE 2: When printing the main GRN page / table (whole page) --- */
+  body:not(.printing-grn-report) .inbound-grn-wrapper {
+    display: block !important;
+    width: 100% !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
-  @page {
-    size: A4 portrait;
-    margin: 10mm;
+  body:not(.printing-grn-report) .p-table,
+  body:not(.printing-grn-report) .p-datatable {
+    display: block !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  body:not(.printing-grn-report) .p-datatable-wrapper {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  body:not(.printing-grn-report) .p-paginator {
+    display: none !important;
+  }
+
+  /* Page breaks & flow */
+  table {
+    page-break-inside: auto !important;
+    width: 100% !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
+  }
+
+  .print\:max-h-none {
+    max-height: none !important;
+  }
+
+  .print\:overflow-visible {
+    overflow: visible !important;
   }
 }
+

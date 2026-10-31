@@ -1,184 +1,94 @@
-.setup-module-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.search-box {
-  width: 240px;
-}
-
-.domain-tabs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background-color: var(--card-bg);
-  padding: 6px;
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  overflow-x: auto;
-}
-
-.domain-tab-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: 8px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-
-.domain-tab-btn:hover {
-  background-color: #F8FAFC;
-  color: var(--text-main);
-}
-
-.domain-tab-btn.active {
-  background-color: var(--brand-red);
-  color: #FFFFFF;
-}
-
-.setup-grid {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  gap: 20px;
-}
-
-.screen-sidebar {
-  padding: 16px;
-  height: fit-content;
-}
-
-.sidebar-title {
-  font-size: 11px;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  margin: 0 0 12px 0;
-}
-
-.screen-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.screen-item-btn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+:host {
+  display: block;
   width: 100%;
-  padding: 10px 12px;
+}
+
+/* PrimeNG Table styling refinements */
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
+  padding: 0.75rem 1rem;
+  font-size: 0.8125rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+:host ::ng-deep .p-paginator {
+  padding: 0.5rem;
+  font-size: 0.75rem;
+}
+
+/* PrimeNG Dialog styling refinements matching GRN modal */
+:host ::ng-deep .p-dialog {
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+:host ::ng-deep .p-dialog .p-dialog-header {
+  background: #ffffff;
+  padding: 1.25rem 1.5rem 1rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+:host ::ng-deep .p-dialog .p-dialog-content {
+  padding: 1.25rem 1.5rem;
+  background: #ffffff;
+}
+
+:host ::ng-deep .p-dialog .p-dialog-footer {
+  background: #f8fafc;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.validation-alert-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: #FEF2F2;
+  border: 1px solid #F87171;
+  border-left: 4px solid #DC2626;
   border-radius: 8px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  animation: shake 0.3s ease-in-out;
+}
+
+.val-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.val-content {
+  flex: 1;
+}
+
+.val-title {
   font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.screen-item-btn:hover {
-  background-color: #F8FAFC;
-  color: var(--text-main);
-}
-
-.screen-item-btn.active {
-  background-color: var(--brand-red-light);
-  color: var(--brand-red);
-  font-weight: 700;
-}
-
-.config-main {
-  padding: 24px;
-}
-
-.config-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.config-title {
-  font-size: 18px;
-  font-weight: 700;
+  font-weight: 800;
+  color: #991B1B;
   margin: 0 0 4px 0;
-  color: var(--text-main);
 }
 
-.config-subtitle {
-  font-size: 13px;
-  color: var(--text-muted);
+.val-desc {
+  font-size: 12px;
+  color: #B91C1C;
   margin: 0;
+  line-height: 1.4;
 }
 
-.table-container {
-  overflow-x: auto;
-}
-
-.empty-cell {
-  text-align: center;
-  padding: 32px;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.action-btn-group {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.icon-btn {
-  color: var(--text-muted);
-  background: #FFFFFF;
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-  padding: 6px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-}
-
-.icon-btn:hover {
-  background-color: #F8FAFC;
-  color: var(--brand-red);
-  border-color: #CBD5E1;
-}
-
-.icon-btn.danger {
-  color: var(--status-red);
-}
-
-.icon-btn.danger:hover {
-  background-color: var(--brand-red-light);
-  border-color: #FCA5A5;
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
 }

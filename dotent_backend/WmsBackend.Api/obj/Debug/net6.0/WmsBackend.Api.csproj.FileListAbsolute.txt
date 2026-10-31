@@ -76,3 +76,12 @@ C:\study\wms-angular\dotent_backend\WmsBackend.Api\obj\Debug\net6.0\staticwebass
 C:\study\wms-angular\dotent_backend\WmsBackend.Api\obj\Debug\net6.0\staticwebassets.build.endpoints.json
 C:\study\wms-angular\dotent_backend\WmsBackend.Api\obj\Debug\net6.0\swae.build.ex.cache
 C:\study\wms-angular\dotent_backend\WmsBackend.Api\obj\Debug\net6.0\WmsBacke.A1089E6B.Up2Date
+C:\study\wms-angular\dotent_backend\WmsBackend.Api\obj\Debug\net6.0\WmsBackend.Api.sourcelink.json
+C:\study\wms-angular\dotent_backend\WmsBackend.Api\bin\Debug\net6.0\BouncyCastle.Cryptography.dll
+C:\study\wms-angular\dotent_backend\WmsBackend.Api\bin\Debug\net6.0\MailKit.dll
+C:\study\wms-angular\dotent_backend\WmsBackend.Api\bin\Debug\net6.0\Microsoft.Bcl.Cryptography.dll
+C:\study\wms-angular\dotent_backend\WmsBackend.Api\bin\Debug\net6.0\MimeKit.dll
+C:\study\wms-angular\dotent_backend\WmsBackend.Api\bin\Debug\net6.0\System.Formats.Asn1.dll
+C:\study\wms-angular\dotent_backend\WmsBackend.Api\bin\Debug\net6.0\System.Runtime.CompilerServices.Unsafe.dll
+C:\study\wms-angular\dotent_backend\WmsBackend.Api\bin\Debug\net6.0\System.Security.Cryptography.Pkcs.dll
+C:\study\wms-angular\dotent_backend\WmsBackend.Api\bin\Debug\net6.0\System.Text.Encoding.CodePages.dll

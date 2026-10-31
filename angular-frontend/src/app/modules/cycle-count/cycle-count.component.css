@@ -1,93 +1,31 @@
-.cycle-count-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+:host {
+  display: block;
+  width: 100%;
 }
 
-.page-title {
-  font-size: 20px;
-  font-weight: 800;
-  color: #0F172A;
-  margin: 0;
-}
-
-.page-desc {
-  font-size: 13px;
-  color: #64748B;
-  margin: 0;
-}
-
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-}
-
-.stat-card {
-  padding: 16px;
-}
-
-.stat-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.stat-value {
-  font-size: 24px;
-  font-weight: 800;
-  margin: 4px 0;
-}
-
-.text-green { color: #10B981; }
-.text-red { color: #EF4444; }
-.text-blue { color: #3B82F6; }
-
-.stat-sub {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.table-card {
-  padding: 0 !important;
-  overflow: hidden;
-}
-
-.card-header-row {
-  padding: 16px;
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th {
+  background-color: #f8fafc;
+  color: #475569;
+  font-size: 0.75rem;
   font-weight: 700;
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
 }
 
-.card-header-title {
-  font-size: 14px;
-  color: #0F172A;
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.875rem;
 }
 
-.bin-cell {
-  font-weight: 700;
-  color: var(--brand-red);
+:host ::ng-deep .dark .p-datatable .p-datatable-thead > tr > th {
+  background-color: #0f172a;
+  color: #94a3b8;
+  border-bottom: 1px solid #334155;
 }
 
-.sku-cell {
-  font-weight: 700;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 6px;
-}
-
-.detail-summary-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 12px;
-  background-color: #F8FAFC;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  margin-bottom: 16px;
+:host ::ng-deep .dark .p-datatable .p-datatable-tbody > tr > td {
+  border-bottom: 1px solid #1e293b;
 }

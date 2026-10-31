@@ -1,20 +1,12 @@
-import { Component, OnInit } from '@angular/core';
-import { WmsService } from './core/services/wms.service';
+import { Component } from '@angular/core';
+import { RouterModule } from '@angular/router';
 
 @Component({
-  selector: 'app-root',
-  standalone: false,
-  templateUrl: './app.component.html',
-  styleUrl: './app.component.css',
+    selector: 'app-root',
+    standalone: true,
+    imports: [RouterModule],
+    template: `<router-outlet></router-outlet>`
 })
-export class AppComponent implements OnInit {
-  isAuthenticated = false;
-  activeModuleId = 1;
-
-  constructor(private wmsService: WmsService) {}
-
-  ngOnInit(): void {
-    this.wmsService.isAuthenticated$.subscribe((auth) => (this.isAuthenticated = auth));
-    this.wmsService.activeModuleId$.subscribe((id) => (this.activeModuleId = id));
-  }
+export class AppComponent {
+  title = 'angular-frontend';
 }

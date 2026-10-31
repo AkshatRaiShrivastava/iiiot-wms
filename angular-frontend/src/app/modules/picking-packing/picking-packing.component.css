@@ -1,135 +1,21 @@
-.picking-packing-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+:host {
+  display: block;
+  width: 100%;
 }
 
-.header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.page-title {
-  font-size: 20px;
-  font-weight: 800;
-  color: #0F172A;
-  margin: 0;
-}
-
-.page-desc {
-  font-size: 13px;
-  color: #64748B;
-  margin: 0;
-}
-
-.tab-switcher {
-  display: flex;
-  gap: 8px;
-  background-color: #FFFFFF;
-  padding: 4px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-}
-
-.tab-btn {
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 600;
-  border-radius: 6px;
-  border: none;
-  cursor: pointer;
-  background-color: transparent;
-  color: #64748B;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.tab-btn.active {
-  background-color: var(--brand-red);
-  color: #FFFFFF;
-}
-
-.table-card {
-  padding: 0 !important;
-  overflow: hidden;
-}
-
-.filter-bar {
-  padding: 16px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.filter-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.filter-chip {
-  padding: 4px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  border-radius: 6px;
-  border: none;
-  cursor: pointer;
-  background-color: #F1F5F9;
-  color: #64748B;
-}
-
-.filter-chip.active {
-  background-color: var(--brand-navy);
-  color: #FFFFFF;
-}
-
-.task-id {
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.75rem;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
 }
 
-.sku-code {
-  font-weight: 700;
-}
-
-.sku-desc {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.p-20 {
-  padding: 20px !important;
-}
-
-.scanner-box {
-  padding: 24px;
-  border: 2px dashed var(--border-color);
-  border-radius: 8px;
-  text-align: center;
-  margin-top: 16px;
-  background-color: #F8FAFC;
-}
-
-.scan-status {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--brand-navy);
-}
-
-.card-header-row {
-  padding: 16px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.card-header-title {
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.carton-id, .client-name {
-  font-weight: 700;
-}
-
-.margin-top {
-  margin-top: 12px;
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
+  padding: 0.75rem 1rem;
+  font-size: 0.8125rem;
+  border-bottom: 1px solid #f1f5f9;
 }

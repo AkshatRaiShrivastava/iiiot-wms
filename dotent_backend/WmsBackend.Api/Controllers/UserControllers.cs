@@ -123,6 +123,60 @@ public class UserProfilesController : ApiControllerBase<UserProfile>
 [Route("api/v1/roles")]
 public class RolesController : ApiControllerBase<RoleMaster>
 {
-    public RolesController(IRepository<RoleMaster> repository) : base(repository) { }
+    private readonly ISecurityLogService _securityLogService;
+
+    public RolesController(IRepository<RoleMaster> repository, ISecurityLogService securityLogService) : base(repository)
+    {
+        _securityLogService = securityLogService;
+    }
+
     protected override string GetEntityId(RoleMaster entity) => entity.Id;
+
+    [HttpPost]
+    public override async Task<IActionResult> Create([FromBody] RoleMaster entity)
+    {
+        var result = await base.Create(entity);
+        if (result is OkObjectResult or CreatedAtActionResult)
+        {
+            await _securityLogService.LogSecurityAuditAsync(
+                action: "ROLE_CREATED",
+                targetType: "Role",
+                targetId: entity.Id,
+                targetName: entity.Name,
+                newValueJson: System.Text.Json.JsonSerializer.Serialize(entity),
+                remarks: $"Role '{entity.Name}' created with {entity.Permissions?.Count ?? 0} module permissions",
+                userId: Request.Headers["X-User-Id"].FirstOrDefault() ?? "usr-01",
+                userName: Request.Headers["X-User-Name"].FirstOrDefault() ?? "Administrator",
+                userRole: Request.Headers["X-User-Role"].FirstOrDefault() ?? "Superuser",
+                ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString()
+            );
+        }
+        return result;
+    }
+
+    [HttpPut("{id}")]
+    public override async Task<IActionResult> Update(string id, [FromBody] RoleMaster entity)
+    {
+        var existing = await _repository.GetByIdAsync(id);
+        var oldJson = existing != null ? System.Text.Json.JsonSerializer.Serialize(existing) : null;
+
+        var result = await base.Update(id, entity);
+        if (result is OkObjectResult)
+        {
+            await _securityLogService.LogSecurityAuditAsync(
+                action: "ROLE_PERMISSIONS_MODIFIED",
+                targetType: "Role",
+                targetId: id,
+                targetName: entity.Name,
+                oldValueJson: oldJson,
+                newValueJson: System.Text.Json.JsonSerializer.Serialize(entity),
+                remarks: $"Permissions modified for role '{entity.Name}'",
+                userId: Request.Headers["X-User-Id"].FirstOrDefault() ?? "usr-01",
+                userName: Request.Headers["X-User-Name"].FirstOrDefault() ?? "Administrator",
+                userRole: Request.Headers["X-User-Role"].FirstOrDefault() ?? "Superuser",
+                ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString()
+            );
+        }
+        return result;
+    }
 }

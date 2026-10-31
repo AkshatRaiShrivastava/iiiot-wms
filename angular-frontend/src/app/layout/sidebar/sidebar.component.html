@@ -102,7 +102,7 @@
           >
             <button
               *ngFor="let sub of mod.submodules"
-              [class.active]="activeModuleId === mod.id && ((mod.id === 20 && activeRbacTab === sub.id) || (mod.id === 26 && activeQcTab === sub.id))"
+              [class.active]="activeModuleId === mod.id && ((mod.id === 20 && activeRbacTab === sub.id) || (mod.id === 26 && activeQcTab === sub.id) || (mod.id === 4 && activePutawayTab === sub.id) || (mod.id === 14 && activeAlertsTab === sub.id) || (mod.id === 23 && activeSetupCategory === sub.id))"
               class="subnav-item"
               (click)="onSelectSubmodule(mod.id, sub.id, $event)"
             >

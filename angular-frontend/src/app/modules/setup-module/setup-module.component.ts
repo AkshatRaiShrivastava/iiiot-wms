@@ -1,5 +1,12 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { WmsService } from '../../core/services/wms.service';
+import { ApiService } from '../../core/services/api.service';
+import { HierarchyValidationReport, HierarchyValidationIssue } from '../../core/models/wms.types';
 
 export interface SetupCategory {
   key: string;
@@ -8,21 +15,106 @@ export interface SetupCategory {
   screens: { id: string; name: string }[];
 }
 
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
+
 @Component({
   selector: 'app-setup-module',
-  standalone: false,
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    IconComponent,
+    TableModule,
+    TagModule,
+    ButtonModule,
+    DialogModule,
+    InputTextModule,
+    TooltipModule,
+  ],
   templateUrl: './setup-module.component.html',
   styleUrl: './setup-module.component.css',
 })
 export class SetupModuleComponent implements OnInit {
-  constructor(private wmsService: WmsService) {}
+  constructor(
+    private wmsService: WmsService,
+    private http: HttpClient,
+    private apiService: ApiService
+  ) {}
 
   ngOnInit(): void {
     this.wmsService.masterSetupRecords$.subscribe((recs) => {
       if (recs && Object.keys(recs).length > 0) {
         this.records = { ...this.records, ...recs };
+        this.populateDynamicFieldOptions();
       }
     });
+
+    this.wmsService.poApprovalRules$.subscribe((rules) => {
+      if (rules && rules.length > 0) {
+        this.records['poApprovalMatrix'] = rules;
+      }
+    });
+
+    this.wmsService.setupActiveCategory$.subscribe((catKey) => {
+      if (catKey && catKey !== this.activeCategoryKey) {
+        this.selectCategory(catKey, false);
+      }
+    });
+
+    this.loadDeviceTopologyData();
+  }
+
+  loadDeviceTopologyData(): void {
+    this.apiService.getDeviceSpatialMappings().then((mappings) => {
+      if (mappings && mappings.length > 0) {
+        this.records['deviceSpatialMappings'] = mappings;
+      }
+    }).catch((err) => console.warn('Could not load spatial mappings from API:', err));
+
+    this.apiService.getBusinessFlowAssignments().then((flows) => {
+      if (flows && flows.length > 0) {
+        this.records['flowLabelAssignments'] = flows;
+      }
+    }).catch((err) => console.warn('Could not load flow assignments from API:', err));
+
+    this.apiService.getActiveDeviceSessions().then((sessions) => {
+      if (sessions && sessions.length > 0) {
+        this.records['deviceSessions'] = sessions;
+      }
+    }).catch((err) => console.warn('Could not load active sessions from API:', err));
+  }
+
+  populateDynamicFieldOptions(): void {
+    const orgs = (this.records['organizations'] || []).map((r) => r.code || r.name).filter(Boolean);
+    if (orgs.length > 0) this.fieldOptions['organization'] = Array.from(new Set(orgs));
+
+    const subs = (this.records['subinventories'] || []).map((r) => r.code || r.description || r.id).filter(Boolean);
+    if (subs.length > 0) this.fieldOptions['subinventory'] = Array.from(new Set(subs));
+
+    const zns = (this.records['zones'] || []).map((r) => r.zoneCode || r.storageLine || r.id).filter(Boolean);
+    if (zns.length > 0) {
+      this.fieldOptions['zone'] = Array.from(new Set(zns));
+      this.fieldOptions['zonestorageline'] = (this.records['zones'] || []).map((r) => `${r.storageLine || 'LINE-01'} (${r.zoneCode || 'ZONE-A'})`);
+    }
+
+    const racks = (this.records['aisleRacks'] || []).map((r) => r.rackCode || r.id).filter(Boolean);
+    if (racks.length > 0) {
+      this.fieldOptions['rack'] = Array.from(new Set(racks));
+      this.fieldOptions['aislerack'] = (this.records['aisleRacks'] || []).map((r) => `${r.aisleCode || 'AISLE-01'} / ${r.rackCode || 'RACK-01'}`);
+    }
+
+    const layers = (this.records['rackLayers'] || []).map((r) => r.layerCode || r.id).filter(Boolean);
+    if (layers.length > 0) {
+      this.fieldOptions['layer'] = Array.from(new Set(layers));
+      this.fieldOptions['racklevellayer'] = (this.records['rackLayers'] || []).map((r) => `${r.layerCode} (${r.type || 'Tier'})`);
+    }
   }
 
   activeCategoryKey = 'warehouse';
@@ -32,6 +124,7 @@ export class SetupModuleComponent implements OnInit {
   showCreateModal = false;
   editingRecord: any = null;
   newRecord: any = {};
+  validationErrorMessage = '';
 
   fieldOptions: Record<string, string[]> = {
     organization: ['CFS-BHIWANDI', 'CFS-NOIDA', 'CFS-MUMBAI-MAIN', 'CFS-DELHI-SOUTH'],
@@ -91,7 +184,83 @@ export class SetupModuleComponent implements OnInit {
     allowship: ['Yes', 'No'],
     docsetprinting: ['Yes', 'No'],
     coldchainsealrequired: ['Yes', 'No'],
+    approverrole: ['Warehouse Supervisor', 'Warehouse Manager', 'Corporate', 'Administrator'],
+    site: ['All Sites', 'CFS Bhiwandi', 'Noida Sec-15', 'Noida Sec-62', 'CFS Mumbai Hub'],
+    autoapprovalallowed: ['Yes', 'No'],
+    slahours: ['4', '12', '24', '48', '72'],
+    level: ['1', '2', '3', '4', '5'],
+    devicetype: ['PRINTER', 'RFID_PORTAL', 'RF_TERMINAL', 'IOT_SCALE', 'IOT_SENSOR'],
+    protocol: ['RAW_SOCKET_ZPL', 'HTTP_POST', 'LLRP_RFID', 'MODBUS_TCP', 'MQTT', 'BLUETOOTH'],
+    businessmilestone: ['ON_RECEIPT', 'ON_PUTAWAY', 'ON_PICK', 'ON_SHIP', 'ON_CYCLE_COUNT', 'ON_QC_DISPOSITION'],
+    targetprintertype: ['PRINTER', 'RFID_PORTAL'],
+    isdefault: ['Yes', 'No'],
+    isactive: ['Yes', 'No'],
+    subinventorycode: ['MICRO_PICK', 'HIGH_BAY', 'COLD_ZONE', 'FRZ-01', 'RCV-DOCK'],
+    formatcode: ['COLD-LPN-01', 'COLD-LOC-01', 'RFID-PALLET-EPC', 'SHIPPING-BOL-01'],
   };
+
+  // Contextual Hardware Resolution Simulation State
+  simMilestone = 'ON_RECEIPT';
+  simSubinventory = 'COLD_ZONE';
+  simLocator = '02.01.SL1.R01.L02.c';
+  simSite = 'CFS-BHIWANDI';
+  simLoading = false;
+  simResult: any = null;
+
+  async testResolvePrinter(): Promise<void> {
+    this.simLoading = true;
+    try {
+      this.simResult = await this.apiService.resolveFlowPrinter({
+        businessMilestone: this.simMilestone,
+        subinventoryCode: this.simSubinventory,
+        locatorCode: this.simLocator,
+        site: this.simSite,
+      });
+    } catch (err) {
+      console.warn('Simulation error:', err);
+      this.simResult = {
+        success: true,
+        printerId: 'PRN-FALLBACK-LOCAL',
+        printerName: 'Zebra Default Network Gateway',
+        ipAddress: '192.168.10.45',
+        port: 9100,
+        formatCode: 'COLD-LPN-01',
+        isFallback: true,
+        message: 'Routed to default hardware gateway (192.168.10.45:9100).',
+      };
+    } finally {
+      this.simLoading = false;
+    }
+  }
+
+  getDeviceTypeSeverity(type: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
+    switch ((type || '').toUpperCase()) {
+      case 'PRINTER': return 'info';
+      case 'RFID_PORTAL': return 'success';
+      case 'RF_TERMINAL': return 'warn';
+      case 'IOT_SCALE': return 'contrast';
+      case 'IOT_SENSOR': return 'secondary';
+      default: return 'info';
+    }
+  }
+
+  getMilestoneSeverity(milestone: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
+    switch ((milestone || '').toUpperCase()) {
+      case 'ON_RECEIPT': return 'info';
+      case 'ON_PUTAWAY': return 'success';
+      case 'ON_PICK': return 'warn';
+      case 'ON_SHIP': return 'contrast';
+      default: return 'secondary';
+    }
+  }
+
+  getStatusSeverity(val: any): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (val === 'Active' || val === 'Yes' || val === true || val === 'Passed') return 'success';
+    if (val === 'Inactive' || val === 'No' || val === false || val === 'Draft') return 'secondary';
+    if (val === 'Blocked' || val === 'Failed' || val === 'QC-HOLD' || val === 'Terminated' || val === 'Scrap') return 'danger';
+    if (val === 'Hold' || val === 'Pending') return 'warn';
+    return 'info';
+  }
 
   // Segment fields for Multi-Segment Location Hierarchy (Aisle.Bay.SL.Rack.Layer.Bin)
   segmentAisle = '01';
@@ -138,6 +307,16 @@ export class SetupModuleComponent implements OnInit {
       ],
     },
     {
+      key: 'devices',
+      title: 'Device Topology',
+      icon: 'cpu',
+      screens: [
+        { id: 'deviceSpatialMappings', name: 'Spatial Device Registration' },
+        { id: 'flowLabelAssignments', name: 'Business Flow Milestone Routing' },
+        { id: 'deviceSessions', name: 'Active RF Terminal Sessions & MHE' },
+      ],
+    },
+    {
       key: 'task',
       title: 'Task Management',
       icon: 'users',
@@ -169,9 +348,12 @@ export class SetupModuleComponent implements OnInit {
     },
     {
       key: 'inbound',
-      title: 'Inbound Setup',
+      title: 'Inbound & Procurement Setup',
       icon: 'truck',
-      screens: [{ id: 'receivingOptions', name: 'Receiving Options' }],
+      screens: [
+        { id: 'receivingOptions', name: 'Receiving Options' },
+        { id: 'poApprovalMatrix', name: 'PO Approval Matrix & Governance' },
+      ],
     },
     {
       key: 'outbound',
@@ -197,27 +379,27 @@ export class SetupModuleComponent implements OnInit {
       { id: '5', code: 'RCV-DOCK', description: 'Receiving Dock', type: 'Receiving', defaultCostGroup: 'COLD-STD', locatorControlled: 'No', status: 'Active' },
     ],
     zones: [
-      { id: '1', zoneCode: 'ZONE-A', storageLine: 'LINE-01', description: 'Fast Pick Conveyor Line A', status: 'Active' },
-      { id: '2', zoneCode: 'ZONE-B', storageLine: 'LINE-02', description: 'Bulk Storage Line B', status: 'Active' },
-      { id: '3', zoneCode: 'COLD-ZONE', storageLine: 'LINE-03', description: 'Cold Chain Refrigerated Line 3', status: 'Active' },
-      { id: '4', zoneCode: 'MICRO_ZONE', storageLine: 'SL1', description: 'Micro-Item Carousel Line 1', status: 'Active' },
+      { id: '1', zoneCode: 'ZONE-A', storageLine: 'LINE-01', length_m: 20.0, width_m: 15.0, height_m: 10.0, volume_m3: 3000.0, max_weight_capacity_kg: 100000, total_capacity_units: 5000, description: 'Fast Pick Conveyor Line A', status: 'Active' },
+      { id: '2', zoneCode: 'ZONE-B', storageLine: 'LINE-02', length_m: 25.0, width_m: 18.0, height_m: 10.0, volume_m3: 4500.0, max_weight_capacity_kg: 150000, total_capacity_units: 7500, description: 'Bulk Storage Line B', status: 'Active' },
+      { id: '3', zoneCode: 'COLD-ZONE', storageLine: 'LINE-03', length_m: 15.0, width_m: 12.0, height_m: 8.0, volume_m3: 1440.0, max_weight_capacity_kg: 60000, total_capacity_units: 3000, description: 'Cold Chain Refrigerated Line 3', status: 'Active' },
+      { id: '4', zoneCode: 'MICRO_ZONE', storageLine: 'SL1', length_m: 10.0, width_m: 8.0, height_m: 6.0, volume_m3: 480.0, max_weight_capacity_kg: 20000, total_capacity_units: 1000, description: 'Micro-Item Carousel Line 1', status: 'Active' },
     ],
     aisleRacks: [
-      { id: '1', aisleCode: 'AISLE-01', rackCode: 'RACK-02', maxWeightKg: '5000 kg', status: 'Active' },
-      { id: '2', aisleCode: 'AISLE-02', rackCode: 'RACK-01', maxWeightKg: '4000 kg', status: 'Active' },
-      { id: '3', aisleCode: 'AISLE-03', rackCode: 'RACK-05', maxWeightKg: '8000 kg', status: 'Active' },
-      { id: '4', aisleCode: 'AISLE-04', rackCode: 'RACK-08', maxWeightKg: '6000 kg', status: 'Active' },
+      { id: '1', aisleCode: 'AISLE-01', rackCode: 'RACK-02', length_m: 3.6, width_m: 1.0, height_m: 8.0, volume_m3: 28.8, max_weight_capacity_kg: 12000, total_capacity_units: 600, maxWeightKg: '12000 kg', status: 'Active' },
+      { id: '2', aisleCode: 'AISLE-02', rackCode: 'RACK-01', length_m: 3.6, width_m: 1.0, height_m: 8.0, volume_m3: 28.8, max_weight_capacity_kg: 12000, total_capacity_units: 600, maxWeightKg: '12000 kg', status: 'Active' },
+      { id: '3', aisleCode: 'AISLE-03', rackCode: 'RACK-05', length_m: 4.2, width_m: 1.2, height_m: 9.0, volume_m3: 45.36, max_weight_capacity_kg: 18000, total_capacity_units: 900, maxWeightKg: '18000 kg', status: 'Active' },
+      { id: '4', aisleCode: 'AISLE-04', rackCode: 'RACK-08', length_m: 3.6, width_m: 1.0, height_m: 8.0, volume_m3: 28.8, max_weight_capacity_kg: 12000, total_capacity_units: 600, maxWeightKg: '12000 kg', status: 'Active' },
     ],
     rackLayers: [
-      { id: '1', layerCode: 'LAYER-01', type: 'Ground Pallet Tier', heightMeters: '1.2m', status: 'Active' },
-      { id: '2', layerCode: 'LAYER-02', type: 'Chill Shelf Tier', heightMeters: '2.1m', status: 'Active' },
-      { id: '3', layerCode: 'LAYER-03', type: 'Multi-Level Bin Tier', heightMeters: '1.8m', status: 'Active' },
-      { id: '4', layerCode: 'LAYER-05', type: 'High-Rack Tier', heightMeters: '6.5m', status: 'Active' },
+      { id: '1', layerCode: 'LAYER-01', type: 'Ground Pallet Tier', length_m: 3.6, width_m: 1.0, height_m: 1.8, volume_m3: 6.48, max_weight_capacity_kg: 3000, total_capacity_units: 150, heightMeters: '1.8m', status: 'Active' },
+      { id: '2', layerCode: 'LAYER-02', type: 'Chill Shelf Tier', length_m: 3.6, width_m: 1.0, height_m: 2.1, volume_m3: 7.56, max_weight_capacity_kg: 3000, total_capacity_units: 150, heightMeters: '2.1m', status: 'Active' },
+      { id: '3', layerCode: 'LAYER-03', type: 'Multi-Level Bin Tier', length_m: 3.6, width_m: 1.0, height_m: 1.8, volume_m3: 6.48, max_weight_capacity_kg: 3000, total_capacity_units: 150, heightMeters: '1.8m', status: 'Active' },
+      { id: '4', layerCode: 'LAYER-05', type: 'High-Rack Tier', length_m: 4.2, width_m: 1.2, height_m: 2.4, volume_m3: 12.096, max_weight_capacity_kg: 4500, total_capacity_units: 200, heightMeters: '2.4m', status: 'Active' },
     ],
     locators: [
-      { id: '1', code: 'BIN-CHAMBER-01-A01', subinventory: 'CHILL-01', capacityUnits: 2, status: 'Active' },
-      { id: '2', code: 'BIN-CHAMBER-01-A02', subinventory: 'CHILL-01', capacityUnits: 2, status: 'Active' },
-      { id: '3', code: 'BIN-FREEZER-02-B01', subinventory: 'FRZ-01', capacityUnits: 1, status: 'Active' },
+      { id: '1', code: 'BIN-CHAMBER-01-A01', subinventory: 'CHILL-01', length_m: 1.2, width_m: 1.0, height_m: 1.5, volume_m3: 1.8, max_weight_kg: 1000, capacityUnits: 50, status: 'Active' },
+      { id: '2', code: 'BIN-CHAMBER-01-A02', subinventory: 'CHILL-01', length_m: 1.2, width_m: 1.0, height_m: 1.5, volume_m3: 1.8, max_weight_kg: 1000, capacityUnits: 50, status: 'Active' },
+      { id: '3', code: 'BIN-FREEZER-02-B01', subinventory: 'FRZ-01', length_m: 1.2, width_m: 1.0, height_m: 1.5, volume_m3: 1.8, max_weight_kg: 1000, capacityUnits: 50, status: 'Active' },
     ],
     locationHierarchy: [
       {
@@ -338,16 +520,101 @@ export class SetupModuleComponent implements OnInit {
     shippingParameters: [
       { id: '1', org: 'CFS-BHIWANDI', defaultCarrier: 'Apex Cold Logistics', docSetPrinting: 'Yes', coldChainSealRequired: 'Yes', status: 'Active' },
     ],
+    deviceSpatialMappings: [
+      {
+        id: '1',
+        deviceId: 'PRN-RCV-01',
+        deviceName: 'Receiving Dock Thermal Printer 1',
+        deviceType: 'PRINTER',
+        subinventoryCode: 'RCV-DOCK',
+        locatorCode: '',
+        ipAddress: '192.168.10.45',
+        port: 9100,
+        protocol: 'RAW_SOCKET_ZPL',
+        isDefault: true,
+        status: 'Active',
+      },
+      {
+        id: '2',
+        deviceId: 'PRN-COLD-01',
+        deviceName: 'Cold Zone Direct Thermal Printer',
+        deviceType: 'PRINTER',
+        subinventoryCode: 'COLD_ZONE',
+        locatorCode: '02.01.SL1.R01.L02.c',
+        ipAddress: '192.168.10.46',
+        port: 9100,
+        protocol: 'RAW_SOCKET_ZPL',
+        isDefault: true,
+        status: 'Active',
+      },
+      {
+        id: '3',
+        deviceId: 'RFID-PORTAL-IN-01',
+        deviceName: 'Inbound Ingest RFID Portal Antenna 1',
+        deviceType: 'RFID_PORTAL',
+        subinventoryCode: 'RCV-DOCK',
+        locatorCode: '01.02.SL1.R02.L03.b',
+        ipAddress: '192.168.10.88',
+        port: 5084,
+        protocol: 'LLRP_RFID',
+        isDefault: false,
+        status: 'Active',
+      },
+    ],
+    flowLabelAssignments: [
+      {
+        id: '1',
+        businessMilestone: 'ON_RECEIPT',
+        flowName: 'Inbound Pallet GRN LPN Labeling',
+        formatCode: 'COLD-LPN-01',
+        subinventoryFilter: '',
+        targetPrinterType: 'PRINTER',
+        isActive: true,
+      },
+      {
+        id: '2',
+        businessMilestone: 'ON_PUTAWAY',
+        flowName: 'Directed Putaway Location Bin Labeling',
+        formatCode: 'COLD-LOC-01',
+        subinventoryFilter: 'COLD_ZONE',
+        targetPrinterType: 'PRINTER',
+        isActive: true,
+      },
+      {
+        id: '3',
+        businessMilestone: 'ON_RECEIPT',
+        flowName: 'Passive RFID Pallet Tag Encoding Flow',
+        formatCode: 'RFID-PALLET-EPC',
+        subinventoryFilter: 'RCV-DOCK',
+        targetPrinterType: 'RFID_PORTAL',
+        isActive: true,
+      },
+    ],
+    deviceSessions: [
+      {
+        id: '1',
+        userName: 'rf_operator_1',
+        userRole: 'Forklift Operator',
+        terminalIdentifier: 'RF-GUN-04',
+        assignedEquipmentCode: 'FL-01',
+        currentSubinventory: 'COLD_ZONE',
+        loginTimestamp: '2026-10-19 14:30:00',
+        isActive: true,
+      },
+    ],
   };
 
-  // Explicit Screen Keys Map for all 28 screens
+  // Explicit Screen Keys Map for all screens
   SCREEN_KEYS: Record<string, string[]> = {
+    deviceSpatialMappings: ['deviceId', 'deviceName', 'deviceType', 'subinventoryCode', 'locatorCode', 'printMode', 'ipAddress', 'port', 'spoolerDirectory', 'isDefault', 'status'],
+    flowLabelAssignments: ['businessMilestone', 'flowName', 'formatCode', 'preferredPrintMode', 'xmlRootFormatName', 'subinventoryFilter', 'targetPrinterType', 'isActive'],
+    deviceSessions: ['userName', 'userRole', 'terminalIdentifier', 'assignedEquipmentCode', 'currentSubinventory', 'loginTimestamp', 'isActive'],
     organizations: ['code', 'name', 'shortName', 'type', 'description', 'status', 'address', 'timezone', 'companyId', 'businessUnitId', 'parentWarehouseId', 'warehouseGroupId', 'defaultCostGroup', 'lpnPrefix', 'locatorControl', 'wmsEnabled'],
-    subinventories: ['code', 'type', 'description', 'defaultCostGroup', 'locatorControlled', 'status'],
-    zones: ['zoneCode', 'storageLine', 'description', 'status'],
-    aisleRacks: ['aisleCode', 'rackCode', 'maxWeightKg', 'status'],
-    rackLayers: ['layerCode', 'type', 'heightMeters', 'status'],
-    locators: ['code', 'subinventory', 'capacityUnits', 'status'],
+    subinventories: ['organization', 'code', 'type', 'description', 'defaultCostGroup', 'locatorControlled', 'status'],
+    zones: ['subinventory', 'zoneCode', 'storageLine', 'length_m', 'width_m', 'height_m', 'volume_m3', 'max_weight_capacity_kg', 'total_capacity_units', 'description', 'status'],
+    aisleRacks: ['zone', 'aisleCode', 'rackCode', 'length_m', 'width_m', 'height_m', 'volume_m3', 'max_weight_capacity_kg', 'total_capacity_units', 'status'],
+    rackLayers: ['rack', 'layerCode', 'type', 'length_m', 'width_m', 'height_m', 'volume_m3', 'max_weight_capacity_kg', 'total_capacity_units', 'status'],
+    locators: ['layer', 'code', 'subinventory', 'length_m', 'width_m', 'height_m', 'volume_m3', 'max_weight_kg', 'capacityUnits', 'status'],
     dockStaging: ['dockDoor', 'stagingLane', 'direction', 'status'],
     locationHierarchy: ['organization', 'subinventory', 'zoneStorageLine', 'aisleRack', 'rackLevelLayer', 'locatorCode', 'coordXYZ', 'outerLpn', 'innerLpn', 'itemSku', 'serialNumber', 'status'],
     masterItems: ['sku', 'description', 'uom', 'netWeightKg', 'grossWeightKg', 'scaleTolerance', 'tempZone', 'lotControlled', 'status'],
@@ -368,15 +635,19 @@ export class SetupModuleComponent implements OnInit {
     strategyAssignment: ['orgSub', 'strategy', 'status'],
     wmsRules: ['name', 'restriction', 'sortCriteria', 'status'],
     receivingOptions: ['org', 'receiptNumbering', 'overReceiptTolerancePct', 'inspectionRequired', 'status'],
+    poApprovalMatrix: ['ruleCode', 'level', 'minAmount', 'maxAmount', 'approverRole', 'site', 'autoApprovalAllowed', 'slaHours', 'status', 'description'],
     releaseRules: ['name', 'groupBy', 'priority', 'status'],
     shippingParameters: ['org', 'defaultCarrier', 'docSetPrinting', 'coldChainSealRequired', 'status'],
   };
 
-  selectCategory(categoryKey: string): void {
+  selectCategory(categoryKey: string, notifyService = true): void {
     this.activeCategoryKey = categoryKey;
     const cat = this.domainCategories.find((c) => c.key === categoryKey);
     if (cat && cat.screens.length > 0) {
       this.activeScreenId = cat.screens[0].id;
+    }
+    if (notifyService) {
+      this.wmsService.setSetupActiveCategory(categoryKey);
     }
   }
 
@@ -502,9 +773,185 @@ export class SetupModuleComponent implements OnInit {
     this.updateHierarchyLocatorCode();
   }
 
+  // --- SEQUENTIAL NAMING & CODE VALIDATION ENGINE ---
+  extractSequenceNumber(str: string): number | null {
+    if (!str) return null;
+    const match = str.match(/(\d+)(?!.*\d)/); // extracts last sequence of digits
+    return match ? parseInt(match[1], 10) : null;
+  }
+
+  extractSequenceLetter(str: string): number | null {
+    if (!str) return null;
+    const clean = str.trim().toLowerCase();
+    if (clean.length === 1 && clean >= 'a' && clean <= 'z') {
+      return clean.charCodeAt(0) - 96; // 'a' -> 1, 'b' -> 2, etc.
+    }
+    return null;
+  }
+
+  validateSequentialLocationNaming(screenId: string, record: any): { valid: boolean; message: string } {
+    const list = this.records[screenId] || [];
+    const isEdit = !!this.editingRecord;
+    const otherRecords = isEdit ? list.filter((r) => String(r.id) !== String(this.editingRecord.id)) : list;
+
+    // 1. ZONES & STORAGE LINES (SL)
+    if (screenId === 'zones') {
+      const slInput = (record.storageLine || record.zoneCode || '').trim();
+      const slNum = this.extractSequenceNumber(slInput);
+      if (slNum !== null) {
+        const existingNums = otherRecords
+          .map((r) => this.extractSequenceNumber(r.storageLine || r.zoneCode))
+          .filter((n): n is number => n !== null);
+
+        const maxExisting = existingNums.length > 0 ? Math.max(...existingNums) : 0;
+        if (slNum > maxExisting + 1) {
+          const nextExpected = maxExisting + 1;
+          const prefix = slInput.toUpperCase().includes('LINE') ? 'LINE' : 'SL';
+          return {
+            valid: false,
+            message: `Sequential Validation Error: Storage Line '${slInput}' (#${slNum}) cannot be created before '${prefix}-${nextExpected.toString().padStart(2, '0')}' exists. Storage lines must be built sequentially (${prefix}-01 ➔ ${prefix}-02 ➔ ...).`,
+          };
+        }
+      }
+    }
+
+    // 2. AISLES & RACKS
+    if (screenId === 'aisleRacks') {
+      const aisleInput = (record.aisleCode || '').trim();
+      const rackInput = (record.rackCode || '').trim();
+
+      // Check Aisle sequence
+      const aisleNum = this.extractSequenceNumber(aisleInput);
+      if (aisleNum !== null) {
+        const existingAisles = Array.from(
+          new Set(otherRecords.map((r) => this.extractSequenceNumber(r.aisleCode)).filter((n): n is number => n !== null))
+        );
+        const maxAisle = existingAisles.length > 0 ? Math.max(...existingAisles) : 0;
+        if (aisleNum > maxAisle + 1) {
+          return {
+            valid: false,
+            message: `Sequential Validation Error: Aisle '${aisleInput}' (#${aisleNum}) cannot be created before 'AISLE-${(maxAisle + 1).toString().padStart(2, '0')}' is established. Aisles must be built in sequential order.`,
+          };
+        }
+      }
+
+      // Check Rack sequence within this Aisle
+      const rackNum = this.extractSequenceNumber(rackInput);
+      if (rackNum !== null) {
+        const sameAisleRecords = otherRecords.filter((r) => (r.aisleCode || '').trim().toLowerCase() === aisleInput.toLowerCase());
+        const existingRacks = sameAisleRecords
+          .map((r) => this.extractSequenceNumber(r.rackCode))
+          .filter((n): n is number => n !== null);
+
+        const maxRack = existingRacks.length > 0 ? Math.max(...existingRacks) : 0;
+        if (rackNum > maxRack + 1) {
+          const nextRack = maxRack + 1;
+          return {
+            valid: false,
+            message: `Sequential Validation Error: Rack '${rackInput}' (#${rackNum}) in ${aisleInput} cannot be created before 'RACK-${nextRack.toString().padStart(2, '0')}' (or 'R${nextRack}') is built. First build Rack #${nextRack}!`,
+          };
+        }
+      }
+    }
+
+    // 3. RACK LEVELS & LAYERS
+    if (screenId === 'rackLayers') {
+      const layerInput = (record.layerCode || '').trim();
+      const layerNum = this.extractSequenceNumber(layerInput);
+      if (layerNum !== null) {
+        const existingLayers = otherRecords
+          .map((r) => this.extractSequenceNumber(r.layerCode))
+          .filter((n): n is number => n !== null);
+        const maxLayer = existingLayers.length > 0 ? Math.max(...existingLayers) : 0;
+        if (layerNum > maxLayer + 1) {
+          const nextLayer = maxLayer + 1;
+          return {
+            valid: false,
+            message: `Sequential Validation Error: Rack Level/Layer '${layerInput}' (#${layerNum}) cannot be created before 'LAYER-${nextLayer.toString().padStart(2, '0')}' is established. Vertical tiers must be built sequentially (LAYER-01 ➔ LAYER-02 ➔ ...).`,
+          };
+        }
+      }
+    }
+
+    // 4. STOCK LOCATORS / BINS
+    if (screenId === 'locators') {
+      const binCode = (record.code || '').trim();
+      const sub = (record.subinventory || '').trim();
+      const binNum = this.extractSequenceNumber(binCode);
+      if (binNum !== null) {
+        const sameSubLocators = otherRecords.filter((r) => !sub || (r.subinventory || '').trim().toLowerCase() === sub.toLowerCase());
+        const existingBins = sameSubLocators
+          .map((r) => this.extractSequenceNumber(r.code))
+          .filter((n): n is number => n !== null);
+        const maxBin = existingBins.length > 0 ? Math.max(...existingBins) : 0;
+        if (binNum > maxBin + 1) {
+          const nextBin = maxBin + 1;
+          return {
+            valid: false,
+            message: `Sequential Validation Error: Bin Slot '${binCode}' (#${binNum}) cannot be created before 'BIN-${nextBin.toString().padStart(2, '0')}' exists. Bin slots must follow sequential numbering.`,
+          };
+        }
+      }
+    }
+
+    // 5. LOCATION HIERARCHY (6-Segment Delimiter: Aisle.Bay.SL.Rack.Layer.Bin)
+    if (screenId === 'locationHierarchy') {
+      const locCode = (record.locatorCode || '').trim();
+      const parts = locCode.split('.');
+      if (parts.length === 6) {
+        const [aStr, bayStr, slStr, rStr, lStr, bStr] = parts;
+
+        // Check SL
+        const slNum = this.extractSequenceNumber(slStr);
+        if (slNum !== null && slNum > 1) {
+          const existingSls = (this.records['zones'] || []).map((z) => this.extractSequenceNumber(z.storageLine || z.zoneCode)).filter((n): n is number => n !== null);
+          const maxSl = existingSls.length > 0 ? Math.max(...existingSls) : 0;
+          if (slNum > maxSl + 1 && maxSl > 0) {
+            return {
+              valid: false,
+              message: `Sequential Validation Error: Storage Line '${slStr}' in locator '${locCode}' requires previous SL (SL${slNum - 1}) to exist in Master Setup first.`,
+            };
+          }
+        }
+
+        // Check Rack
+        const rNum = this.extractSequenceNumber(rStr);
+        if (rNum !== null && rNum > 1) {
+          const existingRacks = (this.records['aisleRacks'] || []).map((ar) => this.extractSequenceNumber(ar.rackCode)).filter((n): n is number => n !== null);
+          const maxRack = existingRacks.length > 0 ? Math.max(...existingRacks) : 0;
+          if (rNum > maxRack + 1 && maxRack > 0) {
+            return {
+              valid: false,
+              message: `Sequential Validation Error: Rack '${rStr}' in locator '${locCode}' requires previous Rack (R0${rNum - 1}) to be built in Master Setup first.`,
+            };
+          }
+        }
+
+        // Check Bin Slot letter/number
+        const binLetterNum = this.extractSequenceLetter(bStr);
+        if (binLetterNum !== null && binLetterNum > 1) {
+          const prevLetter = String.fromCharCode(96 + binLetterNum - 1);
+          const prefixWithoutBin = `${aStr}.${bayStr}.${slStr}.${rStr}.${lStr}.`;
+          const prevLocatorCode = prefixWithoutBin + prevLetter;
+          const prevExists = otherRecords.some((h) => (h.locatorCode || '').toLowerCase() === prevLocatorCode.toLowerCase());
+          if (!prevExists && otherRecords.length > 0) {
+            return {
+              valid: false,
+              message: `Sequential Validation Error: Bin Slot '${bStr}' in locator '${locCode}' cannot be created before Bin Slot '${prevLetter}' ('${prevLocatorCode}') is created. Bins must be built sequentially (a ➔ b ➔ c ...).`,
+            };
+          }
+        }
+      }
+    }
+
+    return { valid: true, message: '' };
+  }
+
   openCreateModal(): void {
     this.editingRecord = null;
     this.newRecord = {};
+    this.validationErrorMessage = '';
+
     const keys = this.RecordKeys;
     keys.forEach((k) => {
       if (this.isDropdownKey(k)) {
@@ -537,22 +984,167 @@ export class SetupModuleComponent implements OnInit {
       if (!this.newRecord['status']) this.newRecord['status'] = 'Active';
     }
 
+    if (this.activeScreenId === 'subinventories') {
+      const existingSubs = this.records['subinventories'] || [];
+      const nextSubNum = existingSubs.length + 1;
+      this.newRecord['organization'] = this.getOptionsForKey('organization')[0] || 'WH-NEW-01';
+      this.newRecord['code'] = `SUB-0${nextSubNum}`;
+      this.newRecord['type'] = 'Storage';
+      this.newRecord['description'] = `Subinventory Storage Zone 0${nextSubNum}`;
+      this.newRecord['defaultCostGroup'] = 'COLD-STD';
+      this.newRecord['locatorControlled'] = 'Yes';
+      this.newRecord['status'] = 'Active';
+    }
+
+    // Auto-sequential code pre-population for Zones & Storage Lines
+    if (this.activeScreenId === 'zones') {
+      const existingSLs = (this.records['zones'] || []).map((z) => this.extractSequenceNumber(z.storageLine)).filter((n): n is number => n !== null);
+      const nextSL = (existingSLs.length > 0 ? Math.max(...existingSLs) : 0) + 1;
+      this.newRecord['subinventory'] = this.getOptionsForKey('subinventory')[0] || 'CHILL-01';
+      this.newRecord['zoneCode'] = `ZONE-${String.fromCharCode(64 + nextSL)}`;
+      this.newRecord['storageLine'] = `LINE-${nextSL.toString().padStart(2, '0')}`;
+      this.newRecord['description'] = `Storage Line ${nextSL} (Conveyor Zone ${String.fromCharCode(64 + nextSL)})`;
+      this.newRecord['length_m'] = 25.0;
+      this.newRecord['width_m'] = 12.0;
+      this.newRecord['height_m'] = 8.5;
+      this.newRecord['volume_m3'] = 2550.0;
+      this.newRecord['max_weight_capacity_kg'] = 50000;
+      this.newRecord['total_capacity_units'] = 5000;
+      this.newRecord['status'] = 'Active';
+    }
+
+    // Auto-sequential code pre-population for Aisles & Racks
+    if (this.activeScreenId === 'aisleRacks') {
+      const aisle = 'AISLE-01';
+      const existingRacksInAisle = (this.records['aisleRacks'] || [])
+        .filter((r) => (r.aisleCode || '').toUpperCase() === aisle)
+        .map((r) => this.extractSequenceNumber(r.rackCode))
+        .filter((n): n is number => n !== null);
+      const nextRack = (existingRacksInAisle.length > 0 ? Math.max(...existingRacksInAisle) : 0) + 1;
+      this.newRecord['zone'] = this.getOptionsForKey('zone')[0] || 'ZONE-CHILL';
+      this.newRecord['aisleCode'] = aisle;
+      this.newRecord['rackCode'] = `RACK-${nextRack.toString().padStart(2, '0')}`;
+      this.newRecord['length_m'] = 3.6;
+      this.newRecord['width_m'] = 1.2;
+      this.newRecord['height_m'] = 8.0;
+      this.newRecord['volume_m3'] = 34.56;
+      this.newRecord['max_weight_capacity_kg'] = 12000;
+      this.newRecord['total_capacity_units'] = 600;
+      this.newRecord['maxWeightKg'] = '12000 kg';
+      this.newRecord['status'] = 'Active';
+    }
+
+    // Auto-sequential code pre-population for Rack Levels / Layers
+    if (this.activeScreenId === 'rackLayers') {
+      const existingLayers = (this.records['rackLayers'] || []).map((l) => this.extractSequenceNumber(l.layerCode)).filter((n): n is number => n !== null);
+      const nextLayer = (existingLayers.length > 0 ? Math.max(...existingLayers) : 0) + 1;
+      this.newRecord['rack'] = this.getOptionsForKey('rack')[0] || 'RACK-01';
+      this.newRecord['layerCode'] = `LAYER-${nextLayer.toString().padStart(2, '0')}`;
+      this.newRecord['type'] = nextLayer === 1 ? 'Ground Pallet Tier' : nextLayer === 2 ? 'Chill Shelf Tier' : 'Multi-Level Bin Tier';
+      this.newRecord['length_m'] = 3.6;
+      this.newRecord['width_m'] = 1.0;
+      this.newRecord['height_m'] = 1.8;
+      this.newRecord['volume_m3'] = 6.48;
+      this.newRecord['max_weight_capacity_kg'] = 3000;
+      this.newRecord['total_capacity_units'] = 150;
+      this.newRecord['heightMeters'] = `${(1.2 * nextLayer).toFixed(1)}m`;
+      this.newRecord['status'] = 'Active';
+    }
+
+    // Auto-sequential code pre-population for Locators / Bins
+    if (this.activeScreenId === 'locators') {
+      const existingBins = (this.records['locators'] || []).map((l) => this.extractSequenceNumber(l.code)).filter((n): n is number => n !== null);
+      const nextBin = (existingBins.length > 0 ? Math.max(...existingBins) : 0) + 1;
+      this.newRecord['layer'] = this.getOptionsForKey('layer')[0] || 'LAYER-01';
+      this.newRecord['code'] = `BIN-${nextBin.toString().padStart(2, '0')}`;
+      this.newRecord['subinventory'] = this.getOptionsForKey('subinventory')[0] || 'CHILL-01';
+      this.newRecord['length_m'] = 1.2;
+      this.newRecord['width_m'] = 1.0;
+      this.newRecord['height_m'] = 1.8;
+      this.newRecord['volume_m3'] = 2.16;
+      this.newRecord['max_weight_kg'] = 1000;
+      this.newRecord['capacity_units'] = 50;
+      this.newRecord['capacityUnits'] = 50;
+      this.newRecord['status'] = 'Active';
+    }
+
+    if (this.activeScreenId === 'poApprovalMatrix') {
+      const nextLevel = (this.records['poApprovalMatrix']?.length || 0) + 1;
+      this.newRecord['ruleCode'] = `PO-APPR-T${nextLevel}`;
+      this.newRecord['level'] = nextLevel;
+      this.newRecord['minAmount'] = 0;
+      this.newRecord['maxAmount'] = 100000;
+      this.newRecord['approverRole'] = 'Warehouse Manager';
+      this.newRecord['site'] = 'All Sites';
+      this.newRecord['autoApprovalAllowed'] = 'No';
+      this.newRecord['slaHours'] = 24;
+      this.newRecord['description'] = `Tier ${nextLevel}: Standard approval threshold`;
+      this.newRecord['status'] = 'Active';
+    }
+
     if (this.activeScreenId === 'locationHierarchy') {
+      // Find next sequential bin letter
+      const existingLetters = (this.records['locationHierarchy'] || [])
+        .map((h) => {
+          const parts = (h.locatorCode || '').split('.');
+          return parts.length === 6 ? this.extractSequenceLetter(parts[5]) : null;
+        })
+        .filter((n): n is number => n !== null);
+      const nextLetterNum = (existingLetters.length > 0 ? Math.max(...existingLetters) : 0) + 1;
+      const nextLetter = String.fromCharCode(96 + Math.min(26, nextLetterNum));
+
       this.segmentAisle = '01';
       this.segmentBay = '02';
       this.segmentStorageLine = 'SL1';
-      this.segmentRack = 'R02';
-      this.segmentLayer = 'L03';
-      this.segmentBin = 'b';
+      this.segmentRack = 'R01';
+      this.segmentLayer = 'L01';
+      this.segmentBin = nextLetter;
       this.coordX = '10.5';
       this.coordY = '4.2';
       this.coordZ = '1.8';
       this.updateHierarchyLocatorCode();
       this.updateHierarchyCoordXYZ();
-      if (!this.newRecord['outerLpn']) this.newRecord['outerLpn'] = 'TOTE-9901';
-      if (!this.newRecord['innerLpn']) this.newRecord['innerLpn'] = 'BAG-0042';
+      if (!this.newRecord['outerLpn']) this.newRecord['outerLpn'] = `TOTE-99${nextLetterNum.toString().padStart(2, '0')}`;
+      if (!this.newRecord['innerLpn']) this.newRecord['innerLpn'] = `BAG-00${nextLetterNum.toString().padStart(2, '0')}`;
       if (!this.newRecord['itemSku']) this.newRecord['itemSku'] = 'VIAL-101 (Vaccine 5ml)';
-      if (!this.newRecord['serialNumber']) this.newRecord['serialNumber'] = 'SN-88219';
+      if (!this.newRecord['serialNumber']) this.newRecord['serialNumber'] = `SN-882${nextLetterNum.toString().padStart(2, '0')}`;
+    }
+
+    if (this.activeScreenId === 'deviceSpatialMappings') {
+      const nextNum = (this.records['deviceSpatialMappings']?.length || 0) + 1;
+      this.newRecord['deviceId'] = `PRN-DEV-0${nextNum}`;
+      this.newRecord['deviceName'] = `Network Hardware Device 0${nextNum}`;
+      this.newRecord['deviceType'] = 'PRINTER';
+      this.newRecord['subinventoryCode'] = this.getOptionsForKey('subinventory')[0] || 'COLD_ZONE';
+      this.newRecord['locatorCode'] = '';
+      this.newRecord['printMode'] = 'RAW_SOCKET';
+      this.newRecord['ipAddress'] = '192.168.10.45';
+      this.newRecord['port'] = 9100;
+      this.newRecord['spoolerDirectory'] = 'C:\\WMS\\Spooler\\Pending';
+      this.newRecord['protocol'] = 'RAW_SOCKET_ZPL';
+      this.newRecord['isDefault'] = 'Yes';
+      this.newRecord['status'] = 'Active';
+    }
+
+    if (this.activeScreenId === 'flowLabelAssignments') {
+      this.newRecord['businessMilestone'] = 'ON_RECEIPT';
+      this.newRecord['flowName'] = 'Inbound Compliance Label Flow';
+      this.newRecord['formatCode'] = 'COLD-LPN-01';
+      this.newRecord['preferredPrintMode'] = 'RAW_SOCKET';
+      this.newRecord['xmlRootFormatName'] = 'COLD_LPN_FORMAT';
+      this.newRecord['subinventoryFilter'] = '';
+      this.newRecord['targetPrinterType'] = 'PRINTER';
+      this.newRecord['isActive'] = 'Yes';
+    }
+
+    if (this.activeScreenId === 'deviceSessions') {
+      this.newRecord['userName'] = 'operator_01';
+      this.newRecord['userRole'] = 'Forklift Operator';
+      this.newRecord['terminalIdentifier'] = 'RF-GUN-01';
+      this.newRecord['assignedEquipmentCode'] = 'FL-01';
+      this.newRecord['currentSubinventory'] = 'COLD_ZONE';
+      this.newRecord['loginTimestamp'] = new Date().toISOString().replace('T', ' ').substring(0, 19);
+      this.newRecord['isActive'] = 'Yes';
     }
 
     this.showCreateModal = true;
@@ -561,6 +1153,12 @@ export class SetupModuleComponent implements OnInit {
   openEditModal(record: any): void {
     this.editingRecord = record;
     this.newRecord = { ...record };
+    this.validationErrorMessage = '';
+
+    if (this.newRecord['isDefault'] === true) this.newRecord['isDefault'] = 'Yes';
+    if (this.newRecord['isDefault'] === false) this.newRecord['isDefault'] = 'No';
+    if (this.newRecord['isActive'] === true) this.newRecord['isActive'] = 'Yes';
+    if (this.newRecord['isActive'] === false) this.newRecord['isActive'] = 'No';
 
     if (this.activeScreenId === 'locationHierarchy') {
       if (record.locatorCode) {
@@ -587,7 +1185,167 @@ export class SetupModuleComponent implements OnInit {
     this.showCreateModal = true;
   }
 
+  showHierarchyAuditModal = false;
+  auditReport: HierarchyValidationReport | null = null;
+  auditLoading = false;
+
+  calculateSetupVolume(): void {
+    const l = Number(this.newRecord['length_m']) || 0;
+    const w = Number(this.newRecord['width_m']) || 0;
+    const h = Number(this.newRecord['height_m']) || 0;
+    this.newRecord['volume_m3'] = Number((l * w * h).toFixed(4));
+  }
+
+  validateHierarchicalDimensionsAndCapacity(screenId: string, record: any): { valid: boolean; message: string } {
+    const l = Number(record['length_m']) || 0;
+    const w = Number(record['width_m']) || 0;
+    const h = Number(record['height_m']) || 0;
+    const vol = Number(record['volume_m3']) || (l * w * h);
+
+    // 1. Stock Locators (Bins) validation against Rack Layers
+    if (screenId === 'locators') {
+      const capUnits = Number(record['capacityUnits'] || record['capacity_units']) || 0;
+      const weight = Number(record['max_weight_kg']) || 0;
+
+      const layers = this.records['rackLayers'] || [];
+      if (layers.length > 0) {
+        const defaultLayer = layers[0];
+        const layerL = Number(defaultLayer.length_m) || 3.6;
+        const layerW = Number(defaultLayer.width_m) || 1.0;
+        const layerH = Number(defaultLayer.height_m) || 1.8;
+        const layerCap = Number(defaultLayer.total_capacity_units) || 150;
+        const layerWeight = Number(defaultLayer.max_weight_capacity_kg) || 3000;
+
+        if (l > layerL) {
+          return { valid: false, message: `Dimensional Error: Bin length (${l}m) cannot exceed Tier/Layer length (${layerL}m).` };
+        }
+        if (w > layerW) {
+          return { valid: false, message: `Dimensional Error: Bin width (${w}m) cannot exceed Tier/Layer width (${layerW}m).` };
+        }
+        if (h > layerH) {
+          return { valid: false, message: `Dimensional Error: Bin height (${h}m) cannot exceed Tier/Layer clear height (${layerH}m).` };
+        }
+        if (capUnits > layerCap) {
+          return { valid: false, message: `Capacity Error: Bin capacity (${capUnits} units) cannot exceed Tier/Layer total capacity (${layerCap} units).` };
+        }
+        if (weight > layerWeight) {
+          return { valid: false, message: `Weight Capacity Error: Bin max load (${weight} kg) cannot exceed Tier/Layer max capacity (${layerWeight} kg).` };
+        }
+
+        // Sum of all sibling bins
+        const otherBins = (this.records['locators'] || []).filter(b => !this.editingRecord || b.id !== this.editingRecord.id);
+        const sumLen = otherBins.reduce((acc, b) => acc + (Number(b.length_m) || 0), 0) + l;
+        const sumCap = otherBins.reduce((acc, b) => acc + (Number(b.capacityUnits || b.capacity_units) || 0), 0) + capUnits;
+
+        if (sumLen > layerL) {
+          return { valid: false, message: `Strict Summation Error: Sum of bin lengths (${sumLen.toFixed(2)}m) exceeds shelf length (${layerL}m). Total bins side-by-side cannot overflow the tier length.` };
+        }
+        if (sumCap > layerCap) {
+          return { valid: false, message: `Strict Summation Error: Sum of bin capacities (${sumCap} units) exceeds Layer capacity limit (${layerCap} units).` };
+        }
+      }
+    }
+
+    // 2. Rack Layers validation against Aisles & Racks
+    if (screenId === 'rackLayers') {
+      const capUnits = Number(record['total_capacity_units']) || 0;
+      const racks = this.records['aisleRacks'] || [];
+      if (racks.length > 0) {
+        const defaultRack = racks[0];
+        const rackH = Number(defaultRack.height_m) || 8.0;
+        const rackCap = Number(defaultRack.total_capacity_units) || 600;
+
+        if (h > rackH) {
+          return { valid: false, message: `Dimensional Error: Layer tier height (${h}m) cannot exceed total Rack height (${rackH}m).` };
+        }
+
+        const otherLayers = (this.records['rackLayers'] || []).filter(lItem => !this.editingRecord || lItem.id !== this.editingRecord.id);
+        const sumHeight = otherLayers.reduce((acc, lItem) => acc + (Number(lItem.height_m) || 0), 0) + h;
+        const sumCap = otherLayers.reduce((acc, lItem) => acc + (Number(lItem.total_capacity_units) || 0), 0) + capUnits;
+
+        if (sumHeight > rackH) {
+          return { valid: false, message: `Strict Summation Error: Sum of layer tier heights (${sumHeight.toFixed(2)}m) exceeds total Rack height (${rackH}m).` };
+        }
+        if (sumCap > rackCap) {
+          return { valid: false, message: `Strict Summation Error: Sum of layer capacities (${sumCap} units) exceeds total Rack capacity (${rackCap} units).` };
+        }
+      }
+    }
+
+    // 3. Aisles & Racks validation against Zones
+    if (screenId === 'aisleRacks') {
+      const capUnits = Number(record['total_capacity_units']) || 0;
+      const zones = this.records['zones'] || [];
+      if (zones.length > 0) {
+        const defaultZone = zones[0];
+        const zoneCap = Number(defaultZone.total_capacity_units) || 5000;
+        const zoneVol = Number(defaultZone.volume_m3) || 3000;
+
+        const otherRacks = (this.records['aisleRacks'] || []).filter(r => !this.editingRecord || r.id !== this.editingRecord.id);
+        const sumCap = otherRacks.reduce((acc, r) => acc + (Number(r.total_capacity_units) || 0), 0) + capUnits;
+        const sumVol = otherRacks.reduce((acc, r) => acc + (Number(r.volume_m3) || 0), 0) + vol;
+
+        if (sumCap > zoneCap) {
+          return { valid: false, message: `Strict Summation Error: Sum of rack capacities (${sumCap} units) exceeds parent Zone capacity (${zoneCap} units).` };
+        }
+        if (sumVol > zoneVol) {
+          return { valid: false, message: `Strict Summation Error: Sum of rack volumes (${sumVol.toFixed(2)}m³) exceeds Zone volume (${zoneVol}m³).` };
+        }
+      }
+    }
+
+    return { valid: true, message: '' };
+  }
+
+  runHierarchyAudit(): void {
+    this.auditLoading = true;
+    this.http.get<HierarchyValidationReport>('/api/v1/location-master/validate-hierarchy').subscribe({
+      next: (res) => {
+        this.auditReport = res;
+        this.auditLoading = false;
+        this.showHierarchyAuditModal = true;
+      },
+      error: () => {
+        // Fallback local client audit calculation
+        const issues: HierarchyValidationIssue[] = [];
+        const zones = this.records['zones'] || [];
+        const racks = this.records['aisleRacks'] || [];
+        const layers = this.records['rackLayers'] || [];
+        const bins = this.records['locators'] || [];
+
+        const sumBinCap = bins.reduce((a, b) => a + (Number(b.capacityUnits || b.capacity_units) || 0), 0);
+        const firstLayer = layers[0];
+        if (firstLayer && sumBinCap > (Number(firstLayer.total_capacity_units) || 150)) {
+          issues.push({
+            level: 'Layer',
+            id: firstLayer.id,
+            code: firstLayer.layerCode,
+            rule: 'Capacity Units Summation',
+            expected: Number(firstLayer.total_capacity_units) || 150,
+            actual: sumBinCap,
+            message: `Layer ${firstLayer.layerCode}: Sum of bin capacities (${sumBinCap} units) exceeds layer capacity limit (${firstLayer.total_capacity_units} units)`
+          });
+        }
+
+        this.auditReport = {
+          success: true,
+          totalZones: zones.length,
+          totalRacks: racks.length,
+          totalLayers: layers.length,
+          totalBins: bins.length,
+          isValid: issues.length === 0,
+          discrepancyCount: issues.length,
+          issues
+        };
+        this.auditLoading = false;
+        this.showHierarchyAuditModal = true;
+      }
+    });
+  }
+
   saveRecord(): void {
+    this.validationErrorMessage = '';
+
     if (!this.records[this.activeScreenId]) {
       this.records[this.activeScreenId] = [];
     }
@@ -595,6 +1353,46 @@ export class SetupModuleComponent implements OnInit {
     if (this.activeScreenId === 'locationHierarchy') {
       this.updateHierarchyLocatorCode();
       this.updateHierarchyCoordXYZ();
+    }
+
+    // 1. RUN SEQUENTIAL LOCATION NAMING VALIDATION
+    const seqValidation = this.validateSequentialLocationNaming(this.activeScreenId, this.newRecord);
+    if (!seqValidation.valid) {
+      this.validationErrorMessage = seqValidation.message;
+      return;
+    }
+
+    // 2. RUN STRICT HIERARCHICAL DIMENSIONS AND CAPACITY VALIDATION
+    const dimValidation = this.validateHierarchicalDimensionsAndCapacity(this.activeScreenId, this.newRecord);
+    if (!dimValidation.valid) {
+      this.validationErrorMessage = dimValidation.message;
+      return;
+    }
+
+    if (this.activeScreenId === 'poApprovalMatrix') {
+      const rulePayload = {
+        ruleCode: this.newRecord['ruleCode'] || `PO-APPR-T${this.newRecord['level'] || 1}`,
+        level: Number(this.newRecord['level']) || 1,
+        minAmount: Number(this.newRecord['minAmount']) || 0,
+        maxAmount: Number(this.newRecord['maxAmount']) || 0,
+        approverRole: this.newRecord['approverRole'] || 'Warehouse Manager',
+        site: this.newRecord['site'] || 'All Sites',
+        autoApprovalAllowed: this.newRecord['autoApprovalAllowed'] === 'Yes' || this.newRecord['autoApprovalAllowed'] === true,
+        slaHours: Number(this.newRecord['slaHours']) || 24,
+        description: this.newRecord['description'] || '',
+        status: (this.newRecord['status'] as 'Active' | 'Inactive') || 'Active',
+      };
+      if (this.editingRecord) {
+        this.wmsService.updatePoApprovalRule({
+          ...rulePayload,
+          id: this.editingRecord.id,
+        });
+      } else {
+        this.wmsService.addPoApprovalRule(rulePayload);
+      }
+      this.showCreateModal = false;
+      this.editingRecord = null;
+      return;
     }
 
     let savedItem: any;
@@ -605,12 +1403,167 @@ export class SetupModuleComponent implements OnInit {
       savedItem = { id: newId, ...this.newRecord };
     }
 
+    if (this.activeScreenId === 'subinventories') {
+      savedItem.organizationId = this.newRecord['organization'] || 'WH-NEW-01';
+    } else if (this.activeScreenId === 'zones') {
+      savedItem.subinventoryId = this.newRecord['subinventory'] || 'CHILL-01';
+    } else if (this.activeScreenId === 'aisleRacks') {
+      savedItem.zoneStorageLineId = this.newRecord['zone'] || 'ZN-CHILL';
+    } else if (this.activeScreenId === 'rackLayers') {
+      savedItem.aisleRackId = this.newRecord['rack'] || 'AR-01';
+    } else if (this.activeScreenId === 'locators') {
+      savedItem.rackLayerId = this.newRecord['layer'] || 'RL-01';
+    } else if (this.activeScreenId === 'deviceSpatialMappings') {
+      savedItem.isDefault = this.newRecord['isDefault'] === 'Yes' || this.newRecord['isDefault'] === true;
+      savedItem.port = Number(this.newRecord['port']) || 9100;
+      savedItem.deviceType = this.newRecord['deviceType'] || 'PRINTER';
+      savedItem.protocol = this.newRecord['protocol'] || 'RAW_SOCKET_ZPL';
+      savedItem.status = this.newRecord['status'] || 'Active';
+    } else if (this.activeScreenId === 'flowLabelAssignments') {
+      savedItem.isActive = this.newRecord['isActive'] === 'Yes' || this.newRecord['isActive'] === true;
+      savedItem.businessMilestone = this.newRecord['businessMilestone'] || 'ON_RECEIPT';
+      savedItem.targetPrinterType = this.newRecord['targetPrinterType'] || 'PRINTER';
+    } else if (this.activeScreenId === 'deviceSessions') {
+      savedItem.isActive = this.newRecord['isActive'] === 'Yes' || this.newRecord['isActive'] === true;
+    }
+
+    const currentList = this.records[this.activeScreenId] || [];
+    const existingIndex = currentList.findIndex(r => String(r.id) === String(savedItem.id));
+    if (existingIndex > -1) {
+      currentList[existingIndex] = { ...savedItem };
+    } else {
+      currentList.push(savedItem);
+    }
+    this.records[this.activeScreenId] = [...currentList];
+
     this.wmsService.saveMasterSetupRecord(this.activeScreenId, savedItem);
     this.showCreateModal = false;
     this.editingRecord = null;
   }
 
   deleteRecord(id: string): void {
+    if (this.activeScreenId === 'poApprovalMatrix') {
+      if (confirm('Are you sure you want to delete this PO Approval Matrix rule?')) {
+        this.wmsService.deletePoApprovalRule(id);
+      }
+      return;
+    }
+    if (this.activeScreenId === 'deviceSpatialMappings') {
+      if (!confirm('Are you sure you want to delete this hardware device mapping?')) return;
+    }
+    if (this.activeScreenId === 'flowLabelAssignments') {
+      if (!confirm('Are you sure you want to delete this milestone label assignment?')) return;
+    }
+    if (this.records[this.activeScreenId]) {
+      this.records[this.activeScreenId] = this.records[this.activeScreenId].filter((r) => String(r.id) !== String(id));
+    }
     this.wmsService.deleteMasterSetupRecord(this.activeScreenId, id);
   }
+
+  // -------------------------------------------------------------------------
+  // Hardware Print Test Station (Oracle WMS 3-Mode Gateway)
+  // -------------------------------------------------------------------------
+  showTestPrintDialog = false;
+  testPrintLoading = false;
+  testPrintSelectedPrinter: any = null;
+  testPrintMilestone: string = 'ON_RECEIPT';
+  testPrintCopies: number = 1;
+  testPrintSimulateOnly: boolean = false;
+  testPrintPayloadRaw: string = '';
+  testPrintResult: any = null;
+
+  openTestPrint(printer: any): void {
+    this.testPrintSelectedPrinter = printer;
+    this.testPrintResult = null;
+    this.testPrintCopies = 1;
+    this.testPrintSimulateOnly = false;
+
+    if (printer.printMode === 'XML_FILE_DROP') {
+      this.testPrintMilestone = 'CARTON_PACK';
+    } else if (printer.printMode === 'XML_DIRECT_SOCKET') {
+      this.testPrintMilestone = 'DISPATCH';
+    } else {
+      this.testPrintMilestone = 'ON_RECEIPT';
+    }
+
+    this.updateTestPayloadPreview();
+    this.showTestPrintDialog = true;
+  }
+
+  updateTestPayloadPreview(): void {
+    if (this.testPrintMilestone === 'CARTON_PACK') {
+      this.testPrintPayloadRaw = JSON.stringify(
+        {
+          TRACKING_NO: 'FX-' + Math.floor(100000000 + Math.random() * 900000000),
+          CARRIER: 'FedEx Cold-Chain Logistics',
+          DESTINATION: 'North Zone Distribution Hub',
+          CARTON_ID: 'CTN-2026-' + Math.floor(1000 + Math.random() * 9000),
+          QTY: '24',
+        },
+        null,
+        2
+      );
+    } else if (this.testPrintMilestone === 'DISPATCH') {
+      this.testPrintPayloadRaw = JSON.stringify(
+        {
+          BOL_NUMBER: 'BOL-CFS-' + Math.floor(10000 + Math.random() * 90000),
+          VEHICLE_NO: 'MH-04-CZ-7721',
+          SEAL_NO: 'SEAL-SECURE-9901',
+          CARRIER: 'Apex Cold 3PL',
+        },
+        null,
+        2
+      );
+    } else {
+      this.testPrintPayloadRaw = JSON.stringify(
+        {
+          LPN_NUMBER: 'LPN-' + Math.floor(1000000 + Math.random() * 9000000),
+          SKU_CODE: 'SKU-FROZEN-880',
+          LOT_NO: 'LOT-2026-B1',
+          QTY: '50',
+          UOM: 'CASE',
+          LOCATOR: this.testPrintSelectedPrinter?.locatorCode || 'STAGE-DOCK-1',
+          TEMP_ZONE: '-18°C Deep Frozen',
+        },
+        null,
+        2
+      );
+    }
+  }
+
+  async dispatchTestPrint(): Promise<void> {
+    if (!this.testPrintSelectedPrinter) return;
+    this.testPrintLoading = true;
+    this.testPrintResult = null;
+
+    try {
+      let parsedVars: Record<string, string> = {};
+      try {
+        parsedVars = JSON.parse(this.testPrintPayloadRaw);
+      } catch {
+        parsedVars = { DATA: this.testPrintPayloadRaw };
+      }
+
+      const payload = {
+        printerId: this.testPrintSelectedPrinter.deviceId || this.testPrintSelectedPrinter.id,
+        subinventoryCode: this.testPrintSelectedPrinter.subinventoryCode,
+        locatorCode: this.testPrintSelectedPrinter.locatorCode,
+        businessMilestone: this.testPrintMilestone,
+        variableData: parsedVars,
+        copies: this.testPrintCopies || 1,
+        simulateOnly: this.testPrintSimulateOnly,
+      };
+
+      const result = await this.apiService.executeDevicePrint(payload);
+      this.testPrintResult = result;
+    } catch (err: any) {
+      this.testPrintResult = {
+        success: false,
+        message: err?.message || 'Error dispatching print test job.',
+      };
+    } finally {
+      this.testPrintLoading = false;
+    }
+  }
 }
+

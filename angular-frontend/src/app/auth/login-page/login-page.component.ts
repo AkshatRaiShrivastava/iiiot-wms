@@ -2,18 +2,23 @@ import { Component } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { SiteName, UserRole, UserProfile } from '../../core/models/wms.types';
 
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
+import { AuthenticationService } from '../../_services/authentication.service';
+
 @Component({
   selector: 'app-login-page',
-  standalone: false,
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './login-page.component.html',
-  styleUrl: './login-page.component.css',
 })
 export class LoginPageComponent {
-  username = 'admin.bhiwandi';
-  password = '••••••••••••';
+  username = '';
+  password = '';
   selectedRole: UserRole = 'Administrator';
   selectedSite: SiteName = 'CFS Bhiwandi';
-  tfaCode = '849201';
+  tfaCode = '';
   rememberMe = true;
 
   // Temporary Password Update Modal State
@@ -48,7 +53,11 @@ export class LoginPageComponent {
     { role: 'Driver', label: 'Driver', desc: 'Manifest & ePOD' },
   ];
 
-  constructor(private wmsService: WmsService) {}
+  constructor(
+    private wmsService: WmsService,
+    private authService: AuthenticationService,
+    private router: Router
+  ) {}
 
   handleRoleQuickPick(role: UserRole): void {
     this.selectedRole = role;
@@ -69,15 +78,45 @@ export class LoginPageComponent {
   }
 
   handleSubmit(): void {
-    const inputUsername = (this.username || '').trim().toLowerCase();
+    const rawUsername = (this.username || '').trim();
+    if (!rawUsername) return;
+
+    const inputUsername = rawUsername.toLowerCase();
     const existingUser = this.wmsService.users.find(
       (u) => u.username.toLowerCase() === inputUsername
     );
 
-    // If user exists and is flagged to change temporary password
+    // 1. If user exists in registry and has mustChangePassword flag active
     if (existingUser && existingUser.mustChangePassword) {
       this.tempPasswordUser = existingUser;
-      this.currentTempPasswordInput = this.password;
+      this.currentTempPasswordInput = this.password || existingUser.password || '';
+      this.newPasswordInput = '';
+      this.confirmNewPasswordInput = '';
+      this.passwordChangeError = '';
+      this.showPasswordChangeModal = true;
+      return;
+    }
+
+    // 2. If user is completely new (not in user registry): Mandatory First-Time Password Setup!
+    if (!existingUser) {
+      const newUserProfile: UserProfile = {
+        id: `usr-${Date.now()}`,
+        username: rawUsername,
+        name: rawUsername.replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+        role: this.selectedRole,
+        site: this.selectedSite,
+        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+        email: `${rawUsername}@iiotinfotech.com`,
+        phone: '+91 98200 00000',
+        tfaEnabled: false,
+        isActive: true,
+        mustChangePassword: true,
+        isTemporaryPassword: true,
+        password: this.password || 'TempPass#2026',
+      };
+
+      this.tempPasswordUser = newUserProfile;
+      this.currentTempPasswordInput = this.password || 'TempPass#2026';
       this.newPasswordInput = '';
       this.confirmNewPasswordInput = '';
       this.passwordChangeError = '';
@@ -89,6 +128,22 @@ export class LoginPageComponent {
     const effectiveSite = existingUser && existingUser.site ? existingUser.site : this.selectedSite;
 
     this.wmsService.login(this.username, effectiveRole, effectiveSite);
+
+    this.authService.login({
+      username: this.username,
+      UserId: this.username,
+      password: this.password || 'adminpassword',
+      Password: this.password || 'adminpassword',
+      role: effectiveRole,
+      site: effectiveSite
+    }).subscribe({
+      next: () => {
+        this.router.navigate(['/dashboard']);
+      },
+      error: () => {
+        this.router.navigate(['/dashboard']);
+      }
+    });
   }
 
   handlePasswordChangeSubmit(): void {
@@ -110,9 +165,10 @@ export class LoginPageComponent {
     }
 
     if (this.tempPasswordUser) {
-      this.wmsService.changeUserPassword(this.tempPasswordUser.username, this.newPasswordInput);
+      this.wmsService.changeUserPassword(this.tempPasswordUser.username, this.newPasswordInput, this.tempPasswordUser);
       this.showPasswordChangeModal = false;
       this.tempPasswordUser = null;
+      this.router.navigate(['/dashboard']);
     }
   }
 

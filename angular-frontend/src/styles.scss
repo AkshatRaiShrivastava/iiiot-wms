@@ -1,0 +1,138 @@
+@import "./assets/tailwind-built.css";
+@import "sweetalert2/dist/sweetalert2.min.css";
+@import "./assets/layout/layout.scss";
+@import "primeicons/primeicons.css";
+@import "./assets/demo/demo.scss";
+
+:root {
+  --bg-surface: #F8FAFC;
+  --card-bg: #FFFFFF;
+  --sidebar-bg: #FFFFFF;
+  --topbar-bg: #FFFFFF;
+  --border-color: #E2E8F0;
+  --text-main: #0F172A;
+  --text-muted: #475569;
+  --text-light: #64748B;
+  --brand-navy: #0F172A;
+  --status-green: #10B981;
+  --status-amber: #F59E0B;
+  --status-red: #EF4444;
+  --status-blue: #3B82F6;
+}
+
+.app-dark {
+  --bg-surface: #0F172A;
+  --card-bg: #1E293B;
+  --sidebar-bg: #0F172A;
+  --topbar-bg: #1E293B;
+  --border-color: #334155;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+  --text-light: #64748B;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Common WMS UI Utility Classes */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.badge-green { background-color: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+.badge-amber { background-color: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
+.badge-red { background-color: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+.badge-blue { background-color: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+.badge-gray { background-color: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; }
+.badge-orange { background-color: #FFF7ED; color: #9A3412; border: 1px solid #FFEDD5; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.btn-primary { background-color: #0F172A; color: #FFFFFF; }
+.btn-primary:hover { background-color: #1E293B; }
+.btn-secondary { background-color: #F1F5F9; color: #334155; border-color: #CBD5E1; }
+.btn-secondary:hover { background-color: #E2E8F0; }
+.btn-danger { background-color: #EF4444; color: #FFFFFF; }
+.btn-danger:hover { background-color: #DC2626; }
+.btn-green { background-color: #10B981; color: #FFFFFF; }
+.btn-green:hover { background-color: #059669; }
+.btn-blue { background-color: #3B82F6; color: #FFFFFF; }
+.btn-blue:hover { background-color: #2563EB; }
+.btn-amber { background-color: #F59E0B; color: #FFFFFF; }
+.btn-amber:hover { background-color: #D97706; }
+.btn-sm { padding: 4px 8px; font-size: 12px; }
+.btn-xs { padding: 2px 6px; font-size: 11px; }
+
+.card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.form-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--card-bg);
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #0F172A;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.1);
+}
+
+.wms-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.wms-table th {
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+  font-weight: 700;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.wms-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-main);
+}

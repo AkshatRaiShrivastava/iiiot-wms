@@ -1,10 +1,30 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { GrnItem, WaveItem, SensorItem, AlertItem, SiteName } from '../../core/models/wms.types';
 
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ButtonModule } from 'primeng/button';
+import { ProgressBarModule } from 'primeng/progressbar';
+
 @Component({
   selector: 'app-control-tower',
-  standalone: false,
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    IconComponent,
+    TableModule,
+    TagModule,
+    ButtonModule,
+    ProgressBarModule,
+  ],
   templateUrl: './control-tower.component.html',
   styleUrl: './control-tower.component.css',
 })

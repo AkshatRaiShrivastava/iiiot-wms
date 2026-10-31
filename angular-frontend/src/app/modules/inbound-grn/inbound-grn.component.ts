@@ -1,6 +1,18 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
-import type { GrnItem, GrnLineItem, SiteName, ClientCompany, SkuItem, PurchaseOrder, AsnNotice } from '../../core/models/wms.types';
+import { TableModule } from 'primeng/table';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { TagModule } from 'primeng/tag';
+import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
+import { BadgeModule } from 'primeng/badge';
+import type { GrnItem, GrnLineItem, SiteName, ClientCompany, SkuItem, PurchaseOrder, AsnNotice, GrnPalletDetail, UserProfile } from '../../core/models/wms.types';
+import { printPalletQrLabel, printLpnQrLabel } from '../../core/utils/qr-label-printer';
 
 export interface GrnReceivingItemRow {
   selected: boolean;
@@ -10,6 +22,7 @@ export interface GrnReceivingItemRow {
   uom: string;
   expectedQty: number;
   receivedQty: number;
+  conversionFactor?: number;
   damagedQty?: number;
   damageType?: string;
   damageProofUrls?: string[];
@@ -33,15 +46,110 @@ export interface QcInspectionItemRow {
 
 @Component({
   selector: 'app-inbound-grn',
-  standalone: false,
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    IconComponent,
+    TableModule,
+    ButtonModule,
+    DialogModule,
+    TagModule,
+    InputTextModule,
+    TooltipModule,
+    BadgeModule
+  ],
   templateUrl: './inbound-grn.component.html',
   styleUrl: './inbound-grn.component.css',
 })
 export class InboundGrnComponent implements OnInit {
+  getStatusSeverity(status: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
+    switch (status) {
+      case 'Passed':
+      case 'Putaway Done':
+        return 'success';
+      case 'Pending QC':
+      case 'Hold':
+      case 'Pending Manager Verification':
+        return 'warn';
+      case 'Failed':
+      case 'Quarantined':
+        return 'danger';
+      default:
+        return 'info';
+    }
+  }
   currentSite: SiteName = 'CFS Bhiwandi';
   siteGrns: GrnItem[] = [];
   clients: ClientCompany[] = [];
   skus: SkuItem[] = [];
+
+  // Search, Filter & Sort
+  searchQuery = '';
+  statusFilter = 'ALL';
+  supplierFilter = 'ALL';
+  dockFilter = 'ALL';
+  suppliers: string[] = ['ALL'];
+  uniqueDocks: string[] = ['ALL'];
+  showFilterPopover = false;
+  sortColumn: string = 'grnNumber';
+  sortDirection: 'asc' | 'desc' = 'desc';
+
+  get passedCount(): number {
+    return this.siteGrns.filter((g) => g.qcStatus === 'Passed').length;
+  }
+
+  get holdCount(): number {
+    return this.siteGrns.filter((g) => g.qcStatus === 'Hold' || g.qcStatus === 'Pending QC').length;
+  }
+
+  get failedCount(): number {
+    return this.siteGrns.filter((g) => g.qcStatus === 'Failed' || g.overallStatus === 'Quarantined').length;
+  }
+
+  get pendingVerificationCount(): number {
+    return this.siteGrns.filter((g) => g.qcStatus === 'Pending Manager Verification').length;
+  }
+
+  get totalSiteReceivedQty(): number {
+    return this.siteGrns.reduce((sum, g) => sum + (g.receivedQty || 0), 0);
+  }
+
+  get totalSiteExpectedQty(): number {
+    return this.siteGrns.reduce((sum, g) => sum + (g.expectedQty || 0), 0);
+  }
+
+  get openCrossDockDemandCount(): number {
+    return this.wmsService.orders.filter(
+      (o) => o.status === 'Unallocated' || o.status === 'In Progress' || o.status === 'Allocated'
+    ).length;
+  }
+
+  get activeFiltersCount(): number {
+    let count = 0;
+    if (this.searchQuery.trim()) count++;
+    if (this.statusFilter !== 'ALL') count++;
+    if (this.supplierFilter !== 'ALL') count++;
+    if (this.dockFilter !== 'ALL') count++;
+    return count;
+  }
+
+  toggleFilterPopover(): void {
+    this.showFilterPopover = !this.showFilterPopover;
+  }
+
+  setStatusFilter(val: string): void {
+    this.statusFilter = val;
+  }
+
+  resetFilters(): void {
+    this.statusFilter = 'ALL';
+    this.supplierFilter = 'ALL';
+    this.dockFilter = 'ALL';
+    this.searchQuery = '';
+  }
 
   // Active Inbound Receiving Dock Selection
   selectedGateNumber = 'Dock 03 (East Cargo Dock)';
@@ -88,18 +196,26 @@ export class InboundGrnComponent implements OnInit {
   showGrnReportModal = false;
   submittedGrnReport: GrnItem | null = null;
 
-  // Supplier Email Dispatch Modal State
+  // Email Notification Modal State
   showEmailModal = false;
-  sentGrnEmailDetails: {
-    grnNumber: string;
-    supplierName: string;
-    supplierEmail: string;
-    sentAt: string;
-    skuCount: number;
-    totalReceivedQty: number;
-    damagedQty: number;
-    remarks: string;
-  } | null = null;
+  selectedGrnForEmail: GrnItem | null = null;
+  emailRecipient = '';
+  isSendingEmail = false;
+  emailResult: { success: boolean; message: string; durationMs?: number } | null = null;
+
+  // Pallet Item Dimension & Unit Cost Modal State
+  showPalletDimModal = false;
+  selectedPalletForDim: GrnPalletDetail | null = null;
+  selectedPalletIndex = -1;
+  tempPalletDim = {
+    unit_cost: 100,
+    unit_length: 0.35,
+    unit_width: 0.25,
+    unit_height: 0.20,
+    unit_weight: 10,
+    unit_volume: 0.0175,
+    applyToAllSameSku: true
+  };
 
   // Header Intake Form Controls
   selectedPoId = '';
@@ -109,12 +225,272 @@ export class InboundGrnComponent implements OnInit {
   transportCompany = 'Apex Cold Logistics';
   truckPlate = 'MH-04-AB-9988';
   cargoType: 'Own Fleet' | 'Third-Party Carrier' | 'Rail Freight' = 'Third-Party Carrier';
-
   // Dynamic Inbound Line Items Table
   grnLineItems: GrnReceivingItemRow[] = [];
-
   totalExpectedQty = 0;
   totalReceivedQty = 0;
+
+  // Pallet Configuration & Breakdown State
+  createModalTab: 'manifest' | 'pallets' = 'manifest';
+  palletCount = 4;
+  palletType: 'Euro (1200x800mm)' | 'Industrial (1200x1000mm)' | 'Plastic Hygienic Pallet' | 'Wooden ISPM-15' | 'Custom' = 'Euro (1200x800mm)';
+  palletHeightM = 1.6;
+  palletGrossWeightKg = 850;
+  stackability: 'Stackable (Max 2 Tiers)' | 'Non-Stackable (Fragile)' | 'Heavy Bottom Base Only' = 'Stackable (Max 2 Tiers)';
+  targetTemperatureZone: 'Deep Freeze (-25°C to -18°C)' | 'Chilled (+2°C to +4°C)' | 'Controlled Ambient (+15°C to +25°C)' = 'Deep Freeze (-25°C to -18°C)';
+  preAssignedZone = 'Blast Freezer A1';
+  putawayStrategyDirective: 'FEFO (First-Expired-First-Out)' | 'FIFO (First-In-First-Out)' | 'Velocity Fast-Pick' = 'FEFO (First-Expired-First-Out)';
+
+  palletBreakdown: GrnPalletDetail[] = [];
+
+  autoDistributePallets(): void {
+    const selected = this.grnLineItems.filter((i) => i.selected);
+    if (selected.length === 0 || this.totalReceivedQty <= 0) {
+      this.palletBreakdown = [];
+      this.palletCount = 0;
+      return;
+    }
+
+    const pallets: GrnPalletDetail[] = [];
+    let pCounter = 1;
+
+    selected.forEach((item) => {
+      const skuMatch = (this.skus || []).find((s) => s.code === item.skuCode);
+      const factor = (item.conversionFactor && item.conversionFactor > 0)
+        ? item.conversionFactor
+        : (skuMatch?.conversionFactor || 25);
+      
+      const unitCost = skuMatch?.unit_cost ?? skuMatch?.unitCost ?? skuMatch?.unitPrice ?? 100;
+      const unitLength = skuMatch?.unit_length ?? skuMatch?.unitLength ?? 0.35;
+      const unitWidth = skuMatch?.unit_width ?? skuMatch?.unitWidth ?? 0.25;
+      const unitHeight = skuMatch?.unit_height ?? skuMatch?.unitHeight ?? 0.20;
+      const unitWeight = skuMatch?.unit_weight ?? skuMatch?.weightKg ?? 10.0;
+      const unitVolume = skuMatch?.unit_volume ?? skuMatch?.unitVolume ?? Number((unitLength * unitWidth * unitHeight).toFixed(4));
+
+      let remaining = item.receivedQty;
+
+      while (remaining > 0) {
+        const qtyOnPallet = Math.min(remaining, factor);
+        const isFull = qtyOnPallet >= factor;
+        pallets.push({
+          palletNumber: pCounter,
+          palletLpn: '[Auto-Allocated on Save]',
+          skuCode: item.skuCode,
+          skuDescription: item.description,
+          qty: qtyOnPallet,
+          uom: item.uom,
+          conversionFactor: factor,
+          isFullPallet: isFull,
+          lotNumber: item.lot || 'LOT-2026-001',
+          expiryDate: item.expiry || '2026-12-31',
+          targetZone: this.preAssignedZone,
+          targetBin: `${this.preAssignedZone} - Bin 1${pCounter} (Auto-FEFO)`,
+          weightKg: Math.round(qtyOnPallet * unitWeight),
+          palletType: this.palletType,
+          stackable: this.stackability.includes('Stackable'),
+          unit_cost: unitCost,
+          unit_length: unitLength,
+          unit_width: unitWidth,
+          unit_height: unitHeight,
+          unit_weight: unitWeight,
+          unit_volume: unitVolume,
+          total_cost: Math.round(qtyOnPallet * unitCost),
+          total_weight_kg: Math.round(qtyOnPallet * unitWeight),
+          total_volume: Number((qtyOnPallet * unitVolume).toFixed(4)),
+        });
+        remaining -= qtyOnPallet;
+        pCounter++;
+      }
+    });
+
+    this.palletBreakdown = pallets;
+    this.palletCount = pallets.length;
+  }
+
+  onPalletCountChange(): void {
+    this.autoDistributePallets();
+  }
+
+  onPalletSkuChange(p: GrnPalletDetail): void {
+    const found = this.grnLineItems.find((i) => i.skuCode === p.skuCode);
+    if (found) {
+      p.skuDescription = found.description;
+      p.uom = found.uom;
+      p.lotNumber = found.lot;
+      p.expiryDate = found.expiry;
+    }
+    const skuMatch = (this.skus || []).find((s) => s.code === p.skuCode);
+    if (skuMatch) {
+      p.unit_cost = skuMatch.unit_cost ?? skuMatch.unitCost ?? skuMatch.unitPrice ?? 100;
+      p.unit_length = skuMatch.unit_length ?? skuMatch.unitLength ?? 0.35;
+      p.unit_width = skuMatch.unit_width ?? skuMatch.unitWidth ?? 0.25;
+      p.unit_height = skuMatch.unit_height ?? skuMatch.unitHeight ?? 0.20;
+      p.unit_weight = skuMatch.unit_weight ?? skuMatch.weightKg ?? 10.0;
+      p.unit_volume = skuMatch.unit_volume ?? skuMatch.unitVolume ?? Number((p.unit_length * p.unit_width * p.unit_height).toFixed(4));
+      p.weightKg = Math.round((p.qty || 1) * p.unit_weight);
+      p.total_cost = Math.round((p.qty || 1) * p.unit_cost);
+      p.total_weight_kg = Math.round((p.qty || 1) * p.unit_weight);
+      p.total_volume = Number(((p.qty || 1) * p.unit_volume).toFixed(4));
+    }
+  }
+
+  onPalletDimChange(p: GrnPalletDetail): void {
+    const l = Number(p.unit_length || 0);
+    const w = Number(p.unit_width || 0);
+    const h = Number(p.unit_height || 0);
+    p.unit_volume = Number((l * w * h).toFixed(4));
+    p.total_volume = Number(((p.qty || 1) * p.unit_volume).toFixed(4));
+    p.total_cost = Math.round((p.qty || 1) * Number(p.unit_cost || 0));
+    if (p.unit_weight) {
+      p.weightKg = Math.round((p.qty || 1) * Number(p.unit_weight));
+      p.total_weight_kg = p.weightKg;
+    }
+    const factor = p.conversionFactor || 25;
+    p.isFullPallet = (p.qty || 0) >= factor;
+  }
+
+  openPalletDimModal(p: GrnPalletDetail, index: number): void {
+    this.selectedPalletForDim = p;
+    this.selectedPalletIndex = index;
+    const l = p.unit_length ?? 0.35;
+    const w = p.unit_width ?? 0.25;
+    const h = p.unit_height ?? 0.20;
+    this.tempPalletDim = {
+      unit_cost: p.unit_cost ?? 100,
+      unit_length: l,
+      unit_width: w,
+      unit_height: h,
+      unit_weight: p.unit_weight ?? 10,
+      unit_volume: p.unit_volume ?? Number((l * w * h).toFixed(4)),
+      applyToAllSameSku: true
+    };
+    this.showPalletDimModal = true;
+  }
+
+  closePalletDimModal(): void {
+    this.showPalletDimModal = false;
+    this.selectedPalletForDim = null;
+    this.selectedPalletIndex = -1;
+  }
+
+  onTempPalletDimChange(): void {
+    const l = Number(this.tempPalletDim.unit_length || 0);
+    const w = Number(this.tempPalletDim.unit_width || 0);
+    const h = Number(this.tempPalletDim.unit_height || 0);
+    this.tempPalletDim.unit_volume = Number((l * w * h).toFixed(4));
+  }
+
+  savePalletDimModal(): void {
+    if (!this.selectedPalletForDim) return;
+    const l = Number(this.tempPalletDim.unit_length || 0);
+    const w = Number(this.tempPalletDim.unit_width || 0);
+    const h = Number(this.tempPalletDim.unit_height || 0);
+    const vol = Number((l * w * h).toFixed(4));
+    const cost = Number(this.tempPalletDim.unit_cost || 0);
+    const weight = Number(this.tempPalletDim.unit_weight || 10);
+
+    const updateTarget = (target: GrnPalletDetail) => {
+      target.unit_length = l;
+      target.unit_width = w;
+      target.unit_height = h;
+      target.unit_volume = vol;
+      target.unit_cost = cost;
+      target.unit_weight = weight;
+      target.weightKg = Math.round((target.qty || 1) * weight);
+      target.total_cost = Math.round((target.qty || 1) * cost);
+      target.total_weight_kg = target.weightKg;
+      target.total_volume = Number(((target.qty || 1) * vol).toFixed(4));
+    };
+
+    if (this.tempPalletDim.applyToAllSameSku) {
+      const sku = this.selectedPalletForDim.skuCode;
+      this.palletBreakdown.forEach(p => {
+        if (p.skuCode === sku) {
+          updateTarget(p);
+        }
+      });
+    } else {
+      updateTarget(this.selectedPalletForDim);
+    }
+
+    this.closePalletDimModal();
+  }
+
+  addPalletRow(): void {
+    const selected = this.grnLineItems.filter((i) => i.selected);
+    const defaultItem = selected[0] || this.grnLineItems[0] || {
+      skuCode: 'SKU-FZ-MEAT-01',
+      description: 'Frozen Meat Cut A1 (20kg Box)',
+      uom: 'Units',
+      lot: 'LOT-2026-001',
+      expiry: '2026-12-31',
+      receivedQty: 50,
+      conversionFactor: 25
+    };
+
+    const skuMatch = (this.skus || []).find((s) => s.code === defaultItem.skuCode);
+    const factor = defaultItem.conversionFactor || skuMatch?.conversionFactor || 25;
+    const unitCost = skuMatch?.unit_cost ?? skuMatch?.unitCost ?? skuMatch?.unitPrice ?? 100;
+    const unitLength = skuMatch?.unit_length ?? skuMatch?.unitLength ?? 0.35;
+    const unitWidth = skuMatch?.unit_width ?? skuMatch?.unitWidth ?? 0.25;
+    const unitHeight = skuMatch?.unit_height ?? skuMatch?.unitHeight ?? 0.20;
+    const unitWeight = skuMatch?.unit_weight ?? skuMatch?.weightKg ?? 10.0;
+    const unitVolume = skuMatch?.unit_volume ?? skuMatch?.unitVolume ?? Number((unitLength * unitWidth * unitHeight).toFixed(4));
+
+    const nextPalletNum = this.palletBreakdown.length + 1;
+    this.palletBreakdown.push({
+      palletNumber: nextPalletNum,
+      palletLpn: '[Auto-Allocated on Save]',
+      skuCode: defaultItem.skuCode,
+      skuDescription: defaultItem.description,
+      qty: factor,
+      uom: defaultItem.uom,
+      conversionFactor: factor,
+      isFullPallet: true,
+      lotNumber: defaultItem.lot || 'LOT-2026-001',
+      expiryDate: defaultItem.expiry || '2026-12-31',
+      targetZone: this.preAssignedZone,
+      targetBin: `${this.preAssignedZone} - Bin 1${nextPalletNum}`,
+      weightKg: Math.round(factor * unitWeight),
+      palletType: this.palletType,
+      stackable: this.stackability.includes('Stackable'),
+      unit_cost: unitCost,
+      unit_length: unitLength,
+      unit_width: unitWidth,
+      unit_height: unitHeight,
+      unit_weight: unitWeight,
+      unit_volume: unitVolume,
+      total_cost: Math.round(factor * unitCost),
+      total_weight_kg: Math.round(factor * unitWeight),
+      total_volume: Number((factor * unitVolume).toFixed(4)),
+    });
+    this.palletCount = this.palletBreakdown.length;
+  }
+
+  removePalletRow(index: number): void {
+    this.palletBreakdown.splice(index, 1);
+    this.palletBreakdown.forEach((p, idx) => {
+      p.palletNumber = idx + 1;
+    });
+    this.palletCount = this.palletBreakdown.length;
+  }
+
+  getPalletBreakdownTotalQty(): number {
+    return this.palletBreakdown.reduce((sum, p) => sum + (p.qty || 0), 0);
+  }
+
+  getSelectedItemsTotalQty(): number {
+    return this.grnLineItems.filter((i) => i.selected).reduce((sum, i) => sum + (i.receivedQty || 0), 0);
+  }
+
+  getSelectedItemsCount(): number {
+    return this.grnLineItems.filter((i) => i.selected).length;
+  }
+
+  users: UserProfile[] = [];
+  showMentionDropdown = false;
+  filteredMentionUsers: UserProfile[] = [];
+  mentionTargetField: 'varianceManagerRemarks' | 'qcRemarksInput' = 'varianceManagerRemarks';
 
   constructor(public wmsService: WmsService) { }
 
@@ -126,8 +502,38 @@ export class InboundGrnComponent implements OnInit {
     this.wmsService.grns$.subscribe(() => this.updateData());
     this.wmsService.clients$.subscribe((c) => (this.clients = c));
     this.wmsService.skus$.subscribe((s) => (this.skus = s));
+    this.wmsService.users$.subscribe((u) => (this.users = u));
     this.wmsService.purchaseOrders$.subscribe(() => this.updateData());
     this.wmsService.asns$.subscribe(() => this.updateData());
+  }
+
+  onRemarksInput(event: Event, field: 'varianceManagerRemarks' | 'qcRemarksInput'): void {
+    const input = event.target as HTMLTextAreaElement;
+    const val = input.value;
+    const cursor = input.selectionStart || 0;
+    const textBefore = val.slice(0, cursor);
+    const match = textBefore.match(/@([a-zA-Z0-9._-]*)$/);
+    if (match) {
+      this.mentionTargetField = field;
+      const query = match[1].toLowerCase();
+      this.filteredMentionUsers = this.users
+        .filter((u) =>
+          u.username.toLowerCase().includes(query) ||
+          u.name.toLowerCase().includes(query) ||
+          (u.role && u.role.toLowerCase().includes(query))
+        )
+        .slice(0, 6);
+      this.showMentionDropdown = this.filteredMentionUsers.length > 0;
+    } else {
+      this.showMentionDropdown = false;
+    }
+  }
+
+  selectMentionUser(user: UserProfile): void {
+    const field = this.mentionTargetField;
+    const currentText = this[field] || '';
+    this[field] = currentText.replace(/@([a-zA-Z0-9._-]*)$/, `@${user.username} `);
+    this.showMentionDropdown = false;
   }
 
   openPoModule(): void {
@@ -156,6 +562,17 @@ export class InboundGrnComponent implements OnInit {
     // 1. Filter GRN table records for current site
     this.siteGrns = allGrns;
 
+    // Extract unique suppliers and docks for filter
+    const supSet = new Set<string>();
+    const dockSet = new Set<string>();
+    this.siteGrns.forEach((g) => {
+      if (g.supplierName) supSet.add(g.supplierName);
+      if (g.dock) dockSet.add(g.dock);
+      if (g.assignedGateNumber) dockSet.add(g.assignedGateNumber);
+    });
+    this.suppliers = ['ALL', ...Array.from(supSet)];
+    this.uniqueDocks = ['ALL', ...Array.from(dockSet)];
+
     // 2. Find ALL active ASNs for this site
     this.siteAsns = this.wmsService.asns.filter(
       (asn) =>
@@ -172,6 +589,100 @@ export class InboundGrnComponent implements OnInit {
         p.status !== 'Cancelled' &&
         p.status !== 'Draft'
     );
+  }
+
+  get filteredGrns(): GrnItem[] {
+    const q = this.searchQuery.toLowerCase().trim();
+    const filtered = this.siteGrns.filter((grn) => {
+      const matchSearch =
+        !q ||
+        grn.grnNumber.toLowerCase().includes(q) ||
+        grn.supplierName.toLowerCase().includes(q) ||
+        grn.dock.toLowerCase().includes(q) ||
+        grn.truckPlate.toLowerCase().includes(q) ||
+        grn.qcStatus.toLowerCase().includes(q) ||
+        (grn.overallStatus && grn.overallStatus.toLowerCase().includes(q)) ||
+        (grn.qcRemarks && grn.qcRemarks.toLowerCase().includes(q)) ||
+        (grn.assignedGateNumber && grn.assignedGateNumber.toLowerCase().includes(q));
+
+      let matchStatus = true;
+      if (this.statusFilter === 'Passed') {
+        matchStatus = grn.qcStatus === 'Passed';
+      } else if (this.statusFilter === 'Hold') {
+        matchStatus = grn.qcStatus === 'Hold' || grn.qcStatus === 'Pending QC';
+      } else if (this.statusFilter === 'Failed') {
+        matchStatus = grn.qcStatus === 'Failed' || grn.overallStatus === 'Quarantined';
+      } else if (this.statusFilter === 'Pending Manager Verification') {
+        matchStatus = grn.qcStatus === 'Pending Manager Verification';
+      }
+
+      const matchSupplier = this.supplierFilter === 'ALL' || grn.supplierName === this.supplierFilter;
+      const matchDock = this.dockFilter === 'ALL' || grn.dock === this.dockFilter || grn.assignedGateNumber === this.dockFilter;
+
+      return matchSearch && matchStatus && matchSupplier && matchDock;
+    });
+
+    // Apply Sorting
+    return filtered.sort((a, b) => {
+      let valA: any;
+      let valB: any;
+
+      if (this.sortColumn === 'variance') {
+        valA = (a.receivedQty || 0) - (a.expectedQty || 0);
+        valB = (b.receivedQty || 0) - (b.expectedQty || 0);
+      } else if (this.sortColumn === 'damagedQty') {
+        valA = this.getGrnDamagedQty(a);
+        valB = this.getGrnDamagedQty(b);
+      } else {
+        valA = (a as any)[this.sortColumn] ?? '';
+        valB = (b as any)[this.sortColumn] ?? '';
+        if (typeof valA === 'string') {
+          valA = valA.toLowerCase();
+          valB = (valB as string).toLowerCase();
+        }
+      }
+
+      if (valA < valB) return this.sortDirection === 'asc' ? -1 : 1;
+      if (valA > valB) return this.sortDirection === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
+
+  getGrnVarianceQty(grn: GrnItem): number {
+    return (grn.receivedQty || 0) - (grn.expectedQty || 0);
+  }
+
+  getGrnVarianceText(grn: GrnItem): string {
+    const diff = (grn.receivedQty || 0) - (grn.expectedQty || 0);
+    if (diff === 0) return '✓ Matched';
+    if (diff < 0) return `Shortage (${diff})`;
+    return `Excess (+${diff})`;
+  }
+
+  getGrnVarianceBadgeClass(grn: GrnItem): string {
+    const diff = (grn.receivedQty || 0) - (grn.expectedQty || 0);
+    if (diff === 0) return 'badge-mono-outline';
+    if (diff < 0) return 'badge-mono-shortage';
+    return 'badge-mono-excess';
+  }
+
+  getGrnDamagedQty(grn: GrnItem): number {
+    if (!grn.lineItems || grn.lineItems.length === 0) return 0;
+    return grn.lineItems.reduce((sum, item) => sum + (item.damagedQty || 0), 0);
+  }
+
+  toggleSort(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) return '⇅';
+    return this.sortDirection === 'asc' ? '▲' : '▼';
   }
 
   onGateChange(): void {
@@ -244,18 +755,22 @@ export class InboundGrnComponent implements OnInit {
       }
 
       // Load single or multiple PO line items into GRN intake table
-      this.grnLineItems = foundPo.lineItems.map((item, idx) => ({
-        selected: true,
-        poLineItemId: item.id,
-        skuCode: item.skuCode,
-        description: item.skuDescription,
-        uom: item.uom,
-        expectedQty: item.orderedQty,
-        receivedQty: item.orderedQty,
-        damagedQty: 0,
-        lot: `LOT-20260902-0${idx + 1}`,
-        expiry: '2026-12-31',
-      }));
+      this.grnLineItems = foundPo.lineItems.map((item, idx) => {
+        const skuMatch = this.skus.find((s) => s.code === item.skuCode);
+        return {
+          selected: true,
+          poLineItemId: item.id,
+          skuCode: item.skuCode,
+          description: item.skuDescription,
+          uom: item.uom,
+          expectedQty: item.orderedQty,
+          receivedQty: item.orderedQty,
+          conversionFactor: skuMatch?.conversionFactor || 25,
+          damagedQty: 0,
+          lot: `LOT-20260902-0${idx + 1}`,
+          expiry: '2026-12-31',
+        };
+      });
 
       this.calculateTotals();
     }
@@ -298,22 +813,27 @@ export class InboundGrnComponent implements OnInit {
 
       // Populate GRN Line Items from ASN line items (if available) or combined PO line items
       if (foundAsn.items && foundAsn.items.length > 0) {
-        this.grnLineItems = foundAsn.items.map((item, idx) => ({
-          selected: true,
-          poLineItemId: item.id,
-          skuCode: item.skuCode,
-          description: item.skuDescription,
-          uom: item.uom,
-          expectedQty: item.shippedQty,
-          receivedQty: item.shippedQty,
-          damagedQty: 0,
-          lot: item.lotNumber || `LOT-20260902-0${idx + 1}`,
-          expiry: item.expiryDate || '2026-12-31',
-        }));
+        this.grnLineItems = foundAsn.items.map((item, idx) => {
+          const skuMatch = this.skus.find((s) => s.code === item.skuCode);
+          return {
+            selected: true,
+            poLineItemId: item.id,
+            skuCode: item.skuCode,
+            description: item.skuDescription,
+            uom: item.uom,
+            expectedQty: item.shippedQty,
+            receivedQty: item.shippedQty,
+            conversionFactor: skuMatch?.conversionFactor || 25,
+            damagedQty: 0,
+            lot: item.lotNumber || `LOT-20260902-0${idx + 1}`,
+            expiry: item.expiryDate || '2026-12-31',
+          };
+        });
       } else if (this.asnAssociatedPos.length > 0) {
         const combinedRows: GrnReceivingItemRow[] = [];
         this.asnAssociatedPos.forEach((po) => {
           po.lineItems.forEach((item, idx) => {
+            const skuMatch = this.skus.find((s) => s.code === item.skuCode);
             combinedRows.push({
               selected: true,
               poLineItemId: item.id,
@@ -322,6 +842,7 @@ export class InboundGrnComponent implements OnInit {
               uom: item.uom,
               expectedQty: item.orderedQty,
               receivedQty: item.orderedQty,
+              conversionFactor: skuMatch?.conversionFactor || 25,
               damagedQty: 0,
               lot: `LOT-20260902-${po.poNumber.slice(-4)}-0${idx + 1}`,
               expiry: '2026-12-31',
@@ -388,6 +909,7 @@ export class InboundGrnComponent implements OnInit {
         uom: defaultSku ? defaultSku.uom : 'Boxes',
         expectedQty: 100,
         receivedQty: 90,
+        conversionFactor: defaultSku?.conversionFactor || 25,
         damagedQty: 0,
         lot: 'LOT-20260804-01',
         expiry: '2026-11-30',
@@ -405,6 +927,7 @@ export class InboundGrnComponent implements OnInit {
       uom: defaultSku ? defaultSku.uom : 'Crates',
       expectedQty: 50,
       receivedQty: 50,
+      conversionFactor: defaultSku?.conversionFactor || 25,
       damagedQty: 0,
       lot: `LOT-20260804-${this.grnLineItems.length + 1}`,
       expiry: '2026-11-30',
@@ -426,6 +949,10 @@ export class InboundGrnComponent implements OnInit {
     if (foundSku) {
       row.description = foundSku.description;
       row.uom = foundSku.uom;
+      if (foundSku.conversionFactor) {
+        row.conversionFactor = foundSku.conversionFactor;
+      }
+      this.calculateTotals();
     }
   }
 
@@ -466,6 +993,7 @@ export class InboundGrnComponent implements OnInit {
     this.totalExpectedQty = checkedRows.reduce((sum, r) => sum + (r.expectedQty || 0), 0);
     this.totalReceivedQty = checkedRows.reduce((sum, r) => sum + (r.receivedQty || 0), 0);
     this.showDebitNoteBanner = this.totalReceivedQty < this.totalExpectedQty;
+    this.autoDistributePallets();
   }
 
   // Submit Inbound Receipt
@@ -498,6 +1026,7 @@ export class InboundGrnComponent implements OnInit {
       description: row.description,
       expectedQty: row.expectedQty,
       receivedQty: row.receivedQty,
+      conversionFactor: row.conversionFactor || 25,
       damagedQty: row.damagedQty || 0,
       damageType: row.damageType,
       damageProofUrls: row.damageProofUrls,
@@ -507,6 +1036,12 @@ export class InboundGrnComponent implements OnInit {
       qcStatus: initialQcStatus as any,
       qcRemarks: initialRemarks.trim(),
     }));
+
+    const finalPallets = this.palletBreakdown.length > 0 ? this.palletBreakdown.map((p) => ({
+      ...p,
+      conversionFactor: p.conversionFactor || 25,
+      isFullPallet: p.isFullPallet ?? (p.qty >= (p.conversionFactor || 25))
+    })) : [];
 
     const grnPayload: Omit<GrnItem, 'id' | 'grnNumber'> = {
       date: `2026-08-04 ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
@@ -521,6 +1056,15 @@ export class InboundGrnComponent implements OnInit {
       skuCount: formattedLineItems.length,
       expectedQty: this.totalExpectedQty,
       receivedQty: this.totalReceivedQty,
+      palletCount: finalPallets.length,
+      palletType: this.palletType,
+      palletHeightM: this.palletHeightM,
+      palletGrossWeightKg: this.palletGrossWeightKg,
+      stackability: this.stackability,
+      targetTemperatureZone: this.targetTemperatureZone,
+      preAssignedZone: this.preAssignedZone,
+      putawayStrategyDirective: this.putawayStrategyDirective,
+      pallets: finalPallets,
       qcStatus: initialQcStatus,
       qcRemarks: initialRemarks,
       docStatus: 'Complete',
@@ -563,50 +1107,21 @@ export class InboundGrnComponent implements OnInit {
   }
 
   closeGrnReportModal(): void {
+    document.body.classList.remove('printing-grn-report');
     this.showGrnReportModal = false;
     this.submittedGrnReport = null;
   }
 
   printGrnReport(): void {
-    window.print();
+    document.body.classList.add('printing-grn-report');
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('printing-grn-report');
+      }, 1000);
+    }, 100);
   }
 
-  sendGrnEmailToSupplier(grnTarget?: GrnItem | null): void {
-    const grn = grnTarget || this.submittedGrnReport;
-    if (!grn) return;
-
-    const client = this.clients.find((c) => c.id === grn.supplierClientId || c.name === grn.supplierName);
-    const supplierEmail = grn.supplierEmail || (client && client.email ? client.email : 'orders@annapurna-foods.com');
-    const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-
-    const damagedCount = grn.lineItems?.reduce((sum, item) => sum + (item.damagedQty || 0), 0) || 0;
-
-    const updatedGrn: GrnItem = {
-      ...grn,
-      supplierEmail: supplierEmail,
-      emailSent: true,
-      emailSentAt: now,
-    };
-
-    this.wmsService.updateGrn(updatedGrn);
-
-    if (this.submittedGrnReport && this.submittedGrnReport.id === grn.id) {
-      this.submittedGrnReport = updatedGrn;
-    }
-
-    this.sentGrnEmailDetails = {
-      grnNumber: grn.grnNumber,
-      supplierName: grn.supplierName,
-      supplierEmail: supplierEmail,
-      sentAt: now,
-      skuCount: grn.skuCount,
-      totalReceivedQty: grn.receivedQty,
-      damagedQty: damagedCount,
-      remarks: grn.qcRemarks || 'GRN receipt copy verified & dispatched to vendor ledger.',
-    };
-
-    this.showEmailModal = true;
-  }
 
   // Manager Variance Verification Handlers (Shortage / Excess Approval Gate)
   openVarianceVerificationModal(grn: GrnItem): void {
@@ -625,6 +1140,7 @@ export class InboundGrnComponent implements OnInit {
     };
 
     this.wmsService.updateGrn(updatedGrn);
+    this.wmsService.taskConfirmationService.taskApproved('Approved: Inbound Shortage Variance Approved', `GRN ${updatedGrn.grnNumber} variance approved by Shift Manager for QC inspection.`);
     this.showVarianceModal = false;
     this.selectedGrnForVariance = null;
   }
@@ -639,6 +1155,7 @@ export class InboundGrnComponent implements OnInit {
     };
 
     this.wmsService.updateGrn(updatedGrn);
+    this.wmsService.taskConfirmationService.taskRejected('Rejected: Variance Rejected', `GRN ${updatedGrn.grnNumber} cargo recount required at dock.`);
     this.showVarianceModal = false;
     this.selectedGrnForVariance = null;
   }
@@ -709,6 +1226,68 @@ export class InboundGrnComponent implements OnInit {
     }));
 
     this.wmsService.updateGrnIndividualQc(this.selectedGrnForQc.id, updatedItems, this.qcRemarksInput);
+    this.wmsService.taskConfirmationService.taskDone('Task Done: QC Inspection Submitted', `Line item QC results recorded for GRN ${this.selectedGrnForQc.grnNumber}.`);
     this.showQcModal = false;
+  }
+
+  // Email Notification Handlers
+  openEmailModal(grn: GrnItem, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.selectedGrnForEmail = grn;
+    const client = this.clients.find((c) => c.id === grn.supplierClientId || c.name === grn.supplierName);
+    this.emailRecipient = grn.supplierEmail || (client && client.email ? client.email : 'orders@annapurna-foods.com');
+    this.isSendingEmail = false;
+    this.emailResult = null;
+    this.showEmailModal = true;
+  }
+
+  async sendGrnEmailToSupplier(): Promise<void> {
+    if (!this.selectedGrnForEmail || !this.emailRecipient) return;
+    this.isSendingEmail = true;
+    this.emailResult = null;
+    try {
+      const res = await this.wmsService.sendGrnEmail(this.selectedGrnForEmail.id, this.emailRecipient);
+      this.emailResult = res;
+      if (res.success) {
+        const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+        const updated: GrnItem = {
+          ...this.selectedGrnForEmail,
+          supplierEmail: this.emailRecipient,
+          emailSent: true,
+          emailSentAt: now
+        };
+        await this.wmsService.updateGrn(updated);
+      }
+    } catch (err: any) {
+      this.emailResult = { success: false, message: err?.message || 'Email dispatch failed' };
+    } finally {
+      this.isSendingEmail = false;
+    }
+  }
+
+  onPrintPalletQr(p: any, idx: number): void {
+    printPalletQrLabel({
+      palletId: p.palletLpn || `PLT-GRN-${idx + 1}`,
+      skuCode: p.skuCode,
+      skuDescription: p.skuDescription,
+      caseCount: p.isFullPallet ? p.conversionFactor : Math.ceil(p.qty / (p.conversionFactor || 25)),
+      totalUnits: p.qty,
+      grossWeightKg: p.weightKg || (p.qty * 2.5),
+      lotNumber: p.lotNumber,
+      expiryDate: p.expiryDate,
+      destination: p.targetBin || 'Reserve Cold Storage',
+    });
+  }
+
+  onPrintLpnQr(p: any): void {
+    printLpnQrLabel({
+      lpnNumber: p.palletLpn || 'LPN-BHW-2026-PLT-01',
+      skuCode: p.skuCode,
+      skuDescription: p.skuDescription,
+      quantity: p.qty,
+      lotNumber: p.lotNumber,
+      expiryDate: p.expiryDate,
+      location: p.targetBin,
+    });
   }
 }

@@ -1,10 +1,33 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { CalendarTask, SiteName, ClientCompany } from '../../core/models/wms.types';
+import { TableModule } from 'primeng/table';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { TagModule } from 'primeng/tag';
+import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
 
 @Component({
   selector: 'app-calendar-dock',
-  standalone: false,
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    IconComponent,
+    TableModule,
+    ButtonModule,
+    DialogModule,
+    TagModule,
+    InputTextModule,
+    TooltipModule,
+  ],
   templateUrl: './calendar-dock.component.html',
   styleUrl: './calendar-dock.component.css',
 })
@@ -12,6 +35,50 @@ export class CalendarDockComponent implements OnInit {
   currentSite: SiteName = 'CFS Bhiwandi';
   siteTasks: CalendarTask[] = [];
   clients: ClientCompany[] = [];
+
+  // Filter Popover State
+  showFilterPopover = false;
+
+  // Search, Filter & Sort State
+  searchQuery = '';
+  statusFilter = 'ALL';
+  taskTypeFilter = 'ALL';
+  clientFilter = 'ALL';
+  dockFilter = 'ALL';
+  directionFilter: 'ALL' | 'INBOUND' | 'OUTBOUND' = 'ALL';
+  sortColumn: string = 'code';
+  sortDirection: 'asc' | 'desc' = 'asc';
+
+  // Dropdown lists
+  uniqueClients: string[] = ['ALL'];
+  uniqueDocks: string[] = ['ALL'];
+
+  // Status Counts
+  scheduledCount = 0;
+  inProgressCount = 0;
+  completedCount = 0;
+  cancelledCount = 0;
+
+  get activeFiltersCount(): number {
+    let count = 0;
+    if (this.statusFilter !== 'ALL') count++;
+    if (this.taskTypeFilter !== 'ALL') count++;
+    if (this.clientFilter !== 'ALL') count++;
+    if (this.dockFilter !== 'ALL') count++;
+    return count;
+  }
+
+  toggleFilterPopover(): void {
+    this.showFilterPopover = !this.showFilterPopover;
+  }
+
+  resetFilters(): void {
+    this.statusFilter = 'ALL';
+    this.taskTypeFilter = 'ALL';
+    this.clientFilter = 'ALL';
+    this.dockFilter = 'ALL';
+    this.directionFilter = 'ALL';
+  }
 
   showBookingModal = false;
   selectedTask: CalendarTask | null = null;
@@ -57,6 +124,88 @@ export class CalendarDockComponent implements OnInit {
 
   updateData(): void {
     this.siteTasks = this.wmsService.calendarTasks.filter((t) => t.site === this.currentSite);
+
+    this.scheduledCount = this.siteTasks.filter((t) => t.status === 'Scheduled').length;
+    this.inProgressCount = this.siteTasks.filter((t) => t.status === 'In Progress').length;
+    this.completedCount = this.siteTasks.filter((t) => t.status === 'Completed').length;
+    this.cancelledCount = this.siteTasks.filter((t) => t.status === 'Cancelled').length;
+
+    this.uniqueClients = ['ALL', ...Array.from(new Set(this.siteTasks.map((t) => t.clientName).filter(Boolean)))];
+    this.uniqueDocks = ['ALL', ...Array.from(new Set(this.siteTasks.map((t) => t.dock).filter(Boolean)))];
+  }
+
+  get filteredTasks(): CalendarTask[] {
+    const q = this.searchQuery.toLowerCase().trim();
+
+    let list = this.siteTasks.filter((task) => {
+      if (this.statusFilter !== 'ALL' && task.status !== this.statusFilter) return false;
+      if (this.taskTypeFilter !== 'ALL' && task.taskType !== this.taskTypeFilter) return false;
+      if (this.clientFilter !== 'ALL' && task.clientName !== this.clientFilter) return false;
+      if (this.dockFilter !== 'ALL' && task.dock !== this.dockFilter) return false;
+
+      if (this.directionFilter === 'INBOUND') {
+        const isOutbound = task.taskType === 'Dispatch' || task.code.startsWith('APPT-TRIP') || (task.dock && (task.dock.toUpperCase().includes('OUT') || task.dock.toUpperCase().includes('DISPATCH')));
+        if (isOutbound) return false;
+      }
+      if (this.directionFilter === 'OUTBOUND') {
+        const isOutbound = task.taskType === 'Dispatch' || task.code.startsWith('APPT-TRIP') || (task.dock && (task.dock.toUpperCase().includes('OUT') || task.dock.toUpperCase().includes('DISPATCH')));
+        if (!isOutbound) return false;
+      }
+
+      if (q) {
+        const match =
+          task.code.toLowerCase().includes(q) ||
+          task.taskType.toLowerCase().includes(q) ||
+          task.date.toLowerCase().includes(q) ||
+          task.startTime.toLowerCase().includes(q) ||
+          task.endTime.toLowerCase().includes(q) ||
+          task.dock.toLowerCase().includes(q) ||
+          task.clientName.toLowerCase().includes(q) ||
+          task.branch.toLowerCase().includes(q) ||
+          task.personInCharge.toLowerCase().includes(q) ||
+          (task.receptionistName && task.receptionistName.toLowerCase().includes(q)) ||
+          (task.notes && task.notes.toLowerCase().includes(q)) ||
+          task.status.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      return true;
+    });
+
+    return list.sort((a, b) => {
+      let valA: any = (a as any)[this.sortColumn] ?? '';
+      let valB: any = (b as any)[this.sortColumn] ?? '';
+
+      if (typeof valA === 'string') {
+        valA = valA.toLowerCase();
+        valB = (valB as string).toLowerCase();
+      }
+
+      if (valA < valB) return this.sortDirection === 'asc' ? -1 : 1;
+      if (valA > valB) return this.sortDirection === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
+
+  isTripAppointment(task: CalendarTask): boolean {
+    return task.code.startsWith('APPT-TRIP') || task.taskType === 'Dispatch' || (task.dock?.toUpperCase().includes('OUT') ?? false);
+  }
+
+  setStatusFilter(status: string): void {
+    this.statusFilter = status;
+  }
+
+  toggleSort(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) return '⇅';
+    return this.sortDirection === 'asc' ? '▲' : '▼';
   }
 
   handleStatusChange(task: CalendarTask, newStatus: CalendarTask['status']): void {
@@ -117,3 +266,4 @@ export class CalendarDockComponent implements OnInit {
     this.notes = '';
   }
 }
+

@@ -1,10 +1,15 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { RegionConfig, ReceptionDocumentConfig, CargoTypeConfig } from '../../core/models/wms.types';
 
 @Component({
   selector: 'app-system-config',
-  standalone: false,
+  standalone: true,
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, IconComponent],
   templateUrl: './system-config.component.html',
   styleUrl: './system-config.component.css',
 })

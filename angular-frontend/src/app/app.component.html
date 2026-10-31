@@ -1,0 +1,46 @@
+<app-login-page *ngIf="!isAuthenticated"></app-login-page>
+
+<div *ngIf="isAuthenticated" class="app-container">
+  <app-sidebar></app-sidebar>
+  <div class="main-content">
+    <app-topbar></app-topbar>
+    <main class="view-container">
+      <ng-container [ngSwitch]="activeModuleId">
+        <app-control-tower *ngSwitchCase="1"></app-control-tower>
+        <app-calendar-dock *ngSwitchCase="2"></app-calendar-dock>
+        <app-inbound-grn *ngSwitchCase="3"></app-inbound-grn>
+        <app-receiving-putaway *ngSwitchCase="4"></app-receiving-putaway>
+        <app-storage-fua *ngSwitchCase="5"></app-storage-fua>
+        <app-dispatch-yard *ngSwitchCase="6"></app-dispatch-yard>
+        <app-inventory-search *ngSwitchCase="7"></app-inventory-search>
+        <app-order-wave *ngSwitchCase="8"></app-order-wave>
+        <app-picking-packing *ngSwitchCase="9"></app-picking-packing>
+        <app-cycle-count *ngSwitchCase="10"></app-cycle-count>
+        <app-iot-sensor *ngSwitchCase="11"></app-iot-sensor>
+        <app-video-analytics *ngSwitchCase="12"></app-video-analytics>
+        <app-analytics-ai *ngSwitchCase="13"></app-analytics-ai>
+        <app-alerts-escalation *ngSwitchCase="14"></app-alerts-escalation>
+        <app-client-companies *ngSwitchCase="15"></app-client-companies>
+        <app-sku-master *ngSwitchCase="16"></app-sku-master>
+        <app-locations-master *ngSwitchCase="17"></app-locations-master>
+        <app-transport-drivers *ngSwitchCase="18"></app-transport-drivers>
+        <app-reports *ngSwitchCase="19"></app-reports>
+        <app-users-rbac *ngSwitchCase="20"></app-users-rbac>
+        <app-system-config *ngSwitchCase="21"></app-system-config>
+        <app-integration-hub *ngSwitchCase="22"></app-integration-hub>
+        <app-setup-module *ngSwitchCase="23"></app-setup-module>
+        <app-warehouse-control-board *ngSwitchCase="24"></app-warehouse-control-board>
+        <app-po-creation *ngSwitchCase="25"></app-po-creation>
+        <app-qc-disposition *ngSwitchCase="26"></app-qc-disposition>
+        <app-asn-management *ngSwitchCase="27"></app-asn-management>
+        <app-heatmap-analytics *ngSwitchCase="28"></app-heatmap-analytics>
+        <app-superuser-governance *ngSwitchCase="29"></app-superuser-governance>
+        <app-item-wise-inventory *ngSwitchCase="30"></app-item-wise-inventory>
+        <app-role-dashboard *ngSwitchCase="31"></app-role-dashboard>
+        <app-order-creation *ngSwitchCase="32"></app-order-creation>
+        <app-control-tower *ngSwitchDefault></app-control-tower>
+      </ng-container>
+    </main>
+  </div>
+  <app-settings-modal></app-settings-modal>
+</div>

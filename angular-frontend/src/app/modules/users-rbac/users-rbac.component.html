@@ -1,0 +1,1745 @@
+<div class="users-rbac-wrapper">
+  <!-- TAB 1: USER ACCOUNTS DIRECTORY & AUDIT LOG -->
+  <div *ngIf="activeTab === 'directory'" class="rbac-grid">
+    <!-- Pending Reset Requests Admin Alert Banner -->
+    <div *ngIf="pendingResetUsers.length > 0" style="grid-column: 1 / -1; background: #FEF3C7; border-left: 4px solid #F59E0B; padding: 12px 16px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+      <div>
+        <strong style="color: #92400E; font-size: 14px;">🚨 Pending Password Reset Requests ({{ pendingResetUsers.length }})</strong>
+        <div style="font-size: 12px; color: #78350F; margin-top: 2px;">
+          Users requested a temporary password reset. Click <strong>"🔑 Issue Temp Pass"</strong> to authorize access.
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button *ngFor="let pu of pendingResetUsers" class="btn btn-xs" style="background: #D97706; color: #FFFFFF; font-weight: 600;" (click)="openIssueTempPassModal(pu)">
+          🔑 Issue Temp Pass: {{ pu.username }}
+        </button>
+      </div>
+    </div>
+
+    <!-- User Directory -->
+    <div class="card table-card">
+      <div class="card-title-row">
+        <div class="card-title">
+          <app-icon name="users" [size]="18" color="var(--brand-red)"></app-icon> User List
+        </div>
+        <div class="header-right-actions">
+          <span class="badge badge-gray">Total Users: {{ filteredUsersList.length }} / {{ users.length }}</span>
+          <button class="btn btn-secondary btn-xs mr-2" (click)="openBulkUserModal()">
+            📊 Bulk Import Excel
+          </button>
+          <button class="btn btn-primary btn-xs" (click)="openCreateUserModal()">
+            + Add New User Account
+          </button>
+        </div>
+      </div>
+
+      <!-- Standardized Filter Toolbar & Search Bar -->
+      <div class="filter-card">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="userSearchQuery"
+            placeholder="Search users by name, username, email, designation, role, group, site..."
+          />
+        </div>
+
+        <div class="filter-actions-group">
+          <!-- Filter Popover Component -->
+          <div class="filter-popover-container">
+            <button
+              type="button"
+              class="filter-btn"
+              [class.btn-active-filter]="userActiveFilterCount > 0"
+              (click)="toggleUserFilterPopover()"
+              title="Filter User Accounts"
+            >
+              <app-icon name="sliders" [size]="14"></app-icon>
+              <span>Filter</span>
+              <span *ngIf="userActiveFilterCount > 0" class="filter-badge">{{ userActiveFilterCount }}</span>
+            </button>
+
+            <!-- Filter Popover Panel -->
+            <div *ngIf="userFilterOpen" class="filter-popover-panel">
+              <div class="filter-popover-header">
+                <span class="filter-popover-title">Filter User Accounts</span>
+                <button type="button" class="filter-reset-link" (click)="clearUserFilters()">Reset All</button>
+              </div>
+
+              <div class="filter-popover-body">
+                <!-- Account Status Section -->
+                <div class="filter-section">
+                  <label class="filter-section-label">Account Status</label>
+                  <div class="filter-chips-grid">
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="userStatusFilter === 'ALL'"
+                      (click)="setUserStatusFilter('ALL')"
+                    >
+                      All ({{ users.length }})
+                    </button>
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="userStatusFilter === 'ACTIVE'"
+                      (click)="setUserStatusFilter('ACTIVE')"
+                    >
+                      Active ({{ activeUsersCount }})
+                    </button>
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="userStatusFilter === 'INACTIVE'"
+                      (click)="setUserStatusFilter('INACTIVE')"
+                    >
+                      Inactive ({{ inactiveUsersCount }})
+                    </button>
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="userStatusFilter === '2FA'"
+                      (click)="setUserStatusFilter('2FA')"
+                    >
+                      2FA Enabled ({{ tfaUsersCount }})
+                    </button>
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="userStatusFilter === 'TEMP_PASS'"
+                      (click)="setUserStatusFilter('TEMP_PASS')"
+                    >
+                      Temp Pass ({{ tempPassUsersCount }})
+                    </button>
+                  </div>
+                </div>
+
+                <!-- System Role Section -->
+                <div class="filter-section">
+                  <label class="filter-section-label">System Role</label>
+                  <div class="filter-chips-grid">
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="userRoleFilter === 'ALL'"
+                      (click)="setUserRoleFilter('ALL')"
+                    >
+                      All Roles
+                    </button>
+                    <button
+                      *ngFor="let role of rolesList"
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="userRoleFilter === role"
+                      (click)="setUserRoleFilter(role)"
+                    >
+                      {{ role }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="filter-popover-footer">
+                <button type="button" class="btn btn-primary btn-full" (click)="userFilterOpen = false">
+                  Apply Filters
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Standardized Scrollable Table Container -->
+      <div class="table-responsive-wrapper table-scroll-container">
+        <table class="wms-table">
+          <thead>
+            <tr>
+              <th style="width: 60px; text-align: center;">S.No.</th>
+              <th class="sortable-th" (click)="toggleUserSort('name')">
+                Name <span class="sort-icon">{{ getUserSortIcon('name') }}</span>
+              </th>
+              <th class="sortable-th" style="width: 140px;" (click)="toggleUserSort('username')">
+                User Name <span class="sort-icon">{{ getUserSortIcon('username') }}</span>
+              </th>
+              <th class="sortable-th" (click)="toggleUserSort('email')">
+                Email <span class="sort-icon">{{ getUserSortIcon('email') }}</span>
+              </th>
+              <th class="sortable-th" (click)="toggleUserSort('role')">
+                Role &amp; Group <span class="sort-icon">{{ getUserSortIcon('role') }}</span>
+              </th>
+              <th class="sortable-th" style="width: 140px;" (click)="toggleUserSort('site')">
+                Site <span class="sort-icon">{{ getUserSortIcon('site') }}</span>
+              </th>
+              <th class="sortable-th" style="width: 100px; text-align: center;" (click)="toggleUserSort('status')">
+                Status <span class="sort-icon">{{ getUserSortIcon('status') }}</span>
+              </th>
+              <th style="width: 110px; text-align: center;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let u of filteredUsersList; let i = index">
+              <td style="text-align: center; font-weight: 600; color: #64748B;">
+                {{ i + 1 }}
+              </td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <strong style="color: #0F172A;">{{ u.name }}</strong>
+                  <span class="badge badge-amber" *ngIf="u.mustChangePassword" style="font-size: 9px; padding: 1px 4px;">Temp Pass</span>
+                </div>
+              </td>
+              <td style="font-size: 13px; color: #334155; font-weight: 600;">
+                &#64;{{ u.username }}
+              </td>
+              <td style="font-size: 13px; color: #475569;">
+                <span *ngIf="u.email">{{ u.email }}</span>
+                <span *ngIf="!u.email" style="color: #94A3B8;">—</span>
+              </td>
+              <td>
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="badge badge-purple" style="width: fit-content;">{{ u.role }}</span>
+                  <span *ngIf="u.groupName" style="font-size: 11px; color: #64748B;">{{ u.groupName }}</span>
+                </div>
+              </td>
+              <td style="font-size: 12px; color: #475569;">
+                {{ u.site || '—' }}
+              </td>
+              <td style="text-align: center;">
+                <span [class]="'badge ' + (u.isActive !== false ? 'badge-green' : 'badge-red')">
+                  {{ u.isActive !== false ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td style="text-align: center;">
+                <button class="btn btn-primary btn-xs" (click)="openEditUserModal(u)" title="Edit User Account &amp; Governance Actions">
+                  ✏️ Edit User
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredUsersList.length === 0">
+              <td colspan="8" class="empty-state-cell">
+                <div class="empty-state-box">
+                  <app-icon name="users" [size]="32" class="empty-icon"></app-icon>
+                  <h4>No User Accounts Found</h4>
+                  <p>No users match the search query or active filter selections.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TAB 3: USER GROUPS & GROUP-RBAC MANAGEMENT -->
+  <div *ngIf="activeTab === 'groups'" class="groups-container">
+    <div class="card">
+      <div class="card-header-actions">
+        <div>
+          <h3 class="card-title-text">🏢 Warehouse User Groups &amp; Group-RBAC Configuration</h3>
+          <p class="card-subtitle-text">Group-based access control engine. Roles and module rules (#1–#27) assigned to groups automatically govern member user accounts.</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="badge badge-gray">Total Groups: {{ filteredUserGroupsList.length }} / {{ userGroups.length }}</span>
+          <button class="btn btn-primary btn-xs" (click)="openCreateGroupModal()">
+            + Create New User Group
+          </button>
+        </div>
+      </div>
+
+      <!-- Standardized Filter Toolbar & Search Bar -->
+      <div class="filter-card">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="groupSearchQuery"
+            placeholder="Search groups by code, name, description, role, site..."
+          />
+        </div>
+
+        <div class="filter-actions-group">
+          <!-- Filter Popover Component -->
+          <div class="filter-popover-container">
+            <button
+              type="button"
+              class="filter-btn"
+              [class.btn-active-filter]="groupActiveFilterCount > 0"
+              (click)="toggleGroupFilterPopover()"
+              title="Filter User Groups"
+            >
+              <app-icon name="sliders" [size]="14"></app-icon>
+              <span>Filter</span>
+              <span *ngIf="groupActiveFilterCount > 0" class="filter-badge">{{ groupActiveFilterCount }}</span>
+            </button>
+
+            <!-- Filter Popover Panel -->
+            <div *ngIf="groupFilterOpen" class="filter-popover-panel">
+              <div class="filter-popover-header">
+                <span class="filter-popover-title">Filter User Groups</span>
+                <button type="button" class="filter-reset-link" (click)="clearGroupFilters()">Reset All</button>
+              </div>
+
+              <div class="filter-popover-body">
+                <!-- Group Status Section -->
+                <div class="filter-section">
+                  <label class="filter-section-label">Group Status</label>
+                  <div class="filter-chips-grid">
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="groupStatusFilter === 'ALL'"
+                      (click)="setGroupStatusFilter('ALL')"
+                    >
+                      All ({{ userGroups.length }})
+                    </button>
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="groupStatusFilter === 'Active'"
+                      (click)="setGroupStatusFilter('Active')"
+                    >
+                      Active ({{ activeGroupsCount }})
+                    </button>
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="groupStatusFilter === 'Inactive'"
+                      (click)="setGroupStatusFilter('Inactive')"
+                    >
+                      Inactive ({{ inactiveGroupsCount }})
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Site Complex Section -->
+                <div class="filter-section">
+                  <label class="filter-section-label">Site Complex</label>
+                  <div class="filter-chips-grid">
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="groupSiteFilter === 'ALL'"
+                      (click)="setGroupSiteFilter('ALL')"
+                    >
+                      All Sites
+                    </button>
+                    <button
+                      *ngFor="let site of groupSitesList"
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="groupSiteFilter === site"
+                      (click)="setGroupSiteFilter(site)"
+                    >
+                      {{ site }}
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Assigned System Role Section -->
+                <div class="filter-section">
+                  <label class="filter-section-label">Assigned Role</label>
+                  <div class="filter-chips-grid">
+                    <button
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="groupRoleFilter === 'ALL'"
+                      (click)="setGroupRoleFilter('ALL')"
+                    >
+                      All Roles
+                    </button>
+                    <button
+                      *ngFor="let role of rolesList"
+                      type="button"
+                      class="popover-chip"
+                      [class.active]="groupRoleFilter === role"
+                      (click)="setGroupRoleFilter(role)"
+                    >
+                      {{ role }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="filter-popover-footer">
+                <button type="button" class="btn btn-primary btn-full" (click)="groupFilterOpen = false">
+                  Apply Filters
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Standardized Scrollable Table Container -->
+      <div class="table-responsive-wrapper table-scroll-container">
+        <table class="wms-table">
+          <thead>
+            <tr>
+              <th style="width: 60px; text-align: center;">S.No.</th>
+              <th class="sortable-th" style="width: 140px;" (click)="toggleGroupSort('code')">
+                Group Code <span class="sort-icon">{{ getGroupSortIcon('code') }}</span>
+              </th>
+              <th class="sortable-th" (click)="toggleGroupSort('name')">
+                Group Name <span class="sort-icon">{{ getGroupSortIcon('name') }}</span>
+              </th>
+              <th class="sortable-th" (click)="toggleGroupSort('description')">
+                Description &amp; Policy <span class="sort-icon">{{ getGroupSortIcon('description') }}</span>
+              </th>
+              <th style="min-width: 160px;">Assigned Role(s)</th>
+              <th class="sortable-th" style="width: 160px;" (click)="toggleGroupSort('site')">
+                Site Complex <span class="sort-icon">{{ getGroupSortIcon('site') }}</span>
+              </th>
+              <th class="sortable-th" style="width: 100px; text-align: center;" (click)="toggleGroupSort('members')">
+                Members <span class="sort-icon">{{ getGroupSortIcon('members') }}</span>
+              </th>
+              <th class="sortable-th" style="width: 100px; text-align: center;" (click)="toggleGroupSort('status')">
+                Status <span class="sort-icon">{{ getGroupSortIcon('status') }}</span>
+              </th>
+              <th style="width: 120px; text-align: center;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let g of filteredUserGroupsList; let i = index">
+              <td style="text-align: center; font-weight: 600; color: #64748B;">
+                {{ i + 1 }}
+              </td>
+              <td style="font-weight: 700; color: #1E293B; font-family: monospace; font-size: 13px;">
+                {{ g.code }}
+              </td>
+              <td>
+                <strong style="color: #0F172A;">{{ g.name }}</strong>
+              </td>
+              <td>
+                <span style="font-size: 12px; color: #64748B;">{{ g.description || '—' }}</span>
+              </td>
+              <td>
+                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                  <span *ngFor="let r of g.assignedRoles" class="badge badge-blue">{{ r }}</span>
+                  <span *ngIf="!g.assignedRoles || g.assignedRoles.length === 0" style="color: #94A3B8; font-size: 12px;">None</span>
+                </div>
+              </td>
+              <td style="font-size: 12px; color: #475569;">
+                <span class="badge badge-gray">{{ g.site || '—' }}</span>
+              </td>
+              <td style="text-align: center;">
+                <span class="badge badge-purple">{{ (g.memberUserIds && g.memberUserIds.length) ? g.memberUserIds.length : 0 }} Users</span>
+              </td>
+              <td style="text-align: center;">
+                <span [class]="'badge ' + (g.status === 'Active' ? 'badge-green' : 'badge-red')">
+                  {{ g.status }}
+                </span>
+              </td>
+              <td style="text-align: center;">
+                <div style="display: flex; gap: 6px; justify-content: center; align-items: center;">
+                  <button class="btn btn-secondary btn-xs" (click)="openEditGroupModal(g)" title="Edit Group">
+                    ✏️ Edit
+                  </button>
+                  <button class="btn btn-danger-link btn-xs" (click)="deleteGroup(g.id)" title="Delete Group">
+                    🗑️ Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredUserGroupsList.length === 0">
+              <td colspan="9" class="empty-state-cell">
+                <div class="empty-state-box">
+                  <app-icon name="users" [size]="32" class="empty-icon"></app-icon>
+                  <h4>No User Groups Found</h4>
+                  <p>No user groups match the search query or active filter selections.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: ROLE & USER TO MODULE ACCESS CONTROL MATRIX -->
+  <div *ngIf="activeTab === 'matrix'" class="card">
+    <div class="matrix-header">
+      <div>
+        <h3 class="card-title-text">🛡️ System User &amp; Role to Module Permission Matrix</h3>
+        <p class="card-subtitle-text">Master access mapping showing feature authorization per role profile across all 27 WMS modules</p>
+      </div>
+      <div class="legend-row">
+        <span class="badge badge-gray">Total Modules: {{ filteredModuleRulesList.length }} / {{ moduleRules.length }}</span>
+        <span class="legend-pill pill-full">🟢 Full (Create/Approve/Admin)</span>
+        <span class="legend-pill pill-exec">🔵 Execute (RF Scanner/Ops)</span>
+        <span class="legend-pill pill-read">🟡 Read Only</span>
+        <span class="legend-pill pill-none">⚪ Restricted / No Access</span>
+        <button class="btn btn-primary btn-xs ml-2" (click)="openCreateRoleModal()">
+          + Create Custom Role Profile
+        </button>
+      </div>
+    </div>
+
+    <!-- Standardized Filter Toolbar & Search Bar -->
+    <div class="filter-card">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          class="form-control"
+          [(ngModel)]="matrixSearchQuery"
+          placeholder="Search module by ID, module name, category..."
+        />
+      </div>
+
+      <div class="filter-actions-group">
+        <!-- Filter Popover Component -->
+        <div class="filter-popover-container">
+          <button
+            type="button"
+            class="filter-btn"
+            [class.btn-active-filter]="matrixActiveFilterCount > 0"
+            (click)="toggleMatrixFilterPopover()"
+            title="Filter Module Matrix"
+          >
+            <app-icon name="sliders" [size]="14"></app-icon>
+            <span>Filter</span>
+            <span *ngIf="matrixActiveFilterCount > 0" class="filter-badge">{{ matrixActiveFilterCount }}</span>
+          </button>
+
+          <!-- Filter Popover Panel -->
+          <div *ngIf="matrixFilterOpen" class="filter-popover-panel">
+            <div class="filter-popover-header">
+              <span class="filter-popover-title">Filter Module Matrix</span>
+              <button type="button" class="filter-reset-link" (click)="clearMatrixFilters()">Reset All</button>
+            </div>
+
+            <div class="filter-popover-body">
+              <!-- Module Category Section -->
+              <div class="filter-section">
+                <label class="filter-section-label">Module Category</label>
+                <div class="filter-chips-grid">
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="matrixCategoryFilter === 'ALL'"
+                    (click)="setMatrixCategoryFilter('ALL')"
+                  >
+                    All ({{ moduleRules.length }})
+                  </button>
+                  <button
+                    *ngFor="let cat of matrixCategoriesList"
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="matrixCategoryFilter === cat"
+                    (click)="setMatrixCategoryFilter(cat)"
+                  >
+                    {{ cat }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Access Privilege Level Section -->
+              <div class="filter-section">
+                <label class="filter-section-label">Access Privilege Level</label>
+                <div class="filter-chips-grid">
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="matrixAccessFilter === 'ALL'"
+                    (click)="setMatrixAccessFilter('ALL')"
+                  >
+                    All Levels
+                  </button>
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="matrixAccessFilter === 'Full'"
+                    (click)="setMatrixAccessFilter('Full')"
+                  >
+                    🟢 Full Access
+                  </button>
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="matrixAccessFilter === 'Execute'"
+                    (click)="setMatrixAccessFilter('Execute')"
+                  >
+                    🔵 Execute Ops
+                  </button>
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="matrixAccessFilter === 'Read'"
+                    (click)="setMatrixAccessFilter('Read')"
+                  >
+                    🟡 Read Only
+                  </button>
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="matrixAccessFilter === 'None'"
+                    (click)="setMatrixAccessFilter('None')"
+                  >
+                    ⚪ Restricted
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-popover-footer">
+              <button type="button" class="btn btn-primary btn-full" (click)="matrixFilterOpen = false">
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Standardized Scrollable Table Container -->
+    <div class="table-responsive-wrapper table-scroll-container">
+      <table class="wms-table matrix-table">
+        <thead>
+          <tr>
+            <th style="width: 50px; text-align: center;">S.No.</th>
+            <th class="sortable-th" style="min-width: 220px;" (click)="toggleMatrixSort('moduleId')">
+              Module ID &amp; Name <span class="sort-icon">{{ getMatrixSortIcon('moduleId') }}</span>
+            </th>
+            <th class="sortable-th" style="min-width: 160px;" (click)="toggleMatrixSort('category')">
+              Category <span class="sort-icon">{{ getMatrixSortIcon('category') }}</span>
+            </th>
+            <th class="sortable-th" style="min-width: 130px; text-align: center;" (click)="toggleMatrixSort('adminAccess')">
+              Administrator <span class="sort-icon">{{ getMatrixSortIcon('adminAccess') }}</span>
+            </th>
+            <th class="sortable-th" style="min-width: 140px; text-align: center;" (click)="toggleMatrixSort('managerAccess')">
+              Warehouse Manager <span class="sort-icon">{{ getMatrixSortIcon('managerAccess') }}</span>
+            </th>
+            <th class="sortable-th" style="min-width: 130px; text-align: center;" (click)="toggleMatrixSort('supervisorAccess')">
+              Supervisor <span class="sort-icon">{{ getMatrixSortIcon('supervisorAccess') }}</span>
+            </th>
+            <th class="sortable-th" style="min-width: 140px; text-align: center;" (click)="toggleMatrixSort('operatorAccess')">
+              Driver / Operator <span class="sort-icon">{{ getMatrixSortIcon('operatorAccess') }}</span>
+            </th>
+            <th class="sortable-th" style="min-width: 130px; text-align: center;" (click)="toggleMatrixSort('safetyAccess')">
+              Safety Officer <span class="sort-icon">{{ getMatrixSortIcon('safetyAccess') }}</span>
+            </th>
+            <th class="sortable-th" style="min-width: 130px; text-align: center;" (click)="toggleMatrixSort('receptionAccess')">
+              Receptionist <span class="sort-icon">{{ getMatrixSortIcon('receptionAccess') }}</span>
+            </th>
+            <th style="width: 90px; text-align: center;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of filteredModuleRulesList; let i = index">
+            <td style="text-align: center; font-weight: 600; color: #64748B;">
+              {{ i + 1 }}
+            </td>
+            <td>
+              <div class="module-code font-bold">#{{ m.moduleId }} {{ m.moduleName }}</div>
+            </td>
+            <td><span class="badge badge-gray">{{ m.category }}</span></td>
+            <td style="text-align: center;"><span class="badge badge-green">🟢 Full Access</span></td>
+            <td style="text-align: center;">
+              <span *ngIf="m.managerAccess === 'Full'" class="badge badge-green">🟢 Full Access</span>
+              <span *ngIf="m.managerAccess === 'Read'" class="badge badge-amber">🟡 Read Only</span>
+              <span *ngIf="m.managerAccess !== 'Full' && m.managerAccess !== 'Read'" class="badge badge-gray">⚪ Restricted</span>
+            </td>
+            <td style="text-align: center;">
+              <span *ngIf="m.supervisorAccess === 'Full'" class="badge badge-green">🟢 Full Access</span>
+              <span *ngIf="m.supervisorAccess === 'Read'" class="badge badge-amber">🟡 Read Only</span>
+              <span *ngIf="m.supervisorAccess !== 'Full' && m.supervisorAccess !== 'Read'" class="badge badge-gray">⚪ Restricted</span>
+            </td>
+            <td style="text-align: center;">
+              <span *ngIf="m.operatorAccess === 'Execute'" class="badge badge-blue">🔵 RF Scanner Ops</span>
+              <span *ngIf="m.operatorAccess === 'Read'" class="badge badge-amber">🟡 Read Only</span>
+              <span *ngIf="m.operatorAccess !== 'Execute' && m.operatorAccess !== 'Read'" class="badge badge-gray">⚪ Restricted</span>
+            </td>
+            <td style="text-align: center;">
+              <span *ngIf="m.safetyAccess === 'Full'" class="badge badge-green">🟢 QC Disposition</span>
+              <span *ngIf="m.safetyAccess === 'Read'" class="badge badge-amber">🟡 Read Only</span>
+              <span *ngIf="m.safetyAccess !== 'Full' && m.safetyAccess !== 'Read'" class="badge badge-gray">⚪ Restricted</span>
+            </td>
+            <td style="text-align: center;">
+              <span *ngIf="m.receptionAccess === 'Full'" class="badge badge-green">🟢 Dock &amp; Gate Ops</span>
+              <span *ngIf="m.receptionAccess === 'Read'" class="badge badge-amber">🟡 Read Only</span>
+              <span *ngIf="m.receptionAccess !== 'Full' && m.receptionAccess !== 'Read'" class="badge badge-gray">⚪ Restricted</span>
+            </td>
+            <td style="text-align: center;">
+              <button class="btn btn-secondary btn-xs" (click)="openEditModuleRuleModal(m)" title="Edit Module Permission Rule">
+                ✏️ Edit
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="filteredModuleRulesList.length === 0">
+            <td colspan="10" class="empty-state-cell">
+              <div class="empty-state-box">
+                <app-icon name="sliders" [size]="32" class="empty-icon"></app-icon>
+                <h4>No Module Permission Rules Found</h4>
+                <p>No permission rules match the search query or active filter selections.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 4: OPERATOR SKILLS & CERTIFICATIONS MASTER CATALOG -->
+  <div *ngIf="activeTab === 'skills'" class="card">
+    <div class="matrix-header">
+      <div>
+        <h3 class="card-title-text">🎓 Operator Skills &amp; Safety Certifications Master</h3>
+        <p class="card-subtitle-text">Master catalog of equipment handling skills, cold chain hazard clearances, and operator qualifications.</p>
+      </div>
+      <div class="legend-row">
+        <span class="badge badge-gray">Total Skills: {{ filteredSkillsList.length }} / {{ skills.length }}</span>
+        <button class="btn btn-primary btn-xs ml-2" (click)="openCreateSkillModal()">
+          + Add New Skill Qualification
+        </button>
+      </div>
+    </div>
+
+    <!-- Standardized Filter Toolbar & Search Bar -->
+    <div class="filter-card">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          class="form-control"
+          [(ngModel)]="skillSearchQuery"
+          placeholder="Search skill by code, title, category, description..."
+        />
+      </div>
+
+      <div class="filter-actions-group">
+        <!-- Filter Popover Component -->
+        <div class="filter-popover-container">
+          <button
+            type="button"
+            class="filter-btn"
+            [class.btn-active-filter]="skillActiveFilterCount > 0"
+            (click)="toggleSkillFilterPopover()"
+            title="Filter Operator Skills"
+          >
+            <app-icon name="sliders" [size]="14"></app-icon>
+            <span>Filter</span>
+            <span *ngIf="skillActiveFilterCount > 0" class="filter-badge">{{ skillActiveFilterCount }}</span>
+          </button>
+
+          <!-- Filter Popover Panel -->
+          <div *ngIf="skillFilterOpen" class="filter-popover-panel">
+            <div class="filter-popover-header">
+              <span class="filter-popover-title">Filter Operator Skills</span>
+              <button type="button" class="filter-reset-link" (click)="clearSkillFilters()">Reset All</button>
+            </div>
+
+            <div class="filter-popover-body">
+              <!-- Skill Category Section -->
+              <div class="filter-section">
+                <label class="filter-section-label">Skill Category</label>
+                <div class="filter-chips-grid">
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="skillCategoryFilter === 'ALL'"
+                    (click)="setSkillCategoryFilter('ALL')"
+                  >
+                    All ({{ skills.length }})
+                  </button>
+                  <button
+                    *ngFor="let cat of skillCategoriesList"
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="skillCategoryFilter === cat"
+                    (click)="setSkillCategoryFilter(cat)"
+                  >
+                    {{ cat }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Qualification Status Section -->
+              <div class="filter-section">
+                <label class="filter-section-label">Qualification Status</label>
+                <div class="filter-chips-grid">
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="skillStatusFilter === 'ALL'"
+                    (click)="setSkillStatusFilter('ALL')"
+                  >
+                    All Statuses
+                  </button>
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="skillStatusFilter === 'Active'"
+                    (click)="setSkillStatusFilter('Active')"
+                  >
+                    ● Active Qualifications
+                  </button>
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="skillStatusFilter === 'Inactive'"
+                    (click)="setSkillStatusFilter('Inactive')"
+                  >
+                    ○ Inactive Qualifications
+                  </button>
+                </div>
+              </div>
+
+              <!-- Min Experience Requirement Section -->
+              <div class="filter-section">
+                <label class="filter-section-label">Min Experience Requirement</label>
+                <div class="filter-chips-grid">
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="skillExpFilter === 'ALL'"
+                    (click)="setSkillExpFilter('ALL')"
+                  >
+                    All Experience
+                  </button>
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="skillExpFilter === 'ENTRY'"
+                    (click)="setSkillExpFilter('ENTRY')"
+                  >
+                    Entry (≤ 6 Mos)
+                  </button>
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="skillExpFilter === 'MID'"
+                    (click)="setSkillExpFilter('MID')"
+                  >
+                    Mid (7-12 Mos)
+                  </button>
+                  <button
+                    type="button"
+                    class="popover-chip"
+                    [class.active]="skillExpFilter === 'SENIOR'"
+                    (click)="setSkillExpFilter('SENIOR')"
+                  >
+                    Senior (> 12 Mos)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-popover-footer">
+              <button type="button" class="btn btn-primary btn-full" (click)="skillFilterOpen = false">
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Filter Tags Bar -->
+    <div *ngIf="skillActiveFilterCount > 0" class="active-filters-bar" style="display: flex; gap: 6px; align-items: center; padding: 8px 16px; background: #EEF2FF; border-bottom: 1px solid #C7D2FE; flex-wrap: wrap;">
+      <span style="font-size: 11px; font-weight: 700; color: #4338CA;">Active Filters:</span>
+      <span *ngIf="skillCategoryFilter !== 'ALL'" class="badge badge-purple" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" (click)="setSkillCategoryFilter('ALL')">🏷️ {{ skillCategoryFilter }} ✕</span>
+      <span *ngIf="skillStatusFilter !== 'ALL'" class="badge badge-green" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" (click)="setSkillStatusFilter('ALL')">● {{ skillStatusFilter }} ✕</span>
+      <span *ngIf="skillExpFilter !== 'ALL'" class="badge badge-blue" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" (click)="setSkillExpFilter('ALL')">⏱️ {{ skillExpFilter === 'ENTRY' ? '≤ 6 Mos' : (skillExpFilter === 'MID' ? '7-12 Mos' : '> 12 Mos') }} ✕</span>
+      <button type="button" style="background: none; border: none; color: #4338CA; text-decoration: underline; font-weight: 600; font-size: 11px; cursor: pointer; margin-left: 6px;" (click)="clearSkillFilters()">Clear All</button>
+    </div>
+
+    <!-- Standardized Scrollable Table Container -->
+    <div class="table-responsive-wrapper table-scroll-container">
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th class="sortable-th" (click)="toggleSkillSort('code')" style="cursor: pointer; user-select: none;" title="Sort by Code">
+              Skill Code
+              <span class="sort-icon">{{ getSkillSortIcon('code') }}</span>
+            </th>
+            <th class="sortable-th" (click)="toggleSkillSort('name')" style="cursor: pointer; user-select: none;" title="Sort by Name">
+              Skill Name &amp; Qualification
+              <span class="sort-icon">{{ getSkillSortIcon('name') }}</span>
+            </th>
+            <th class="sortable-th" (click)="toggleSkillSort('category')" style="cursor: pointer; user-select: none;" title="Sort by Category">
+              Category
+              <span class="sort-icon">{{ getSkillSortIcon('category') }}</span>
+            </th>
+            <th class="sortable-th" (click)="toggleSkillSort('description')" style="cursor: pointer; user-select: none;" title="Sort by Description & Scope">
+              Description &amp; Scope
+              <span class="sort-icon">{{ getSkillSortIcon('description') }}</span>
+            </th>
+            <th class="sortable-th" (click)="toggleSkillSort('minExperienceMonths')" style="cursor: pointer; user-select: none;" title="Sort by Experience">
+              Min Exp Required
+              <span class="sort-icon">{{ getSkillSortIcon('minExperienceMonths') }}</span>
+            </th>
+            <th class="sortable-th" (click)="toggleSkillSort('validityDays')" style="cursor: pointer; user-select: none;" title="Sort by Validity">
+              Validity Period
+              <span class="sort-icon">{{ getSkillSortIcon('validityDays') }}</span>
+            </th>
+            <th class="sortable-th" (click)="toggleSkillSort('status')" style="cursor: pointer; user-select: none;" title="Sort by Status">
+              Status
+              <span class="sort-icon">{{ getSkillSortIcon('status') }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of filteredSkillsList">
+            <td class="username-cell">{{ s.code }}</td>
+            <td><strong>{{ s.name }}</strong></td>
+            <td><span class="badge badge-purple">🏷️ {{ s.category }}</span></td>
+            <td><span class="desc-text-sm">{{ s.description }}</span></td>
+            <td><span class="badge badge-blue">⏱️ {{ s.minExperienceMonths }} Months</span></td>
+            <td><span class="badge badge-gray">📅 {{ s.validityDays }} Days</span></td>
+            <td><span class="badge" [class.badge-green]="s.status === 'Active'" [class.badge-gray]="s.status !== 'Active'">{{ s.status }}</span></td>
+          </tr>
+          <tr *ngIf="filteredSkillsList.length === 0" class="empty-state-row">
+            <td colspan="7">
+              <div class="empty-state-card" style="text-align: center; padding: 32px 16px;">
+                <div style="font-size: 32px; margin-bottom: 8px;">🎓</div>
+                <div style="font-weight: 700; font-size: 14px; color: #0F172A; margin-bottom: 4px;">No skill qualifications match your filter or search query</div>
+                <p style="color: #64748B; font-size: 12px; margin-bottom: 12px;">Try adjusting your search terms or resetting the active category/status filters.</p>
+                <button type="button" class="btn btn-secondary btn-xs" (click)="clearSkillFilters()">Reset Filters &amp; Search</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Reassign Role Modal -->
+  <div *ngIf="selectedUser" class="modal-overlay" (click)="selectedUser = null">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">RBAC Security Control</span>
+          <h3 class="modal-title">Reassign Role: {{ selectedUser.name }}</h3>
+        </div>
+        <button class="close-btn" (click)="selectedUser = null">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Select System Role *</label>
+          <select [(ngModel)]="assignedRole" class="form-input select-input">
+            <option *ngFor="let r of rolesList" [value]="r">{{ r }}</option>
+          </select>
+        </div>
+
+        <div class="info-banner margin-top-sm">
+          <strong>Instant Permission Matrix Propagation</strong>
+          <div>Reassigning role automatically updates module access privileges across all 27 features.</div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-danger-link" (click)="onDelete(selectedUser.id)">
+          <app-icon name="trash" [size]="14"></app-icon> Delete User
+        </button>
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="selectedUser = null">Cancel</button>
+          <button class="btn btn-primary" (click)="handleSaveRole()">Update User Role</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: User Specific Module Access Configurator Modal -->
+  <div *ngIf="selectedUserForConfig" class="modal-overlay" (click)="selectedUserForConfig = null">
+    <div class="modal-card config-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">User Permission Configurator</span>
+          <h3 class="modal-title">Module Access Rights: {{ selectedUserForConfig.name }} ({{ selectedUserForConfig.role }})</h3>
+        </div>
+        <button class="close-btn" (click)="selectedUserForConfig = null">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 8px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #0F172A; cursor: pointer;">
+            <input type="checkbox" [(ngModel)]="showOnlyAccessibleModules" />
+            🔑 Show Only Modules Currently Accessible to User
+          </label>
+          <span class="badge badge-purple" style="font-size: 11px;">
+            Showing {{ configuredUserModules.length }} of {{ moduleRules.length }} Modules
+          </span>
+        </div>
+
+        <p class="modal-desc-sm">Configure granular module permissions (Read, Execute, Approve) for this specific user account:</p>
+
+        <div class="module-config-list">
+          <div *ngFor="let m of configuredUserModules" class="module-config-row">
+            <div class="module-info">
+              <strong class="module-name-text">#{{ m.moduleId }} {{ m.moduleName }}</strong>
+              <span class="module-cat-text">{{ m.category }}</span>
+            </div>
+            
+            <div class="permission-checkboxes">
+              <label class="checkbox-label">
+                <input type="checkbox" [(ngModel)]="customModulePermissions[m.moduleId].view" /> View
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" [(ngModel)]="customModulePermissions[m.moduleId].edit" /> Execute
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" [(ngModel)]="customModulePermissions[m.moduleId].approve" /> Approve
+              </label>
+            </div>
+          </div>
+          <div *ngIf="configuredUserModules.length === 0" style="padding: 24px; text-align: center; color: #64748B; font-size: 13px;">
+            No accessible modules found for this user account. Uncheck "Show Only Modules Currently Accessible" above to assign new module permissions.
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="selectedUserForConfig = null">Cancel</button>
+          <button class="btn btn-primary" (click)="handleSaveModuleConfig()">Save Module Permissions</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Create New User Group Modal -->
+  <div *ngIf="showCreateGroupModal" class="modal-overlay" (click)="showCreateGroupModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">🏢 Create New User Group & Assign Roles</h3>
+        <button class="close-btn" (click)="showCreateGroupModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Group Code</label>
+          <input type="text" class="form-control" [(ngModel)]="newGroupCode" readonly />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Group Name *</label>
+          <input type="text" class="form-control" placeholder="e.g. Inbound Operations Governance Group" [(ngModel)]="newGroupName" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description & Policy Statement</label>
+          <textarea class="form-control" rows="2" placeholder="Describe the operational scope of this group..." [(ngModel)]="newGroupDesc"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Assigned Roles (Select All Applicable Roles)</label>
+          <div class="roles-checklist">
+            <label *ngFor="let role of rolesList" class="checkbox-pill" [class.selected]="selectedGroupRoles.includes(role)">
+              <input type="checkbox" [checked]="selectedGroupRoles.includes(role)" (change)="toggleGroupRole(role)" />
+              {{ role }}
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showCreateGroupModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="handleCreateGroup()">Create User Group</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3B: Edit User Group Modal -->
+  <div *ngIf="showEditGroupModal && editingGroup" class="modal-overlay" (click)="showEditGroupModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">✏️ Edit Warehouse User Group & Group-RBAC Configuration</h3>
+        <button class="close-btn" (click)="showEditGroupModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Group Code</label>
+          <input type="text" class="form-control" [(ngModel)]="editGroupCode" placeholder="e.g. GRP-WH-01" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Group Name *</label>
+          <input type="text" class="form-control" placeholder="e.g. Warehouse Operations Management Group" [(ngModel)]="editGroupName" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description & Policy Statement</label>
+          <textarea class="form-control" rows="2" placeholder="Describe the operational scope of this group..." [(ngModel)]="editGroupDesc"></textarea>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;" class="form-group">
+          <div>
+            <label class="form-label">Site Complex</label>
+            <select class="form-control" [(ngModel)]="editGroupSite">
+              <option value="CFS Bhiwandi">CFS Bhiwandi</option>
+              <option value="Noida Sec-15">Noida Sec-15</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Group Status</label>
+            <select class="form-control" [(ngModel)]="editGroupStatus">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Assigned Roles (Governs Member Accounts)</label>
+          <div class="roles-checklist">
+            <label *ngFor="let role of rolesList" class="checkbox-pill" [class.selected]="editGroupRoles.includes(role)">
+              <input type="checkbox" [checked]="editGroupRoles.includes(role)" (change)="toggleEditGroupRole(role)" />
+              {{ role }}
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showEditGroupModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="handleUpdateGroup()">Save Group Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Assign User to Group Modal -->
+  <div *ngIf="showAssignModal && assignTargetUser" class="modal-overlay" (click)="showAssignModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">🏢 Assign User to User Group</h3>
+        <button class="close-btn" (click)="showAssignModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="user-target-info">
+          <strong>User Account:</strong> {{ assignTargetUser.name }} (<code>{{ assignTargetUser.username }}</code>)
+        </div>
+
+        <div class="form-group mt-3">
+          <label class="form-label">Select User Group *</label>
+          <select class="form-control" [(ngModel)]="selectedGroupId">
+            <option *ngFor="let g of userGroups" [value]="g.id">
+              {{ g.name }} ({{ g.code }})
+            </option>
+          </select>
+        </div>
+
+        <div class="alert-info-box">
+          ℹ️ Assigning this user to the selected group will automatically update their primary user role and grant all module access permissions (#1–#27) assigned to the group.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showAssignModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="handleAssignUserToGroup()">Confirm Group Assignment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: Create New User Account Modal -->
+  <div *ngIf="showCreateUserModal" class="modal-overlay" (click)="showCreateUserModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">👤 Create New User Account</h3>
+        <button class="close-btn" (click)="showCreateUserModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" class="form-control" placeholder="e.g. Ramesh Chandra" [(ngModel)]="newFullName" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Job Designation / Title</label>
+          <input type="text" class="form-control" placeholder="e.g. Cold Chain Quality Inspector, Operations Lead" [(ngModel)]="newDesignation" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Username (ID) *</label>
+          <input type="text" class="form-control" placeholder="e.g. ramesh.bhiwandi" [(ngModel)]="newUsername" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-control" placeholder="e.g. r.chandra@iiotinfotech.com" [(ngModel)]="newEmail" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Assign User Group * (Role & Module Permissions Inherited)</label>
+          <select class="form-control" [(ngModel)]="newGroupId">
+            <option value="">-- Select User Group --</option>
+            <option *ngFor="let g of userGroups" [value]="g.id">
+              🏢 {{ g.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Assigned Warehouse Site *</label>
+          <div *ngIf="isSuperUser">
+            <select class="form-control" [(ngModel)]="newSite">
+              <option *ngFor="let wh of warehouses" [value]="wh.name || wh.code">
+                🏭 {{ wh.name || wh.code }} ({{ wh.code }})
+              </option>
+            </select>
+            <small class="form-text text-muted">Superuser Enterprise Scope: Select target child warehouse to assign this user.</small>
+          </div>
+          <div *ngIf="!isSuperUser">
+            <input type="text" class="form-control" [value]="currentUser?.site || 'CFS Bhiwandi'" disabled readonly style="background: #E2E8F0; cursor: not-allowed; font-weight: 600;" />
+            <small class="form-text text-muted">Facility Admin Scope: User account is automatically assigned to your facility ({{ currentUser?.site || 'CFS Bhiwandi' }}).</small>
+          </div>
+        </div>
+
+        <div class="alert-info-box mt-2">
+          🔒 <strong>Group-RBAC Policy:</strong> Direct role assignment to users is disabled. The user account will automatically inherit its primary role and module permissions (#1–#27) from the assigned User Group.
+        </div>
+
+        <div class="form-group mt-3" style="background: var(--surface-bg-color, #F8FAFC); padding: 12px; border-radius: 6px; border: 1.5px solid #000000;">
+          <div style="font-weight: 700; font-size: 12px; display: flex; align-items: center; gap: 6px; color: #000000; margin-bottom: 6px;">
+            🔒 Mandatory Security Policy: Temporary Password Assigned
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" class="form-control" [(ngModel)]="temporaryPassword" placeholder="Temporary Password" style="flex: 1; font-family: monospace; font-weight: 700;" />
+            <button type="button" class="btn btn-secondary btn-xs" (click)="generateTempPassword()" title="Auto-Generate New Password">
+              ⚡ Auto-Generate
+            </button>
+          </div>
+          <small class="form-text text-muted" style="display: block; margin-top: 6px; font-size: 11px; font-weight: 600;">
+            ℹ️ Mandatory Policy: Upon first login, this user will be strictly intercepted to set their permanent password.
+          </small>
+        </div>
+
+        <div class="form-group mt-3">
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="newTfaEnabled" /> Require Two-Factor Authentication (2FA)
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showCreateUserModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="handleCreateUser()">Create User Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: Create Custom Role Profile Modal -->
+  <div *ngIf="showCreateRoleModal" class="modal-overlay" (click)="showCreateRoleModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">🛡️ Create Custom Role Profile</h3>
+        <button class="close-btn" (click)="showCreateRoleModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Role Title / Name *</label>
+          <input type="text" class="form-control" placeholder="e.g. Quality Control Inspector, Dock Master" [(ngModel)]="newRoleName" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Baseline Permission Template</label>
+          <select class="form-control" [(ngModel)]="newRoleTemplate">
+            <option *ngFor="let role of rolesList" [value]="role">Derive from {{ role }}</option>
+          </select>
+          <small class="form-text text-muted">The new role will inherit baseline access settings from the selected template role.</small>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showCreateRoleModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="handleCreateRole()">Save Role Profile</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: Create New Skill Qualification Modal -->
+  <div *ngIf="showCreateSkillModal" class="modal-overlay" (click)="showCreateSkillModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Skill & Certification Catalog</span>
+          <h3 class="modal-title">🎓 Create New Operator Skill Qualification</h3>
+        </div>
+        <button class="close-btn" (click)="showCreateSkillModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group mb-3">
+          <label class="form-label">Skill Code *</label>
+          <input type="text" class="form-control" [(ngModel)]="newSkillCode" placeholder="e.g. SKL-MHE-REACH" />
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label">Skill Name & Qualification Title *</label>
+          <input type="text" class="form-control" [(ngModel)]="newSkillName" placeholder="e.g. Forklift High-Mast Operator Level 2" />
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label">Skill Category</label>
+          <select class="form-control" [(ngModel)]="newSkillCategory">
+            <option value="Equipment Operation">Equipment Operation</option>
+            <option value="Cold Chain Safety">Cold Chain Safety</option>
+            <option value="Picking Speed">Picking Speed</option>
+            <option value="Hazmat Safety">Hazmat Safety</option>
+            <option value="Quality Inspection">Quality Inspection</option>
+          </select>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label">Description & Scope</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="newSkillDesc" placeholder="Enter detailed qualification criteria and scope..."></textarea>
+        </div>
+
+        <div class="form-row" style="display: flex; gap: 12px;">
+          <div class="form-group mb-3" style="flex: 1;">
+            <label class="form-label">Min Exp Required (Months)</label>
+            <input type="number" class="form-control" [(ngModel)]="newSkillMinExp" min="0" />
+          </div>
+          <div class="form-group mb-3" style="flex: 1;">
+            <label class="form-label">Validity Period (Days)</label>
+            <input type="number" class="form-control" [(ngModel)]="newSkillValidityDays" min="1" />
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="showCreateSkillModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="handleCreateSkill()">Save Skill Qualification</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: Admin Issue Temporary Password Modal -->
+  <div *ngIf="showIssueTempPassModal && targetResetUser" class="modal-overlay" (click)="closeIssueTempPassModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Admin Credential Governance</span>
+          <h3 class="modal-title">🔑 Issue Temporary Password: {{ targetResetUser.name }}</h3>
+        </div>
+        <button class="close-btn" (click)="closeIssueTempPassModal()">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="info-banner margin-top-sm" style="background: #F1F5F9; border-left: 4px solid #3B82F6; padding: 10px; border-radius: 4px; font-size: 13px;">
+          <strong>Security Action</strong>
+          <div>Issuing a temporary password will reset <strong>{{ targetResetUser.username }}</strong>'s credentials. Upon logging in with this temporary password, the user will be forced to create a new password.</div>
+        </div>
+
+        <div class="form-group mt-3">
+          <label class="form-label">User Account</label>
+          <input type="text" class="form-control" [value]="targetResetUser.name + ' (' + targetResetUser.username + ')'" disabled />
+        </div>
+
+        <div class="form-group mt-3">
+          <label class="form-label">Temporary Password to Issue *</label>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" class="form-control" [(ngModel)]="adminGeneratedTempPass" style="flex: 1; font-family: monospace; font-weight: 700; font-size: 14px;" />
+            <button type="button" class="btn btn-secondary btn-xs" (click)="generateAdminTempPass()">
+              ⚡ Regenerate
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="issuedPassSuccessMsg" style="background: #ECFDF5; border: 1px solid #6EE7B7; color: #065F46; padding: 10px 12px; border-radius: 6px; font-size: 12px; margin-top: 12px; line-height: 1.4;">
+          ✅ {{ issuedPassSuccessMsg }}
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button class="btn btn-secondary" (click)="closeIssueTempPassModal()">Close</button>
+          <button class="btn btn-primary" *ngIf="!issuedPassSuccessMsg" (click)="handleIssueTempPass()">
+            Authorize & Issue Temporary Password
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 9: Bulk Create Users Modal (Excel Upload) -->
+  <div *ngIf="showBulkUserModal" class="modal-overlay" (click)="showBulkUserModal = false">
+    <div class="modal-card modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 class="modal-title">📊 Bulk Import Users from Excel (.xlsx / .xls)</h3>
+        <button class="close-btn" (click)="showBulkUserModal = false">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div style="display: flex; justify-content: space-between; align-items: center; background: #F3F4F6; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;">
+          <div>
+            <div style="font-weight: 600; font-size: 13px; color: #1F2937;">Need a standard format?</div>
+            <div style="font-size: 12px; color: #6B7280;">Download the pre-formatted WMS Excel spreadsheet template with required columns.</div>
+          </div>
+          <button class="btn btn-secondary btn-xs" (click)="downloadExcelTemplate()" style="white-space: nowrap;">
+            ⬇️ Download Excel Template (.xlsx)
+          </button>
+        </div>
+
+        <div *ngIf="bulkCreateError" style="background: #FEF2F2; border: 1px solid #FCA5A5; color: #991B1B; padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 14px;">
+          ⚠️ {{ bulkCreateError }}
+        </div>
+        <div *ngIf="bulkCreateSuccess" style="background: #ECFDF5; border: 1px solid #6EE7B7; color: #065F46; padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 14px;">
+          ✅ {{ bulkCreateSuccess }}
+        </div>
+
+        <!-- File Upload Area -->
+        <div class="form-group mb-4">
+          <label class="form-label" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block;">Select Excel File (.xlsx, .xls, .csv)</label>
+          <input
+            type="file"
+            accept=".xlsx, .xls, .csv"
+            (change)="onExcelFileSelected($event)"
+            class="form-control"
+            style="padding: 8px; border: 1px dashed #4F46E5; background: #EEF2FF; border-radius: 6px; cursor: pointer; width: 100%;"
+          />
+        </div>
+
+        <!-- Parsed Data Preview Table -->
+        <div *ngIf="parsedExcelUsers.length > 0">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-weight: 600; font-size: 13px; color: #374151;">
+              Found <strong style="color: #4F46E5;">{{ parsedExcelUsers.length }}</strong> Valid User Record(s) in Excel
+            </span>
+            <span class="badge badge-success" style="font-size: 11px;">Ready for Import</span>
+          </div>
+
+          <div style="max-height: 220px; overflow-y: auto; border: 1px solid #E5E7EB; border-radius: 6px;">
+            <table class="wms-table" style="margin: 0; font-size: 12px;">
+              <thead>
+                <tr style="background: #F9FAFB;">
+                  <th style="padding: 8px 10px;">Username</th>
+                  <th style="padding: 8px 10px;">Full Name</th>
+                  <th style="padding: 8px 10px;">Email</th>
+                  <th style="padding: 8px 10px;">Role</th>
+                  <th style="padding: 8px 10px;">Designation</th>
+                  <th style="padding: 8px 10px;">Site</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let u of parsedExcelUsers">
+                  <td style="padding: 6px 10px; font-weight: 600; color: #1F2937;">{{ u.username }}</td>
+                  <td style="padding: 6px 10px;">{{ u.name }}</td>
+                  <td style="padding: 6px 10px; color: #6B7280;">{{ u.email || 'N/A' }}</td>
+                  <td style="padding: 6px 10px;"><span class="role-pill" style="font-size: 11px;">{{ u.role }}</span></td>
+                  <td style="padding: 6px 10px;">{{ u.designation }}</td>
+                  <td style="padding: 6px 10px; color: #4B5563;">{{ u.site }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="margin-top: 16px;">
+        <div class="footer-buttons" style="display: flex; gap: 8px; justify-content: flex-end;">
+          <button class="btn btn-secondary" (click)="showBulkUserModal = false">Cancel</button>
+          <button
+            class="btn btn-primary"
+            (click)="processBulkUserCreate()"
+            [disabled]="isBulkSubmitting || parsedExcelUsers.length === 0"
+          >
+            <span *ngIf="isBulkSubmitting">Importing Excel Data...</span>
+            <span *ngIf="!isBulkSubmitting">Import {{ parsedExcelUsers.length }} Users from Excel</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT USER ACCOUNT & WORK PROFILE MODAL -->
+  <div *ngIf="showEditUserModal" class="modal-overlay" (click)="showEditUserModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()" style="max-width: 580px; width: 92%; background: #ffffff; padding: 24px; border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); border: 1px solid rgba(0,0,0,0.1); color: #000000;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+        <div>
+          <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; color: #64748B;">User & Role Governance</span>
+          <h3 style="margin: 4px 0 0 0; font-size: 18px; font-weight: 700; color: #0F172A;">✏️ Edit User Account & Work Profile</h3>
+          <div style="font-size: 12px; color: #475569; margin-top: 2px;">Update general user info, active status, job designation & group assignments for <strong>&#64;{{ editingUser?.username }}</strong></div>
+        </div>
+        <button type="button" (click)="showEditUserModal = false" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748B;">✕</button>
+      </div>
+
+      <!-- EDIT MODAL TABS -->
+      <div style="display: flex; gap: 8px; border-bottom: 2px solid #E2E8F0; margin-bottom: 16px;">
+        <button
+          type="button"
+          [style.border-bottom]="editUserTab === 'general' ? '3px solid #000000' : 'none'"
+          [style.color]="editUserTab === 'general' ? '#000000' : '#64748B'"
+          [style.font-weight]="editUserTab === 'general' ? '700' : '500'"
+          style="padding: 8px 14px; background: none; border: none; cursor: pointer; font-size: 13px;"
+          (click)="editUserTab = 'general'"
+        >
+          👤 General User Info
+        </button>
+        <button
+          type="button"
+          [style.border-bottom]="editUserTab === 'profile' ? '3px solid #000000' : 'none'"
+          [style.color]="editUserTab === 'profile' ? '#000000' : '#64748B'"
+          [style.font-weight]="editUserTab === 'profile' ? '700' : '500'"
+          style="padding: 8px 14px; background: none; border: none; cursor: pointer; font-size: 13px;"
+          (click)="editUserTab = 'profile'"
+        >
+          💼 Work & Designation Profile
+        </button>
+        <button
+          type="button"
+          [style.border-bottom]="editUserTab === 'governance' ? '3px solid #000000' : 'none'"
+          [style.color]="editUserTab === 'governance' ? '#000000' : '#64748B'"
+          [style.font-weight]="editUserTab === 'governance' ? '700' : '500'"
+          style="padding: 8px 14px; background: none; border: none; cursor: pointer; font-size: 13px;"
+          (click)="editUserTab = 'governance'"
+        >
+          🛡️ Actions & Governance
+        </button>
+      </div>
+
+      <form (ngSubmit)="handleSaveEditedUser()" style="display: flex; flex-direction: column; gap: 14px;">
+        <!-- TAB 1: GENERAL USER INFORMATION -->
+        <div *ngIf="editUserTab === 'general'" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Full Name *</label>
+            <input type="text" [(ngModel)]="editFullName" name="editFullName" required style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;" />
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Username / Account ID *</label>
+            <input type="text" [(ngModel)]="editUsername" name="editUsername" required style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;" />
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Email Address</label>
+            <input type="email" [(ngModel)]="editEmail" name="editEmail" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;" />
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Phone / Mobile Number</label>
+            <input type="text" [(ngModel)]="editPhone" name="editPhone" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;" />
+          </div>
+
+          <div style="display: flex; gap: 20px; margin-top: 4px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+              <input type="checkbox" [(ngModel)]="editTfaEnabled" name="editTfaEnabled" />
+              Enable 2FA Two-Factor Authentication
+            </label>
+          </div>
+        </div>
+
+        <!-- TAB 2: WORK & DESIGNATION PROFILE -->
+        <div *ngIf="editUserTab === 'profile'" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Job Designation / Title *</label>
+            <input type="text" [(ngModel)]="editDesignation" name="editDesignation" placeholder="e.g. Cold Storage Operations Manager" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;" />
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Primary Warehouse Site *</label>
+            <div *ngIf="isSuperUser">
+              <select [(ngModel)]="editSite" name="editSite" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;">
+                <option *ngFor="let wh of warehouses" [value]="wh.name || wh.code">
+                  🏭 {{ wh.name || wh.code }} ({{ wh.code }})
+                </option>
+              </select>
+            </div>
+            <div *ngIf="!isSuperUser">
+              <input type="text" [value]="editSite" disabled readonly style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px; background: #E2E8F0; cursor: not-allowed; font-weight: 600;" />
+            </div>
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Assigned User Group & Inherited Role *</label>
+            <select [(ngModel)]="editGroupId" name="editGroupId" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;">
+              <option *ngFor="let g of userGroups" [value]="g.id">
+                🏢 {{ g.name }}
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Profile Avatar URL</label>
+            <input type="text" [(ngModel)]="editAvatar" name="editAvatar" placeholder="https://images.unsplash.com/..." style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;" />
+          </div>
+        </div>
+
+        <!-- TAB 3: ACTIONS & GOVERNANCE -->
+        <div *ngIf="editUserTab === 'governance'" style="display: flex; flex-direction: column; gap: 12px;">
+          <!-- Active/Inactive Toggle -->
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <strong style="display: block; font-size: 13px; color: #0F172A;">Account Status (Active / Inactive)</strong>
+              <span style="font-size: 11px; color: #64748B;">Currently: <strong [style.color]="editIsActive ? '#047857' : '#B91C1C'">{{ editIsActive ? '● Active' : '○ Inactive' }}</strong></span>
+            </div>
+            <button
+              type="button"
+              class="btn btn-xs"
+              [style.background]="editIsActive ? '#FEF2F2' : '#ECFDF5'"
+              [style.color]="editIsActive ? '#991B1B' : '#065F46'"
+              [style.border]="editIsActive ? '1px solid #FCA5A5' : '1px solid #6EE7B7'"
+              (click)="toggleUserStatus(editingUser!)"
+            >
+              <span *ngIf="editIsActive">⏸️ Deactivate / Suspend</span>
+              <span *ngIf="!editIsActive">▶️ Activate Account</span>
+            </button>
+          </div>
+
+          <!-- Granular Module Permissions -->
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <strong style="display: block; font-size: 13px; color: #0F172A;">Granular Module Privileges</strong>
+              <span style="font-size: 11px; color: #64748B;">Customize Read / Execute / Approve rights per module</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-xs" (click)="openModuleConfigFromEdit()">
+              ⚙️ Config Modules
+            </button>
+          </div>
+
+          <!-- Issue Temp Password -->
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <strong style="display: block; font-size: 13px; color: #0F172A;">Issue Temporary Password</strong>
+              <span style="font-size: 11px; color: #64748B;">Authorize one-time temp password for user reset</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-xs" (click)="openIssueTempPassFromEdit()">
+              🔑 Temp Pass
+            </button>
+          </div>
+
+          <!-- Delete User Account -->
+          <div style="background: #FFF1F2; border: 1px solid #FECDD3; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <strong style="display: block; font-size: 13px; color: #991B1B;">Delete User Account</strong>
+              <span style="font-size: 11px; color: #9F1239;">Permanently purge user account and permissions</span>
+            </div>
+            <button type="button" class="btn btn-xs" style="background: #BE123C; color: #FFFFFF;" (click)="handleDeleteFromEdit()">
+              🗑️ Delete
+            </button>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #E2E8F0;">
+          <button type="button" (click)="showEditUserModal = false" style="padding: 8px 16px; border-radius: 6px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #334155; font-size: 13px; font-weight: 600; cursor: pointer;">
+            Cancel
+          </button>
+          <button type="submit" style="padding: 9px 20px; border-radius: 6px; border: none; background: #000000; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer;">
+            Save User & Profile Changes 💾
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT MODULE PERMISSION RULE MODAL -->
+  <div *ngIf="showEditModuleRuleModal && editingModuleRule" class="modal-overlay" (click)="showEditModuleRuleModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()" style="max-width: 580px; width: 92%; background: #ffffff; padding: 24px; border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); border: 1px solid rgba(0,0,0,0.1); color: #000000;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+        <div>
+          <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; color: #64748B;">System RBAC Permission Matrix</span>
+          <h3 style="margin: 4px 0 0 0; font-size: 18px; font-weight: 700; color: #0F172A;">✏️ Edit Module Permission Rule</h3>
+          <div style="font-size: 12px; color: #475569; margin-top: 2px;">
+            Configure Role-Based Access Control levels for <strong>#{{ editingModuleRule.moduleId }} {{ editingModuleRule.moduleName }}</strong> (Category: {{ editingModuleRule.category }})
+          </div>
+        </div>
+        <button type="button" (click)="showEditModuleRuleModal = false" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748B;">✕</button>
+      </div>
+
+      <form (ngSubmit)="handleUpdateModuleRule()" style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">System Administrator</label>
+            <input type="text" value="🟢 Full Access (Non-Editable Lock)" readonly style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px; background: #F1F5F9; color: #047857; font-weight: 600;" />
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Warehouse Manager Access Level</label>
+            <select [(ngModel)]="editRuleManagerAccess" name="editRuleManagerAccess" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;">
+              <option value="Full">🟢 Full Access</option>
+              <option value="Execute">🔵 Execute Ops</option>
+              <option value="Read">🟡 Read Only</option>
+              <option value="None">⚪ Restricted / No Access</option>
+            </select>
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Warehouse Supervisor Access Level</label>
+            <select [(ngModel)]="editRuleSupervisorAccess" name="editRuleSupervisorAccess" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;">
+              <option value="Full">🟢 Full Access</option>
+              <option value="Execute">🔵 Execute Ops</option>
+              <option value="Read">🟡 Read Only</option>
+              <option value="None">⚪ Restricted / No Access</option>
+            </select>
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Driver / Operator Access Level</label>
+            <select [(ngModel)]="editRuleOperatorAccess" name="editRuleOperatorAccess" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;">
+              <option value="Full">🟢 Full Access</option>
+              <option value="Execute">🔵 RF Scanner Ops</option>
+              <option value="Read">🟡 Read Only</option>
+              <option value="None">⚪ Restricted / No Access</option>
+            </select>
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Safety & QC Officer Access Level</label>
+            <select [(ngModel)]="editRuleSafetyAccess" name="editRuleSafetyAccess" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;">
+              <option value="Full">🟢 Full Access / QC Disposition</option>
+              <option value="Execute">🔵 Execute Ops</option>
+              <option value="Read">🟡 Read Only</option>
+              <option value="None">⚪ Restricted / No Access</option>
+            </select>
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155;">Receptionist & Dock Clerk Access Level</label>
+            <select [(ngModel)]="editRuleReceptionAccess" name="editRuleReceptionAccess" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #CBD5E1; font-size: 13px;">
+              <option value="Full">🟢 Full Access / Dock & Gate Ops</option>
+              <option value="Execute">🔵 Execute Ops</option>
+              <option value="Read">🟡 Read Only</option>
+              <option value="None">⚪ Restricted / No Access</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #E2E8F0;">
+          <button type="button" (click)="showEditModuleRuleModal = false" style="padding: 8px 16px; border-radius: 6px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #334155; font-size: 13px; font-weight: 600; cursor: pointer;">
+            Cancel
+          </button>
+          <button type="submit" style="padding: 9px 20px; border-radius: 6px; border: none; background: #000000; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer;">
+            Save Permission Matrix Changes 💾
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+

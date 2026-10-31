@@ -1,0 +1,627 @@
+<div class="flex flex-col gap-5 w-full p-4 lg:p-6 bg-slate-50 dark:bg-slate-900 min-h-screen">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div>
+      <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Logistics Fleet, Drivers &amp; Machinery Master</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Manage registered carriers, driver licenses, and serialized floor machinery (forklifts, reach trucks, pallet jacks) for {{ currentSite }}</p>
+    </div>
+  </div>
+
+  <!-- KPI Metrics Grid (Strictly One Line) -->
+  <div class="grid grid-cols-4 gap-3.5 w-full">
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-indigo-600 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="resetEquipFilters()">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase truncate">Machinery Fleet</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">Active Site</span>
+      </div>
+      <div class="text-2xl font-black text-slate-900 dark:text-slate-100 mt-0.5">{{ siteEquipments.length }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Serialized Equipment</span>
+    </div>
+
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-emerald-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="setEquipStatusFilter('Active')">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase truncate">Active Equipment</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">Operational</span>
+      </div>
+      <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">{{ activeEquipCount }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Ready for Floor Movement</span>
+    </div>
+
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-amber-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="setEquipStatusFilter('Maintenance')">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-amber-600 dark:text-amber-400 uppercase truncate">Under Maintenance</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">Service Bay</span>
+      </div>
+      <div class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5">{{ maintenanceEquipCount }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Repair or Battery Charge</span>
+    </div>
+
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-blue-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm flex flex-col gap-1">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-blue-600 dark:text-blue-400 uppercase truncate">Carriers &amp; Drivers</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">Logistics</span>
+      </div>
+      <div class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-0.5">{{ transports.length }} / {{ drivers.length }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Transport Fleets &amp; Drivers</span>
+    </div>
+  </div>
+
+  <!-- Serialized Machinery & Equipment Register Card -->
+  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+      <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+        <app-icon name="truck" [size]="18"></app-icon> Serialized Machinery &amp; Equipment Fleet ({{ siteEquipments.length }})
+      </div>
+      <button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="openAddEquipment()">
+        <app-icon name="plus" [size]="14"></app-icon> Add Machinery Item
+      </button>
+    </div>
+
+    <!-- Standardized Filter Toolbar & Search Bar (Pure Tailwind CSS) -->
+    <div class="p-3 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap">
+      <div class="relative flex-1 min-w-[240px]">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+        <input
+          type="text"
+          class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
+          [(ngModel)]="equipSearchTerm"
+          placeholder="Search by Equipment Code, Description, Type, Operator, Capacity..."
+        />
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+          Total: {{ filteredEquipments.length }} / {{ siteEquipments.length }}
+        </span>
+
+        <!-- Filter Popover Component -->
+        <div class="filter-popover-container relative">
+          <button
+            type="button"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700/60"
+            [ngClass]="activeEquipFiltersCount > 0 ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+            (click)="toggleEquipFilterPopover()"
+            title="Filter Machinery Fleet"
+          >
+            <app-icon name="sliders" [size]="14"></app-icon>
+            <span>Filter</span>
+            <span *ngIf="activeEquipFiltersCount > 0" class="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">{{ activeEquipFiltersCount }}</span>
+          </button>
+
+          <!-- Filter Popover Panel -->
+          <div *ngIf="showEquipFilterPopover" class="absolute right-0 top-[calc(100%+0.5rem)] w-[320px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 flex flex-col">
+            <div class="flex justify-between items-center px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-t-xl">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Filter Machinery Fleet</span>
+              <button type="button" class="text-[11px] font-semibold text-slate-500 hover:text-rose-500 underline bg-transparent border-0 cursor-pointer" (click)="resetEquipFilters()">Reset All</button>
+            </div>
+
+            <div class="p-3.5 flex flex-col gap-3.5 max-h-[420px] overflow-y-auto">
+              <!-- Operational Status Section -->
+              <div class="flex flex-col gap-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Operational Status</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="equipStatusFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setEquipStatusFilter('ALL')"
+                  >
+                    All ({{ siteEquipments.length }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="equipStatusFilter === 'Active' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setEquipStatusFilter('Active')"
+                  >
+                    Active ({{ activeEquipCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="equipStatusFilter === 'Maintenance' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setEquipStatusFilter('Maintenance')"
+                  >
+                    Maintenance ({{ maintenanceEquipCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="equipStatusFilter === 'Inactive' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setEquipStatusFilter('Inactive')"
+                  >
+                    Inactive ({{ inactiveEquipCount }})
+                  </button>
+                </div>
+              </div>
+
+              <!-- Vehicle Category Section -->
+              <div class="flex flex-col gap-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Vehicle Category</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    *ngFor="let t of uniqueEquipTypes"
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="equipTypeFilter === t ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setEquipTypeFilter(t)"
+                  >
+                    {{ t === 'ALL' ? 'All Types' : t }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-b-xl flex gap-2">
+              <button type="button" class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="showEquipFilterPopover = false">
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Machinery Table (Pure Tailwind CSS) -->
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 select-none">
+          <tr>
+            <th class="py-3 px-3.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleEquipSort('code')">
+              Equipment Code <span class="text-slate-400 ml-1">{{ getEquipSortIcon('code') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleEquipSort('name')">
+              Machine Description <span class="text-slate-400 ml-1">{{ getEquipSortIcon('name') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleEquipSort('type')">
+              Vehicle Type <span class="text-slate-400 ml-1">{{ getEquipSortIcon('type') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleEquipSort('capacityKg')">
+              Payload Capacity <span class="text-slate-400 ml-1">{{ getEquipSortIcon('capacityKg') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleEquipSort('assignedOperator')">
+              Assigned Operator <span class="text-slate-400 ml-1">{{ getEquipSortIcon('assignedOperator') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleEquipSort('status')">
+              Status <span class="text-slate-400 ml-1">{{ getEquipSortIcon('status') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+          <tr *ngFor="let eq of filteredEquipments" class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
+            <td class="py-2.5 px-3.5 font-mono font-bold text-slate-900 dark:text-slate-100">{{ eq.code }}</td>
+            <td class="py-2.5 px-3.5 font-semibold text-slate-900 dark:text-slate-100">{{ eq.name }}</td>
+            <td class="py-2.5 px-3.5">
+              <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-md bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800">{{ eq.type }}</span>
+            </td>
+            <td class="py-2.5 px-3.5 font-bold text-slate-800 dark:text-slate-200">{{ eq.capacityKg }} kg</td>
+            <td class="py-2.5 px-3.5 text-slate-600 dark:text-slate-300">{{ eq.assignedOperator || 'Unassigned' }}</td>
+            <td class="py-2.5 px-3.5 text-center">
+              <span
+                class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                [ngClass]="eq.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : eq.status === 'Maintenance' ? 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'"
+              >
+                {{ eq.status }}
+              </span>
+            </td>
+            <td class="py-2.5 px-3.5 text-center">
+              <div class="flex items-center justify-center gap-1.5">
+                <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="openEditEquipment(eq)">Edit</button>
+                <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors shadow-sm cursor-pointer" (click)="onDeleteEquipment(eq.id)">Delete</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="filteredEquipments.length === 0">
+            <td colspan="7" class="text-center py-10">
+              <div class="flex flex-col items-center justify-center gap-1 text-slate-400">
+                <app-icon name="truck" [size]="32" class="text-slate-300 dark:text-slate-600 mb-1"></app-icon>
+                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-200">No Machinery Items Found</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400">No equipment matches the selected filters or search query.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Carriers & Drivers Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <!-- Transport Companies -->
+    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+        <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+          <app-icon name="users" [size]="18"></app-icon> Transport Companies
+        </div>
+      </div>
+
+      <!-- Standardized Filter Toolbar & Search Bar (Pure Tailwind CSS) -->
+      <div class="p-3 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap">
+        <div class="relative flex-1 min-w-[200px]">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+          <input
+            type="text"
+            class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
+            [(ngModel)]="transportSearchTerm"
+            placeholder="Search transport companies by Name, GSTIN, Phone..."
+          />
+        </div>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+            Total: {{ filteredTransports.length }} / {{ transports.length }}
+          </span>
+
+          <!-- Filter Popover Component -->
+          <div class="filter-popover-container relative">
+            <button
+              type="button"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700/60"
+              [ngClass]="activeTransportFiltersCount > 0 ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+              (click)="toggleTransportFilterPopover()"
+              title="Filter Transport Companies"
+            >
+              <app-icon name="sliders" [size]="14"></app-icon>
+              <span>Filter</span>
+              <span *ngIf="activeTransportFiltersCount > 0" class="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">{{ activeTransportFiltersCount }}</span>
+            </button>
+
+            <!-- Filter Popover Panel -->
+            <div *ngIf="showTransportFilterPopover" class="absolute right-0 top-[calc(100%+0.5rem)] w-[300px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 flex flex-col">
+              <div class="flex justify-between items-center px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-t-xl">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Filter Transport Companies</span>
+                <button type="button" class="text-[11px] font-semibold text-slate-500 hover:text-rose-500 underline bg-transparent border-0 cursor-pointer" (click)="resetTransportFilters()">Reset All</button>
+              </div>
+
+              <div class="p-3.5 flex flex-col gap-3.5 max-h-[420px] overflow-y-auto">
+                <!-- Status Section -->
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Carrier Status</label>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                      [ngClass]="transportStatusFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                      (click)="setTransportStatusFilter('ALL')"
+                    >
+                      All ({{ transports.length }})
+                    </button>
+                    <button
+                      type="button"
+                      class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                      [ngClass]="transportStatusFilter === 'Active' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                      (click)="setTransportStatusFilter('Active')"
+                    >
+                      Active ({{ activeTransportsCount }})
+                    </button>
+                    <button
+                      type="button"
+                      class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                      [ngClass]="transportStatusFilter === 'Inactive' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                      (click)="setTransportStatusFilter('Inactive')"
+                    >
+                      Inactive ({{ inactiveTransportsCount }})
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-b-xl flex gap-2">
+                <button type="button" class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="showTransportFilterPopover = false">
+                  Apply Filters
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transport Table (Pure Tailwind CSS) -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 select-none">
+            <tr>
+              <th class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleTransportSort('name')">
+                Company Name <span class="text-slate-400 ml-1">{{ getTransportSortIcon('name') }}</span>
+              </th>
+              <th class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleTransportSort('gstin')">
+                GSTIN <span class="text-slate-400 ml-1">{{ getTransportSortIcon('gstin') }}</span>
+              </th>
+              <th class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleTransportSort('phone')">
+                Phone <span class="text-slate-400 ml-1">{{ getTransportSortIcon('phone') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleTransportSort('status')">
+                Status <span class="text-slate-400 ml-1">{{ getTransportSortIcon('status') }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+            <tr *ngFor="let t of filteredTransports" class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
+              <td class="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">{{ t.name }}</td>
+              <td class="py-2.5 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-300">{{ t.gstin }}</td>
+              <td class="py-2.5 px-3 text-slate-700 dark:text-slate-300">{{ t.phone }}</td>
+              <td class="py-2.5 px-3 text-center">
+                <span
+                  class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                  [ngClass]="t.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'"
+                >
+                  {{ t.status }}
+                </span>
+              </td>
+            </tr>
+            <tr *ngIf="filteredTransports.length === 0">
+              <td colspan="4" class="text-center py-8 text-xs text-slate-400">
+                No transport companies found.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Registered Drivers -->
+    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+        <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+          <app-icon name="user" [size]="18"></app-icon> Registered Drivers
+        </div>
+      </div>
+
+      <!-- Standardized Filter Toolbar & Search Bar (Pure Tailwind CSS) -->
+      <div class="p-3 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap">
+        <div class="relative flex-1 min-w-[200px]">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+          <input
+            type="text"
+            class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
+            [(ngModel)]="driverSearchTerm"
+            placeholder="Search drivers by Name, License #, Carrier..."
+          />
+        </div>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+            Total: {{ filteredDrivers.length }} / {{ drivers.length }}
+          </span>
+
+          <!-- Filter Popover Component -->
+          <div class="filter-popover-container relative">
+            <button
+              type="button"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700/60"
+              [ngClass]="activeDriverFiltersCount > 0 ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+              (click)="toggleDriverFilterPopover()"
+              title="Filter Registered Drivers"
+            >
+              <app-icon name="sliders" [size]="14"></app-icon>
+              <span>Filter</span>
+              <span *ngIf="activeDriverFiltersCount > 0" class="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">{{ activeDriverFiltersCount }}</span>
+            </button>
+
+            <!-- Filter Popover Panel -->
+            <div *ngIf="showDriverFilterPopover" class="absolute right-0 top-[calc(100%+0.5rem)] w-[300px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 flex flex-col">
+              <div class="flex justify-between items-center px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-t-xl">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Filter Registered Drivers</span>
+                <button type="button" class="text-[11px] font-semibold text-slate-500 hover:text-rose-500 underline bg-transparent border-0 cursor-pointer" (click)="resetDriverFilters()">Reset All</button>
+              </div>
+
+              <div class="p-3.5 flex flex-col gap-3.5 max-h-[420px] overflow-y-auto">
+                <!-- Status Section -->
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Driver Status</label>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                      [ngClass]="driverStatusFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                      (click)="setDriverStatusFilter('ALL')"
+                    >
+                      All ({{ drivers.length }})
+                    </button>
+                    <button
+                      type="button"
+                      class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                      [ngClass]="driverStatusFilter === 'Active' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                      (click)="setDriverStatusFilter('Active')"
+                    >
+                      Active ({{ activeDriversCount }})
+                    </button>
+                    <button
+                      type="button"
+                      class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                      [ngClass]="driverStatusFilter === 'Inactive' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                      (click)="setDriverStatusFilter('Inactive')"
+                    >
+                      Inactive ({{ inactiveDriversCount }})
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Carrier Company Section -->
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Carrier Company</label>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button
+                      *ngFor="let c of uniqueDriverCompanies"
+                      type="button"
+                      class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                      [ngClass]="driverCompanyFilter === c ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                      (click)="setDriverCompanyFilter(c)"
+                    >
+                      {{ c === 'ALL' ? 'All Carriers' : c }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-b-xl flex gap-2">
+                <button type="button" class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="showDriverFilterPopover = false">
+                  Apply Filters
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drivers Table (Pure Tailwind CSS) -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 select-none">
+            <tr>
+              <th class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleDriverSort('name')">
+                Driver Name <span class="text-slate-400 ml-1">{{ getDriverSortIcon('name') }}</span>
+              </th>
+              <th class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleDriverSort('license')">
+                License # <span class="text-slate-400 ml-1">{{ getDriverSortIcon('license') }}</span>
+              </th>
+              <th class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleDriverSort('transportCompanyName')">
+                Transport Carrier <span class="text-slate-400 ml-1">{{ getDriverSortIcon('transportCompanyName') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" (click)="toggleDriverSort('status')">
+                Status <span class="text-slate-400 ml-1">{{ getDriverSortIcon('status') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+            <tr *ngFor="let d of filteredDrivers" class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
+              <td class="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">{{ d.name }}</td>
+              <td class="py-2.5 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-300">{{ d.license }}</td>
+              <td class="py-2.5 px-3 text-slate-700 dark:text-slate-300">{{ d.transportCompanyName }}</td>
+              <td class="py-2.5 px-3 text-center">
+                <span
+                  class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                  [ngClass]="d.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'"
+                >
+                  {{ d.status }}
+                </span>
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                <div class="flex items-center justify-center gap-1.5">
+                  <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="openEditDriver(d)">Edit</button>
+                  <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors shadow-sm cursor-pointer" (click)="onDeleteDriver(d.id)">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredDrivers.length === 0">
+              <td colspan="5" class="text-center py-8 text-xs text-slate-400">
+                No registered drivers found.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Driver Modal (Pure Tailwind CSS) -->
+  <div *ngIf="selectedDriver" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="selectedDriver = null">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col" (click)="$event.stopPropagation()">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
+        <div>
+          <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Driver Registry</span>
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">Edit Driver: {{ selectedDriver.name }}</h3>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer" (click)="selectedDriver = null">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Driver Name *</label>
+          <input type="text" [(ngModel)]="driverName" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Driving License Number *</label>
+          <input type="text" [(ngModel)]="driverLicense" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Associated Transport Carrier *</label>
+          <select [(ngModel)]="transportCompanyId" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option *ngFor="let t of transports" [value]="t.id">{{ t.name }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex justify-between items-center">
+        <button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer" (click)="onDeleteDriver(selectedDriver.id)">
+          <app-icon name="trash" [size]="14"></app-icon> Delete Driver
+        </button>
+        <div class="flex items-center gap-2">
+          <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="selectedDriver = null">Cancel</button>
+          <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="onSaveDriver()">Update Driver</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Equipment Modal (Pure Tailwind CSS) -->
+  <div *ngIf="showEquipModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="showEquipModal = false">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col" (click)="$event.stopPropagation()">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
+        <div>
+          <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Fleet Machinery Master</span>
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">{{ selectedEquipment ? 'Edit Equipment: ' + selectedEquipment.code : 'Register Machinery Item' }}</h3>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer" (click)="showEquipModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Equipment Serial Code *</label>
+            <input type="text" [(ngModel)]="equipCode" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Machine Name / Description *</label>
+            <input type="text" [(ngModel)]="equipName" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Vehicle Category *</label>
+            <select [(ngModel)]="equipType" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Reach Truck">Reach Truck</option>
+              <option value="Forklift">Forklift</option>
+              <option value="Pallet Jack">Pallet Jack</option>
+              <option value="Order Picker">Order Picker</option>
+              <option value="Cart">Cart</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Payload Capacity (kg) *</label>
+            <input type="number" [(ngModel)]="capacityKg" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Assigned Operator</label>
+            <input type="text" [(ngModel)]="assignedOperator" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Ravi Shankar" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Status</label>
+            <select [(ngModel)]="equipStatus" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Active">Active</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex justify-end items-center gap-2">
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="showEquipModal = false">Cancel</button>
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="onSaveEquipment()">
+          {{ selectedEquipment ? 'Update Machine' : 'Register Equipment' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

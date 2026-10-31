@@ -1,0 +1,38 @@
+/* ASN Management Modern Styles */
+:host {
+  display: block;
+  width: 100%;
+}
+
+/* PrimeNG Table styling refinements */
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  padding: 0.625rem 0.75rem;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  vertical-align: middle;
+}
+
+:host ::ng-deep .p-paginator {
+  padding: 0.5rem;
+  font-size: 0.75rem;
+}
+
+/* PrimeNG Dialog styling refinements */
+:host ::ng-deep .p-dialog .p-dialog-header {
+  padding: 1rem 1.25rem 0.75rem 1.25rem;
+}
+
+:host ::ng-deep .p-dialog .p-dialog-content {
+  padding: 0 1.25rem 1rem 1.25rem;
+}
+
+:host ::ng-deep .p-dialog .p-dialog-footer {
+  padding: 0.75rem 1.25rem 1rem 1.25rem;
+}

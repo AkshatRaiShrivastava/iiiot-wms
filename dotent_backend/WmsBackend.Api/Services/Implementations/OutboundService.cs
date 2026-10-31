@@ -1,0 +1,1888 @@
+using System.Data;
+using System.Data.Common;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using WmsBackend.Api.Data;
+using WmsBackend.Api.Models;
+using WmsBackend.Api.Services.Interfaces;
+
+namespace WmsBackend.Api.Services.Implementations;
+
+public class OutboundService : IOutboundService
+{
+    private readonly WmsDbContext _db;
+    private readonly ILogger<OutboundService> _logger;
+
+    public OutboundService(WmsDbContext db, ILogger<OutboundService> logger)
+    {
+        _db = db;
+        _logger = logger;
+    }
+
+    // =========================================================================================
+    // 1. ORDERS & ORDER LINES INGESTION
+    // =========================================================================================
+    public async Task<IEnumerable<OrderItem>> GetAllOrdersAsync()
+    {
+        var orders = await _db.Orders
+            .Where(o => o.IsDeleted == false || o.IsDeleted == null)
+            .OrderByDescending(o => o.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+
+        var orderIds = orders.Select(o => o.Id).ToList();
+        var allLines = await _db.OrderLines
+            .Where(l => orderIds.Contains(l.OrderId) && (l.IsDeleted == false || l.IsDeleted == null))
+            .OrderBy(l => l.LineNumber)
+            .AsNoTracking()
+            .ToListAsync();
+
+        foreach (var order in orders)
+        {
+            order.Lines = allLines.Where(l => l.OrderId == order.Id).ToList();
+            if (order.TotalOrderedQty <= 0 && order.Lines.Any())
+            {
+                order.TotalOrderedQty = order.Lines.Sum(l => l.OrderedQty);
+                order.TotalAllocatedQty = order.Lines.Sum(l => l.AllocatedQty);
+                order.TotalPickedQty = order.Lines.Sum(l => l.PickedQty);
+                order.TotalShippedQty = order.Lines.Sum(l => l.ShippedQty);
+            }
+        }
+
+        return orders;
+    }
+
+    public async Task<OrderItem?> GetOrderByIdAsync(string id)
+    {
+        var order = await _db.Orders
+            .FirstOrDefaultAsync(o => (o.Id == id || o.OrderId == id) && (o.IsDeleted == false || o.IsDeleted == null));
+
+        if (order == null) return null;
+
+        order.Lines = await _db.OrderLines
+            .Where(l => l.OrderId == order.Id && (l.IsDeleted == false || l.IsDeleted == null))
+            .OrderBy(l => l.LineNumber)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return order;
+    }
+
+    public async Task<IEnumerable<OrderLine>> GetOrderLinesAsync(string orderId)
+    {
+        return await _db.OrderLines
+            .Where(l => l.OrderId == orderId && (l.IsDeleted == false || l.IsDeleted == null))
+            .OrderBy(l => l.LineNumber)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<OrderLine?> GetOrderLineByIdAsync(string lineId)
+    {
+        return await _db.OrderLines.FirstOrDefaultAsync(l => l.Id == lineId && (l.IsDeleted == false || l.IsDeleted == null));
+    }
+
+    public async Task<OrderLine> CreateOrderLineAsync(OrderLine line)
+    {
+        if (string.IsNullOrWhiteSpace(line.Id))
+        {
+            line.Id = $"ORDL-{DateTime.UtcNow.Ticks}";
+        }
+        line.CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        line.IsDeleted = false;
+
+        _db.OrderLines.Add(line);
+        await _db.SaveChangesAsync();
+
+        // Update parent order metrics
+        await UpdateOrderAggregatesAsync(line.OrderId);
+
+        return line;
+    }
+
+    public async Task<OrderLine> UpdateOrderLineAsync(OrderLine line)
+    {
+        line.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        _db.OrderLines.Update(line);
+        await _db.SaveChangesAsync();
+
+        await UpdateOrderAggregatesAsync(line.OrderId);
+        return line;
+    }
+
+    public async Task<bool> DeleteOrderLineAsync(string lineId)
+    {
+        var line = await _db.OrderLines.FirstOrDefaultAsync(l => l.Id == lineId);
+        if (line == null) return false;
+
+        line.IsDeleted = true;
+        line.DeletedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        await _db.SaveChangesAsync();
+
+        await UpdateOrderAggregatesAsync(line.OrderId);
+        return true;
+    }
+
+    private async Task UpdateOrderAggregatesAsync(string orderId)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId);
+        if (order == null) return;
+
+        var activeLines = await _db.OrderLines
+            .Where(l => l.OrderId == orderId && (l.IsDeleted == false || l.IsDeleted == null))
+            .ToListAsync();
+
+        order.LineCount = activeLines.Count;
+        order.TotalOrderedQty = activeLines.Sum(l => l.OrderedQty);
+        order.TotalAllocatedQty = activeLines.Sum(l => l.AllocatedQty);
+        order.TotalPickedQty = activeLines.Sum(l => l.PickedQty);
+        order.TotalShippedQty = activeLines.Sum(l => l.ShippedQty);
+        order.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+
+        await _db.SaveChangesAsync();
+    }
+
+    // =========================================================================================
+    // 2. WAVE INGESTION & LIFECYCLE
+    // =========================================================================================
+    public async Task<IEnumerable<WaveItem>> GetAllWavesAsync()
+    {
+        return await _db.Waves
+            .Where(w => w.IsDeleted == false || w.IsDeleted == null)
+            .OrderByDescending(w => w.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WaveItem?> GetWaveByIdAsync(string id)
+    {
+        return await _db.Waves.FirstOrDefaultAsync(w => (w.Id == id || w.WaveCode == id) && (w.IsDeleted == false || w.IsDeleted == null));
+    }
+
+    // =========================================================================================
+    // 2.1 WAVE TEMPLATES & AUTOMATION RULES
+    // =========================================================================================
+    public async Task<IEnumerable<WmsWaveTemplate>> GetAllWaveTemplatesAsync()
+    {
+        return await _db.WaveTemplates
+            .Where(t => t.IsActive)
+            .OrderBy(t => t.TemplateCode)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WmsWaveTemplate?> GetWaveTemplateByIdAsync(string id)
+    {
+        return await _db.WaveTemplates
+            .FirstOrDefaultAsync(t => t.Id == id || t.TemplateCode == id);
+    }
+
+    public async Task<WmsWaveTemplate> CreateWaveTemplateAsync(WmsWaveTemplate template)
+    {
+        if (string.IsNullOrWhiteSpace(template.Id))
+            template.Id = $"WT-{DateTime.UtcNow.Ticks}";
+        template.CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        template.IsActive = true;
+        _db.WaveTemplates.Add(template);
+        await _db.SaveChangesAsync();
+        return template;
+    }
+
+    // =========================================================================================
+    // 2.2 SHIPPING LAYER: DELIVERY GROUPING & SHIP SET INTEGRITY (WSE)
+    // =========================================================================================
+    public async Task<IEnumerable<WmsDelivery>> GetAllDeliveriesAsync(string? site = null)
+    {
+        return await _db.Deliveries
+            .OrderByDescending(d => d.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WmsDelivery?> GetDeliveryByIdAsync(string id)
+    {
+        return await _db.Deliveries.FirstOrDefaultAsync(d => d.Id == id || d.DeliveryNumber == id);
+    }
+
+    public async Task<IEnumerable<WmsDelivery>> ConsolidateOrdersIntoDeliveriesAsync(string site)
+    {
+        var ordersQuery = _db.Orders
+            .Where(o => (o.IsDeleted == false || o.IsDeleted == null) 
+                     && (o.Status == "Booked" || o.Status == "Created" || o.Status == "Planned" || o.Status == "PendingWave" || o.DeliveryId == null));
+
+        if (!string.IsNullOrWhiteSpace(site) && site != "All Sites")
+        {
+            ordersQuery = ordersQuery.Where(o => o.Site == site);
+        }
+
+        var candidateOrders = await ordersQuery.ToListAsync();
+        if (!candidateOrders.Any()) return await GetAllDeliveriesAsync(site);
+
+        var candidateOrderIds = candidateOrders.Select(o => o.Id).ToList();
+        var lines = await _db.OrderLines
+            .Where(l => candidateOrderIds.Contains(l.OrderId) && (l.IsDeleted == false || l.IsDeleted == null))
+            .ToListAsync();
+
+        // Oracle WSE Shipping Parameter Grouping: CustomerId + ShipToAddress + Carrier + ShipMethod
+        var groups = candidateOrders.GroupBy(o => new
+        {
+            CustomerId = o.ClientId ?? "CUST-DEFAULT",
+            ShipToAddress = !string.IsNullOrWhiteSpace(o.ShipToAddress) ? o.ShipToAddress.Trim() : (!string.IsNullOrWhiteSpace(o.DestinationCity) ? o.DestinationCity.Trim() : "Standard Delivery Hub"),
+            Carrier = !string.IsNullOrWhiteSpace(o.Carrier) ? o.Carrier.Trim() : "Standard Fleet",
+            ShipMethod = !string.IsNullOrWhiteSpace(o.ShipMethod) ? o.ShipMethod.Trim() : "GROUND"
+        });
+
+        var resultDeliveries = new List<WmsDelivery>();
+
+        foreach (var grp in groups)
+        {
+            var existingDelivery = await _db.Deliveries.FirstOrDefaultAsync(d =>
+                d.Status == "OPEN" &&
+                d.CustomerId == grp.Key.CustomerId &&
+                d.ShipToAddress == grp.Key.ShipToAddress &&
+                d.Carrier == grp.Key.Carrier &&
+                d.ShipMethod == grp.Key.ShipMethod);
+
+            var firstOrder = grp.First();
+            var grpOrderIds = grp.Select(o => o.Id).ToHashSet();
+            var grpLines = lines.Where(l => grpOrderIds.Contains(l.OrderId)).ToList();
+
+            double totalWeight = grpLines.Sum(l => l.OrderedQty * 1.5);
+            double totalVolume = grpLines.Sum(l => l.OrderedQty * 0.005);
+
+            if (existingDelivery != null)
+            {
+                existingDelivery.TotalWeightKg += totalWeight;
+                existingDelivery.TotalVolumeM3 += totalVolume;
+                resultDeliveries.Add(existingDelivery);
+
+                foreach (var order in grp)
+                {
+                    order.DeliveryId = existingDelivery.Id;
+                }
+            }
+            else
+            {
+                var newDelivery = new WmsDelivery
+                {
+                    Id = $"DEL-{DateTime.UtcNow.Ticks}-{resultDeliveries.Count}",
+                    DeliveryNumber = $"DEL-{(DateTime.UtcNow.Ticks % 1000000):D6}",
+                    CustomerId = grp.Key.CustomerId,
+                    CustomerName = firstOrder.ClientName ?? firstOrder.ClientId ?? "Valued Customer",
+                    ShipToAddress = grp.Key.ShipToAddress,
+                    Carrier = grp.Key.Carrier,
+                    ShipMethod = grp.Key.ShipMethod,
+                    Status = "OPEN",
+                    TotalWeightKg = totalWeight,
+                    TotalVolumeM3 = totalVolume,
+                    CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+                };
+
+                _db.Deliveries.Add(newDelivery);
+                resultDeliveries.Add(newDelivery);
+
+                foreach (var order in grp)
+                {
+                    order.DeliveryId = newDelivery.Id;
+                }
+            }
+        }
+
+        await _db.SaveChangesAsync();
+        return resultDeliveries;
+    }
+
+    public async Task<bool> ValidateShipSetIntegrityAsync(string orderId)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId || o.OrderId == orderId);
+        if (order == null) return false;
+
+        if (order.IsShipSetRequired != true)
+        {
+            order.MaterialStatusCheckPassed = true;
+            await _db.SaveChangesAsync();
+            return true;
+        }
+
+        var lines = await _db.OrderLines
+            .Where(l => l.OrderId == order.Id && (l.IsDeleted == false || l.IsDeleted == null))
+            .ToListAsync();
+
+        if (!lines.Any()) return true;
+
+        var skuCodes = lines.Select(l => l.SkuCode).Distinct().ToList();
+        var availableInventory = await _db.Fuas
+            .Where(f => skuCodes.Contains(f.SkuCode) && (f.MaterialStatus == "Clean_Available" || f.MaterialStatus == null) && f.Qty > 0 && f.Status != "Quarantine" && f.Status != "Shipped")
+            .GroupBy(f => f.SkuCode)
+            .Select(g => new { SkuCode = g.Key, TotalAvailable = g.Sum(x => x.Qty) })
+            .ToDictionaryAsync(x => x.SkuCode, x => x.TotalAvailable);
+
+        var shipSets = lines.GroupBy(l => l.ShipSetCode ?? "SET-DEFAULT");
+        bool allSetsValid = true;
+
+        foreach (var set in shipSets)
+        {
+            foreach (var line in set)
+            {
+                var available = availableInventory.TryGetValue(line.SkuCode, out var qty) ? qty : 0;
+                if (available < line.OrderedQty)
+                {
+                    allSetsValid = false;
+                    break;
+                }
+            }
+            if (!allSetsValid) break;
+        }
+
+        order.MaterialStatusCheckPassed = allSetsValid;
+        await _db.SaveChangesAsync();
+        return allSetsValid;
+    }
+
+    // =========================================================================================
+    // 2.3 ADVANCED MULTI-PACKAGE WAVE BUILDING
+    // =========================================================================================
+    public async Task<WaveItem> BuildWaveWithRulesAsync(WmsWaveBuildRequestDto request, string? userId)
+    {
+        if (!string.IsNullOrWhiteSpace(request.TemplateId))
+        {
+            var tmpl = await _db.WaveTemplates.FirstOrDefaultAsync(t => t.Id == request.TemplateId || t.TemplateCode == request.TemplateId);
+            if (tmpl != null)
+            {
+                request.Carrier ??= tmpl.Carrier;
+                request.CustomerTier ??= tmpl.CustomerTier;
+                request.TimeFenceHours ??= tmpl.TimeFenceHours;
+                request.ShipMethod ??= tmpl.ShipMethod;
+                request.PickSlipGroupingRule ??= tmpl.PickSlipGroupingRule;
+                request.AutoAllocate ??= tmpl.AutoAllocate;
+                request.AutoPickConfirm ??= tmpl.AutoPickConfirm;
+                request.EnforceShipSets = tmpl.EnforceShipSets;
+            }
+        }
+
+        var site = request.Site ?? "CFS Bhiwandi";
+
+        if (request.DeliveryGroupingEnabled)
+        {
+            await ConsolidateOrdersIntoDeliveriesAsync(site);
+        }
+
+        List<OrderItem> eligibleOrders;
+        if (request.OrderIds != null && request.OrderIds.Any())
+        {
+            eligibleOrders = await _db.Orders
+                .Where(o => request.OrderIds.Contains(o.Id) || request.OrderIds.Contains(o.OrderId))
+                .ToListAsync();
+        }
+        else
+        {
+            var cutoff = DateTime.UtcNow.AddHours(request.TimeFenceHours ?? 24);
+            var query = _db.Orders.Where(o => (o.IsDeleted == false || o.IsDeleted == null) && (o.WaveId == null || o.Status == "Booked" || o.Status == "Created" || o.Status == "Planned"));
+
+            if (!string.IsNullOrWhiteSpace(site) && site != "All Sites")
+                query = query.Where(o => o.Site == site);
+
+            if (!string.IsNullOrWhiteSpace(request.Carrier))
+                query = query.Where(o => o.Carrier == request.Carrier);
+
+            if (!string.IsNullOrWhiteSpace(request.CustomerTier))
+                query = query.Where(o => o.CustomerTier == request.CustomerTier);
+
+            eligibleOrders = await query.ToListAsync();
+
+            eligibleOrders = eligibleOrders
+                .Where(o => o.ScheduledShipDate == null || o.ScheduledShipDate <= cutoff)
+                .ToList();
+        }
+
+        if (request.EnforceShipSets)
+        {
+            var passedOrders = new List<OrderItem>();
+            foreach (var ord in eligibleOrders)
+            {
+                var valid = await ValidateShipSetIntegrityAsync(ord.Id);
+                if (valid)
+                {
+                    passedOrders.Add(ord);
+                }
+                else
+                {
+                    _logger.LogWarning("Order {OrderId} held: Ship set integrity failed due to inventory shortage.", ord.Id);
+                }
+            }
+            eligibleOrders = passedOrders;
+        }
+
+        var waveCode = request.WaveCode;
+        if (string.IsNullOrWhiteSpace(waveCode))
+            waveCode = $"WV-{DateTime.UtcNow:yyyyMMddHHmmss}";
+
+        var newWave = new WaveItem
+        {
+            Id = $"WAVE-{DateTime.UtcNow.Ticks}",
+            WaveCode = waveCode,
+            WaveNumber = waveCode,
+            Site = site,
+            Status = "Planned",
+            CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            CreatedBy = userId ?? "WMS-RULES-ENGINE",
+            IsDeleted = false,
+            TemplateId = request.TemplateId,
+            PickSlipGroupingRule = request.PickSlipGroupingRule ?? "ORDER_PICKING",
+            EnforceShipSets = request.EnforceShipSets,
+            DeliveryGroupingEnabled = request.DeliveryGroupingEnabled,
+            OrderCount = eligibleOrders.Count,
+            TotalUnits = eligibleOrders.Sum(o => o.TotalOrderedQty)
+        };
+
+        _db.Waves.Add(newWave);
+
+        foreach (var ord in eligibleOrders)
+        {
+            ord.WaveId = newWave.Id;
+            ord.Status = "Waved";
+            ord.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+
+        var deliveryIds = eligibleOrders.Where(o => !string.IsNullOrEmpty(o.DeliveryId)).Select(o => o.DeliveryId!).Distinct().ToList();
+        if (deliveryIds.Any())
+        {
+            var deliveries = await _db.Deliveries.Where(d => deliveryIds.Contains(d.Id)).ToListAsync();
+            foreach (var d in deliveries)
+            {
+                d.WaveId = newWave.Id;
+                d.Status = "WAVED";
+            }
+        }
+
+        await _db.SaveChangesAsync();
+
+        if (request.AutoAllocate == true && eligibleOrders.Any())
+        {
+            await ReleaseAndAllocateWaveAsync(newWave.Id, userId);
+        }
+
+        return newWave;
+    }
+
+    // =========================================================================================
+    // 2.4 WORKLOAD PACKAGING: PICK SLIP GROUPING RULES (ZONE, BULK, CLUSTER, ORDER)
+    // =========================================================================================
+    public async Task<IEnumerable<WmsPickSlip>> GetPickSlipsByWaveAsync(string waveId)
+    {
+        return await _db.PickSlips
+            .Where(p => p.WaveId == waveId)
+            .OrderBy(p => p.PickSlipNumber)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<WmsPickSlip>> GeneratePickSlipsAsync(string waveId, string groupingRule)
+    {
+        var wave = await _db.Waves.FirstOrDefaultAsync(w => w.Id == waveId || w.WaveCode == waveId);
+        if (wave == null) return Enumerable.Empty<WmsPickSlip>();
+
+        var tasks = await _db.PickTasks
+            .Where(t => t.WaveId == wave.Id && (t.PickSlipId == null || t.PickSlipId == ""))
+            .ToListAsync();
+
+        if (!tasks.Any())
+        {
+            return await GetPickSlipsByWaveAsync(wave.Id);
+        }
+
+        var rule = (groupingRule ?? wave.PickSlipGroupingRule ?? "ORDER_PICKING").ToUpper();
+        var createdSlips = new List<WmsPickSlip>();
+        int seq = 1;
+
+        switch (rule)
+        {
+            case "ZONE_PICKING":
+            case "ZONE_PICK":
+            case "ZONE":
+                var zoneGroups = tasks.GroupBy(t => !string.IsNullOrWhiteSpace(t.Zone) ? t.Zone : "Ambient General");
+                foreach (var zg in zoneGroups)
+                {
+                    var slip = new WmsPickSlip
+                    {
+                        Id = $"PS-{DateTime.UtcNow.Ticks}-{seq}",
+                        PickSlipNumber = $"PS-ZONE-{zg.Key.Replace(" ", "").ToUpper()}-{(DateTime.UtcNow.Ticks % 10000):D4}-{seq++}",
+                        WaveId = wave.Id,
+                        GroupingRule = "ZONE_PICKING",
+                        Zone = zg.Key,
+                        TotalLines = zg.Count(),
+                        TotalQty = zg.Sum(t => t.Qty),
+                        Status = "DISPATCHED"
+                    };
+                    _db.PickSlips.Add(slip);
+                    createdSlips.Add(slip);
+
+                    foreach (var t in zg)
+                    {
+                        t.PickSlipId = slip.Id;
+                    }
+                }
+                break;
+
+            case "BULK_PICKING":
+            case "BULK_PICK":
+            case "BULK":
+                var bulkGroups = tasks.GroupBy(t => new { t.SkuCode, Bin = !string.IsNullOrWhiteSpace(t.FromLocation) ? t.FromLocation : "FLOOR" });
+                foreach (var bg in bulkGroups)
+                {
+                    var slip = new WmsPickSlip
+                    {
+                        Id = $"PS-{DateTime.UtcNow.Ticks}-{seq}",
+                        PickSlipNumber = $"PS-BULK-{bg.Key.SkuCode}-{(DateTime.UtcNow.Ticks % 10000):D4}-{seq++}",
+                        WaveId = wave.Id,
+                        GroupingRule = "BULK_PICKING",
+                        Zone = bg.First().Zone ?? "Bulk Pick Area",
+                        TotalLines = bg.Count(),
+                        TotalQty = bg.Sum(t => t.Qty),
+                        Status = "DISPATCHED"
+                    };
+                    _db.PickSlips.Add(slip);
+                    createdSlips.Add(slip);
+
+                    foreach (var t in bg)
+                    {
+                        t.PickSlipId = slip.Id;
+                    }
+                }
+                break;
+
+            case "CLUSTER_PICKING":
+            case "CLUSTER_PICK":
+            case "CLUSTER":
+                var clusterSlip = new WmsPickSlip
+                {
+                    Id = $"PS-{DateTime.UtcNow.Ticks}-{seq}",
+                    PickSlipNumber = $"PS-CLUST-CART-{(DateTime.UtcNow.Ticks % 10000):D4}-{seq++}",
+                    WaveId = wave.Id,
+                    GroupingRule = "CLUSTER_PICKING",
+                    Zone = tasks.FirstOrDefault()?.Zone ?? "Pick Module",
+                    TotalLines = tasks.Count,
+                    TotalQty = tasks.Sum(t => t.Qty),
+                    Status = "DISPATCHED"
+                };
+                _db.PickSlips.Add(clusterSlip);
+                createdSlips.Add(clusterSlip);
+
+                var distinctOrders = tasks.Select(t => t.OrderId).Distinct().ToList();
+                var slotLetters = new[] { "Slot-A", "Slot-B", "Slot-C", "Slot-D", "Slot-E", "Slot-F", "Slot-G", "Slot-H" };
+                var orderSlotMap = new Dictionary<string, string>();
+                for (int i = 0; i < distinctOrders.Count; i++)
+                {
+                    var slot = i < slotLetters.Length ? slotLetters[i] : $"Slot-{i + 1}";
+                    if (!string.IsNullOrEmpty(distinctOrders[i]))
+                    {
+                        orderSlotMap[distinctOrders[i]!] = slot;
+                    }
+                }
+
+                foreach (var t in tasks)
+                {
+                    t.PickSlipId = clusterSlip.Id;
+                    if (!string.IsNullOrEmpty(t.OrderId) && orderSlotMap.TryGetValue(t.OrderId, out var slotId))
+                    {
+                        t.ClusterSlotId = slotId;
+                    }
+                }
+                break;
+
+            case "ORDER_PICKING":
+            case "ORDER_PICK":
+            default:
+                var orderGroups = tasks.GroupBy(t => t.OrderId ?? "ORD-UNKNOWN");
+                foreach (var og in orderGroups)
+                {
+                    var slip = new WmsPickSlip
+                    {
+                        Id = $"PS-{DateTime.UtcNow.Ticks}-{seq}",
+                        PickSlipNumber = $"PS-ORD-{og.Key.Replace("ORD-", "")}-{(DateTime.UtcNow.Ticks % 10000):D4}-{seq++}",
+                        WaveId = wave.Id,
+                        GroupingRule = "ORDER_PICKING",
+                        Zone = og.FirstOrDefault()?.Zone ?? "Main Warehouse",
+                        TotalLines = og.Count(),
+                        TotalQty = og.Sum(t => t.Qty),
+                        Status = "DISPATCHED"
+                    };
+                    _db.PickSlips.Add(slip);
+                    createdSlips.Add(slip);
+
+                    foreach (var t in og)
+                    {
+                        t.PickSlipId = slip.Id;
+                    }
+                }
+                break;
+        }
+
+        await _db.SaveChangesAsync();
+        return createdSlips;
+    }
+
+    // =========================================================================================
+    // 3. ALLOCATION & RESERVATION (ORACLE DIRECTED PICKING ENGINE)
+    // =========================================================================================
+    public async Task<WaveAllocationResultDto> ReleaseAndAllocateWaveAsync(string waveId, string? userId)
+    {
+        var result = new WaveAllocationResultDto { WaveId = waveId };
+        var conn = _db.Database.GetDbConnection();
+
+        try
+        {
+            if (conn.State != ConnectionState.Open)
+                await conn.OpenAsync();
+
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "Wms_sp_Allocate_Outbound_Stock";
+            cmd.CommandType = CommandType.StoredProcedure;
+
+            var pWaveId = cmd.CreateParameter();
+            pWaveId.ParameterName = "@WaveId";
+            pWaveId.Value = (object?)waveId ?? DBNull.Value;
+            cmd.Parameters.Add(pWaveId);
+
+            var pAllocatedBy = cmd.CreateParameter();
+            pAllocatedBy.ParameterName = "@AllocatedBy";
+            pAllocatedBy.Value = (object?)userId ?? DBNull.Value;
+            cmd.Parameters.Add(pAllocatedBy);
+
+            var pAllocCount = cmd.CreateParameter();
+            pAllocCount.ParameterName = "@AllocatedCount";
+            pAllocCount.Direction = ParameterDirection.Output;
+            pAllocCount.DbType = DbType.Int32;
+            cmd.Parameters.Add(pAllocCount);
+
+            var pBackorderCount = cmd.CreateParameter();
+            pBackorderCount.ParameterName = "@BackorderCount";
+            pBackorderCount.Direction = ParameterDirection.Output;
+            pBackorderCount.DbType = DbType.Int32;
+            cmd.Parameters.Add(pBackorderCount);
+
+            await cmd.ExecuteNonQueryAsync();
+
+            result.AllocatedCount = pAllocCount.Value != DBNull.Value && pAllocCount.Value != null ? Convert.ToInt32(pAllocCount.Value) : 0;
+            result.BackorderCount = pBackorderCount.Value != DBNull.Value && pBackorderCount.Value != null ? Convert.ToInt32(pBackorderCount.Value) : 0;
+            result.Message = $"Wave {waveId} released and allocated successfully. Soft allocations created: {result.AllocatedCount}, Backordered lines: {result.BackorderCount}.";
+
+            // Oracle WMS Phase 1 Task Type Assignment & UOM Packaging Level Evaluation
+            try
+            {
+                var waveTasks = await _db.PickTasks.Where(t => t.WaveId == waveId).ToListAsync();
+                var taskSkus = waveTasks.Select(t => t.SkuCode).Distinct().ToList();
+                var skuLookup = await _db.Skus.Where(s => taskSkus.Contains(s.Code)).ToDictionaryAsync(s => s.Code);
+
+                foreach (var t in waveTasks)
+                {
+                    skuLookup.TryGetValue(t.SkuCode, out var sku);
+                    var itemWeight = sku?.WeightKg ?? 1.0;
+                    var taskWeight = t.Qty * itemWeight;
+                    var packagingLevel = (t.Qty >= 100 || (sku != null && t.Qty >= (sku.PalletQty > 0 ? sku.PalletQty : 100)))
+                        ? "Full_Pallet"
+                        : (t.Qty >= 20 ? "Case" : "Piece");
+
+                    int rackLevel = 1;
+                    if (!string.IsNullOrEmpty(t.FromLocation))
+                    {
+                        var parts = t.FromLocation.Split('-');
+                        if (parts.Length >= 3 && int.TryParse(parts[2], out var lvl))
+                            rackLevel = lvl;
+                    }
+
+                    var (evalType, evalEquip, evalSkill) = await EvaluateTaskTypeAsync(taskWeight, rackLevel, packagingLevel, t.Zone);
+                    t.TaskType = evalType;
+                    t.EquipmentCode = evalEquip;
+                    t.RequiredSkill = evalSkill;
+                    t.PackagingLevel = packagingLevel;
+                }
+                await _db.SaveChangesAsync();
+            }
+            catch (Exception ttEx)
+            {
+                _logger.LogWarning(ttEx, "Task type assignment evaluation skipped for wave {WaveId}", waveId);
+            }
+
+            // Oracle WMS Phase 4 Workload Packaging: Automatically generate Pick Slips for the allocated wave
+            try
+            {
+                var wave = await _db.Waves.FirstOrDefaultAsync(w => w.Id == waveId || w.WaveCode == waveId);
+                if (wave != null)
+                {
+                    var rule = wave.PickSlipGroupingRule ?? "ORDER_PICKING";
+                    var slips = await GeneratePickSlipsAsync(wave.Id, rule);
+                    result.Message += $" Dispatched {slips.Count()} pick slips using rule '{rule}'.";
+                }
+            }
+            catch (Exception psEx)
+            {
+                _logger.LogWarning(psEx, "Could not automatically generate pick slips for wave {WaveId}", waveId);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error releasing and allocating wave {WaveId}", waveId);
+            result.Message = $"Allocation error: {ex.Message}";
+        }
+
+        return result;
+    }
+
+    public async Task<WaveAllocationResultDto> AllocateOrderAsync(string orderId, string? userId)
+    {
+        var result = new WaveAllocationResultDto { WaveId = orderId };
+        var conn = _db.Database.GetDbConnection();
+
+        try
+        {
+            if (conn.State != ConnectionState.Open)
+                await conn.OpenAsync();
+
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "Wms_sp_Allocate_Outbound_Stock";
+            cmd.CommandType = CommandType.StoredProcedure;
+
+            var pOrderId = cmd.CreateParameter();
+            pOrderId.ParameterName = "@OrderId";
+            pOrderId.Value = (object?)orderId ?? DBNull.Value;
+            cmd.Parameters.Add(pOrderId);
+
+            var pAllocatedBy = cmd.CreateParameter();
+            pAllocatedBy.ParameterName = "@AllocatedBy";
+            pAllocatedBy.Value = (object?)userId ?? DBNull.Value;
+            cmd.Parameters.Add(pAllocatedBy);
+
+            var pAllocCount = cmd.CreateParameter();
+            pAllocCount.ParameterName = "@AllocatedCount";
+            pAllocCount.Direction = ParameterDirection.Output;
+            pAllocCount.DbType = DbType.Int32;
+            cmd.Parameters.Add(pAllocCount);
+
+            var pBackorderCount = cmd.CreateParameter();
+            pBackorderCount.ParameterName = "@BackorderCount";
+            pBackorderCount.Direction = ParameterDirection.Output;
+            pBackorderCount.DbType = DbType.Int32;
+            cmd.Parameters.Add(pBackorderCount);
+
+            await cmd.ExecuteNonQueryAsync();
+
+            result.AllocatedCount = pAllocCount.Value != DBNull.Value && pAllocCount.Value != null ? Convert.ToInt32(pAllocCount.Value) : 0;
+            result.BackorderCount = pBackorderCount.Value != DBNull.Value && pBackorderCount.Value != null ? Convert.ToInt32(pBackorderCount.Value) : 0;
+            result.Message = $"Order {orderId} allocated successfully. Allocations created: {result.AllocatedCount}, Backorders: {result.BackorderCount}.";
+
+            // Oracle WMS Phase 1 Task Type Assignment & UOM Packaging Level Evaluation
+            try
+            {
+                var orderTasks = await _db.PickTasks.Where(t => t.OrderId == orderId).ToListAsync();
+                var taskSkus = orderTasks.Select(t => t.SkuCode).Distinct().ToList();
+                var skuLookup = await _db.Skus.Where(s => taskSkus.Contains(s.Code)).ToDictionaryAsync(s => s.Code);
+
+                foreach (var t in orderTasks)
+                {
+                    skuLookup.TryGetValue(t.SkuCode, out var sku);
+                    var itemWeight = sku?.WeightKg ?? 1.0;
+                    var taskWeight = t.Qty * itemWeight;
+                    var packagingLevel = (t.Qty >= 100 || (sku != null && t.Qty >= (sku.PalletQty > 0 ? sku.PalletQty : 100)))
+                        ? "Full_Pallet"
+                        : (t.Qty >= 20 ? "Case" : "Piece");
+
+                    int rackLevel = 1;
+                    if (!string.IsNullOrEmpty(t.FromLocation))
+                    {
+                        var parts = t.FromLocation.Split('-');
+                        if (parts.Length >= 3 && int.TryParse(parts[2], out var lvl))
+                            rackLevel = lvl;
+                    }
+
+                    var (evalType, evalEquip, evalSkill) = await EvaluateTaskTypeAsync(taskWeight, rackLevel, packagingLevel, t.Zone);
+                    t.TaskType = evalType;
+                    t.EquipmentCode = evalEquip;
+                    t.RequiredSkill = evalSkill;
+                    t.PackagingLevel = packagingLevel;
+                }
+                await _db.SaveChangesAsync();
+            }
+            catch (Exception ttEx)
+            {
+                _logger.LogWarning(ttEx, "Task type assignment evaluation skipped for order {OrderId}", orderId);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error allocating stock for order {OrderId}", orderId);
+            result.Message = $"Allocation error: {ex.Message}";
+        }
+
+        return result;
+    }
+
+    public async Task<IEnumerable<WmsSoftAllocation>> GetSoftAllocationsAsync(string? orderId = null, string? waveId = null)
+    {
+        var query = _db.SoftAllocations.Where(s => s.IsDeleted == false);
+        if (!string.IsNullOrEmpty(orderId))
+            query = query.Where(s => s.OrderId == orderId);
+        if (!string.IsNullOrEmpty(waveId))
+            query = query.Where(s => s.WaveId == waveId);
+
+        return await query.OrderByDescending(s => s.CreatedAt).AsNoTracking().ToListAsync();
+    }
+
+    public async Task<int> ReleaseSoftAllocationsByWaveAsync(string waveId)
+    {
+        var allocs = await _db.SoftAllocations.Where(s => s.WaveId == waveId && !s.IsDeleted).ToListAsync();
+        foreach (var a in allocs)
+        {
+            a.AllocationStatus = "RELEASED";
+            a.IsDeleted = true;
+            a.UpdatedAt = DateTime.UtcNow;
+        }
+
+        var wave = await _db.Waves.FirstOrDefaultAsync(w => w.Id == waveId || w.WaveCode == waveId);
+        if (wave != null && wave.Status == "Allocated")
+        {
+            wave.Status = "Planned";
+            wave.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+
+        var tasks = await _db.PickTasks.Where(t => t.WaveId == waveId).ToListAsync();
+        foreach (var t in tasks)
+        {
+            t.Status = "Assigned";
+            t.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+
+        return await _db.SaveChangesAsync();
+    }
+
+    // =========================================================================================
+    // 4. PICK TASK EXECUTION
+    // =========================================================================================
+    public async Task<IEnumerable<PickTask>> GetAllPickTasksAsync()
+    {
+        return await _db.PickTasks
+            .Where(p => p.IsDeleted == false || p.IsDeleted == null)
+            .OrderByDescending(p => p.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<PickTask?> GetPickTaskByIdAsync(string taskId)
+    {
+        return await _db.PickTasks.FirstOrDefaultAsync(p => (p.Id == taskId || p.TaskId == taskId) && (p.IsDeleted == false || p.IsDeleted == null));
+    }
+
+    public async Task<bool> ConfirmPickTaskAsync(string taskId, double confirmedQty, string? operatorName, string? toLpn)
+    {
+        var task = await _db.PickTasks.FirstOrDefaultAsync(p => p.Id == taskId || p.TaskId == taskId);
+        if (task == null) return false;
+
+        using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            task.Status = "Complete";
+            task.VisionStatus = "Matched";
+            if (!string.IsNullOrEmpty(operatorName)) task.OperatorName = operatorName;
+            if (!string.IsNullOrEmpty(toLpn)) task.ToLpn = toLpn;
+            task.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+
+            // Update associated SoftAllocation
+            if (!string.IsNullOrEmpty(task.AllocatedFuaId) && !string.IsNullOrEmpty(task.OrderId))
+            {
+                var alloc = await _db.SoftAllocations
+                    .FirstOrDefaultAsync(sa => sa.OrderId == task.OrderId && sa.AllocatedFuaId == task.AllocatedFuaId && sa.AllocationStatus == "ALLOCATED");
+                if (alloc != null)
+                {
+                    alloc.AllocationStatus = "PICKED";
+                    alloc.UpdatedAt = DateTime.UtcNow;
+                }
+            }
+
+            // Update associated OrderLine
+            if (!string.IsNullOrEmpty(task.OrderLineId))
+            {
+                var line = await _db.OrderLines.FirstOrDefaultAsync(l => l.Id == task.OrderLineId);
+                if (line != null)
+                {
+                    line.PickedQty += confirmedQty;
+                    if (line.PickedQty >= line.OrderedQty)
+                    {
+                        line.Status = "Picked";
+                    }
+                    line.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+                }
+            }
+
+            // Update associated Wave progress
+            if (!string.IsNullOrEmpty(task.WaveId))
+            {
+                var wave = await _db.Waves.FirstOrDefaultAsync(w => w.Id == task.WaveId || w.WaveCode == task.WaveId);
+                if (wave != null)
+                {
+                    wave.PicksDone = Math.Min(wave.TotalPicks, wave.PicksDone + 1);
+                    if (wave.PicksDone >= wave.TotalPicks && wave.TotalPicks > 0)
+                    {
+                        wave.Status = "Complete";
+                    }
+                    wave.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+                }
+            }
+
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await tx.RollbackAsync();
+            _logger.LogError(ex, "Error confirming pick task {TaskId}", taskId);
+            return false;
+        }
+    }
+
+    public async Task<ShortPickResultDto> HandleShortPickAsync(string taskId, ShortPickRequestDto request)
+    {
+        var result = new ShortPickResultDto { TaskId = taskId };
+        var conn = _db.Database.GetDbConnection();
+
+        try
+        {
+            if (conn.State != ConnectionState.Open)
+                await conn.OpenAsync();
+
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "Wms_sp_Handle_Short_Pick_Exception";
+            cmd.CommandType = CommandType.StoredProcedure;
+
+            var pTaskId = cmd.CreateParameter();
+            pTaskId.ParameterName = "@TaskId";
+            pTaskId.Value = taskId;
+            cmd.Parameters.Add(pTaskId);
+
+            var pActualQty = cmd.CreateParameter();
+            pActualQty.ParameterName = "@ActualFoundQty";
+            pActualQty.Value = request.ActualFoundQty;
+            cmd.Parameters.Add(pActualQty);
+
+            var pReason = cmd.CreateParameter();
+            pReason.ParameterName = "@ExceptionReason";
+            pReason.Value = request.ExceptionReason ?? "PHYSICAL_SHORTAGE";
+            cmd.Parameters.Add(pReason);
+
+            var pOperator = cmd.CreateParameter();
+            pOperator.ParameterName = "@OperatorName";
+            pOperator.Value = request.OperatorName ?? "RF-OPERATOR";
+            cmd.Parameters.Add(pOperator);
+
+            var pToLpn = cmd.CreateParameter();
+            pToLpn.ParameterName = "@ToLpn";
+            pToLpn.Value = (object?)request.ToLpn ?? DBNull.Value;
+            cmd.Parameters.Add(pToLpn);
+
+            var pCcId = cmd.CreateParameter();
+            pCcId.ParameterName = "@OutputCycleCountId";
+            pCcId.Direction = ParameterDirection.Output;
+            pCcId.DbType = DbType.String;
+            pCcId.Size = 450;
+            cmd.Parameters.Add(pCcId);
+
+            var pRplId = cmd.CreateParameter();
+            pRplId.ParameterName = "@ReplacementTaskId";
+            pRplId.Direction = ParameterDirection.Output;
+            pRplId.DbType = DbType.String;
+            pRplId.Size = 450;
+            cmd.Parameters.Add(pRplId);
+
+            var pMsg = cmd.CreateParameter();
+            pMsg.ParameterName = "@Message";
+            pMsg.Direction = ParameterDirection.Output;
+            pMsg.DbType = DbType.String;
+            pMsg.Size = 500;
+            cmd.Parameters.Add(pMsg);
+
+            await cmd.ExecuteNonQueryAsync();
+
+            result.ConfirmedQty = request.ActualFoundQty;
+            result.CycleCountTaskId = pCcId.Value != DBNull.Value ? pCcId.Value?.ToString() : null;
+            result.ReplacementTaskId = pRplId.Value != DBNull.Value ? pRplId.Value?.ToString() : null;
+            result.Message = pMsg.Value != DBNull.Value ? pMsg.Value?.ToString() ?? "Short pick handled." : "Short pick handled.";
+
+            var task = await _db.PickTasks.FirstOrDefaultAsync(p => p.Id == taskId || p.TaskId == taskId);
+            if (task != null)
+            {
+                result.ShortQty = task.ShortQty;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error handling short pick for task {TaskId}", taskId);
+            result.Message = $"Short pick error: {ex.Message}";
+        }
+
+        return result;
+    }
+
+    // =========================================================================================
+    // 4.1 TASK TYPE ASSIGNMENT ENGINE (EQUIPMENT & SKILL ROUTING)
+    // =========================================================================================
+    public async Task<IEnumerable<WmsTaskTypeRule>> GetAllTaskTypeRulesAsync()
+    {
+        return await _db.TaskTypeRules
+            .Where(r => r.IsDeleted != true)
+            .OrderBy(r => r.Priority)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WmsTaskTypeRule?> GetTaskTypeRuleByIdAsync(string id)
+    {
+        return await _db.TaskTypeRules.FirstOrDefaultAsync(r => (r.Id == id || r.RuleCode == id) && r.IsDeleted != true);
+    }
+
+    public async Task<WmsTaskTypeRule> CreateTaskTypeRuleAsync(WmsTaskTypeRule rule)
+    {
+        if (string.IsNullOrWhiteSpace(rule.Id))
+            rule.Id = $"TTR-{DateTime.UtcNow.Ticks}";
+        rule.CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        rule.IsActive = true;
+        rule.IsDeleted = false;
+        _db.TaskTypeRules.Add(rule);
+        await _db.SaveChangesAsync();
+        return rule;
+    }
+
+    public async Task<WmsTaskTypeRule> UpdateTaskTypeRuleAsync(WmsTaskTypeRule rule)
+    {
+        rule.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        _db.TaskTypeRules.Update(rule);
+        await _db.SaveChangesAsync();
+        return rule;
+    }
+
+    public async Task<bool> DeleteTaskTypeRuleAsync(string id)
+    {
+        var rule = await _db.TaskTypeRules.FirstOrDefaultAsync(r => r.Id == id);
+        if (rule == null) return false;
+        rule.IsDeleted = true;
+        rule.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<(string TaskType, string EquipmentCode, string? RequiredSkill)> EvaluateTaskTypeAsync(double weightKg, int rackLevel, string? packagingLevel, string? zone)
+    {
+        var rules = await _db.TaskTypeRules
+            .Where(r => r.IsActive && r.IsDeleted != true)
+            .OrderBy(r => r.Priority)
+            .ToListAsync();
+
+        foreach (var rule in rules)
+        {
+            bool match = true;
+            if (rule.MinWeightKg.HasValue && weightKg < (double)rule.MinWeightKg.Value) match = false;
+            if (rule.MaxWeightKg.HasValue && weightKg > (double)rule.MaxWeightKg.Value) match = false;
+            if (rule.MinRackLevel.HasValue && rackLevel < rule.MinRackLevel.Value) match = false;
+            if (rule.MaxRackLevel.HasValue && rackLevel > rule.MaxRackLevel.Value) match = false;
+            if (!string.IsNullOrEmpty(rule.PackagingLevel) && !string.Equals(rule.PackagingLevel, packagingLevel, StringComparison.OrdinalIgnoreCase)) match = false;
+            if (!string.IsNullOrEmpty(rule.Zone) && !string.Equals(rule.Zone, zone, StringComparison.OrdinalIgnoreCase)) match = false;
+
+            if (match)
+            {
+                return (rule.TaskType, rule.RequiredEquipment, rule.RequiredSkill);
+            }
+        }
+
+        return ("CART", "Manual Pick Cart", "General Warehouse Picker");
+    }
+
+    // =========================================================================================
+    // 5. CARTONIZATION & CONTAINER MANAGEMENT (MULTI-CARTON BEST-FIT PACKING)
+    // =========================================================================================
+    public async Task<CartonizationResultDto> CalculateCartonizationAsync(string orderId)
+    {
+        var result = new CartonizationResultDto { OrderId = orderId };
+        var conn = _db.Database.GetDbConnection();
+
+        try
+        {
+            if (conn.State != ConnectionState.Open)
+                await conn.OpenAsync();
+
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "Wms_sp_Calculate_Cartonization";
+            cmd.CommandType = CommandType.StoredProcedure;
+
+            var pOrderId = cmd.CreateParameter();
+            pOrderId.ParameterName = "@OrderId";
+            pOrderId.Value = orderId;
+            cmd.Parameters.Add(pOrderId);
+
+            var pBox = cmd.CreateParameter();
+            pBox.ParameterName = "@SuggestedBoxCode";
+            pBox.Direction = ParameterDirection.Output;
+            pBox.DbType = DbType.String;
+            pBox.Size = 50;
+            cmd.Parameters.Add(pBox);
+
+            var pVol = cmd.CreateParameter();
+            pVol.ParameterName = "@TotalCalculatedVolumeM3";
+            pVol.Direction = ParameterDirection.Output;
+            pVol.DbType = DbType.Double;
+            cmd.Parameters.Add(pVol);
+
+            var pWt = cmd.CreateParameter();
+            pWt.ParameterName = "@TotalCalculatedWeightKg";
+            pWt.Direction = ParameterDirection.Output;
+            pWt.DbType = DbType.Double;
+            cmd.Parameters.Add(pWt);
+
+            await cmd.ExecuteNonQueryAsync();
+
+            result.SuggestedBoxCode = pBox.Value?.ToString() ?? "PALLET-EUR-STD";
+            result.TotalCalculatedVolumeM3 = pVol.Value != DBNull.Value ? Convert.ToDouble(pVol.Value) : 0;
+            result.TotalCalculatedWeightKg = pWt.Value != DBNull.Value ? Convert.ToDouble(pWt.Value) : 0;
+
+            var boxMaster = await _db.CartonBoxMasters.FirstOrDefaultAsync(b => b.BoxTypeCode == result.SuggestedBoxCode);
+            result.Description = boxMaster?.Description ?? "Standard Outbound Shipping Container";
+
+            // Multi-Carton Bin Packing Evaluation (Best-Fit Decreasing)
+            var activeLines = await _db.OrderLines
+                .Where(l => l.OrderId == orderId && (l.IsDeleted == false || l.IsDeleted == null))
+                .ToListAsync();
+
+            var skuCodes = activeLines.Select(l => l.SkuCode).Distinct().ToList();
+            var skus = await _db.Skus.Where(s => skuCodes.Contains(s.Code)).ToDictionaryAsync(s => s.Code);
+            var boxMasters = await _db.CartonBoxMasters
+                .Where(b => b.Status == "Active" && !b.IsDeleted)
+                .OrderByDescending(b => b.MaxVolumeM3)
+                .ToListAsync();
+
+            if (boxMasters.Any() && activeLines.Any())
+            {
+                var itemUnits = new List<CartonPackItemDto>();
+                foreach (var line in activeLines)
+                {
+                    skus.TryGetValue(line.SkuCode, out var sku);
+                    var itemVol = (sku?.LengthM ?? 0.2) * (sku?.WidthM ?? 0.2) * (sku?.HeightM ?? 0.2);
+                    var itemWt = sku?.WeightKg ?? 0.5;
+
+                    itemUnits.Add(new CartonPackItemDto
+                    {
+                        SkuCode = line.SkuCode,
+                        Qty = line.OrderedQty,
+                        ItemVolumeM3 = itemVol * line.OrderedQty,
+                        ItemWeightKg = itemWt * line.OrderedQty
+                    });
+                }
+
+                var packages = new List<CartonPackageDetailDto>();
+                var remainingItems = new List<CartonPackItemDto>(itemUnits);
+
+                int pkgNum = 1;
+                while (remainingItems.Any() && pkgNum <= 10)
+                {
+                    var remainingVol = remainingItems.Sum(i => i.ItemVolumeM3);
+                    var remainingWt = remainingItems.Sum(i => i.ItemWeightKg);
+
+                    var candidateBox = boxMasters
+                        .OrderBy(b => b.MaxVolumeM3)
+                        .FirstOrDefault(b => b.MaxVolumeM3 >= (decimal)remainingVol && b.MaxWeightCapacityKg >= (decimal)remainingWt)
+                        ?? boxMasters.First();
+
+                    var pkg = new CartonPackageDetailDto
+                    {
+                        PackageNumber = pkgNum++,
+                        BoxTypeCode = candidateBox.BoxTypeCode,
+                        Description = candidateBox.Description,
+                        MaxVolumeM3 = (double)candidateBox.MaxVolumeM3,
+                        MaxWeightKg = (double)candidateBox.MaxWeightCapacityKg
+                    };
+
+                    double currentPkgVol = 0;
+                    double currentPkgWt = 0;
+
+                    for (int i = remainingItems.Count - 1; i >= 0; i--)
+                    {
+                        var itm = remainingItems[i];
+                        if (currentPkgVol + itm.ItemVolumeM3 <= (double)candidateBox.MaxVolumeM3 &&
+                            currentPkgWt + itm.ItemWeightKg <= (double)candidateBox.MaxWeightCapacityKg)
+                        {
+                            currentPkgVol += itm.ItemVolumeM3;
+                            currentPkgWt += itm.ItemWeightKg;
+                            pkg.Items.Add(itm);
+                            remainingItems.RemoveAt(i);
+                        }
+                    }
+
+                    if (!pkg.Items.Any() && remainingItems.Any())
+                    {
+                        var itm = remainingItems[0];
+                        pkg.Items.Add(itm);
+                        currentPkgVol += itm.ItemVolumeM3;
+                        currentPkgWt += itm.ItemWeightKg;
+                        remainingItems.RemoveAt(0);
+                    }
+
+                    pkg.VolumeM3 = Math.Round(currentPkgVol, 4);
+                    pkg.WeightKg = Math.Round(currentPkgWt, 2);
+                    pkg.VolumeUtilizationPct = candidateBox.MaxVolumeM3 > 0
+                        ? Math.Min(100, Math.Round((pkg.VolumeM3 / (double)candidateBox.MaxVolumeM3) * 100, 1))
+                        : 100;
+
+                    packages.Add(pkg);
+                }
+
+                result.Packages = packages;
+
+                // Sync to WmsOrderCartonAllocations table
+                var existingAllocs = await _db.OrderCartonAllocations.Where(a => a.OrderId == orderId).ToListAsync();
+                if (existingAllocs.Any())
+                {
+                    _db.OrderCartonAllocations.RemoveRange(existingAllocs);
+                }
+
+                foreach (var p in packages)
+                {
+                    _db.OrderCartonAllocations.Add(new WmsOrderCartonAllocation
+                    {
+                        Id = $"OCA-{orderId}-{p.PackageNumber}-{DateTime.UtcNow.Ticks % 10000}",
+                        OrderId = orderId,
+                        PackageNumber = p.PackageNumber,
+                        BoxTypeCode = p.BoxTypeCode,
+                        Description = p.Description,
+                        CalculatedVolumeM3 = p.VolumeM3,
+                        MaxVolumeM3 = p.MaxVolumeM3,
+                        CalculatedWeightKg = p.WeightKg,
+                        MaxWeightKg = p.MaxWeightKg,
+                        VolumeUtilizationPct = p.VolumeUtilizationPct,
+                        Status = "RECOMMENDED",
+                        CreatedAt = DateTime.UtcNow
+                    });
+                }
+                await _db.SaveChangesAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error calculating cartonization for order {OrderId}", orderId);
+            result.SuggestedBoxCode = "BOX-MEDIUM";
+            result.Description = "Medium Standard Container (Fallback)";
+        }
+
+        return result;
+    }
+
+    public async Task<IEnumerable<WmsCartonBoxMaster>> GetCartonBoxMastersAsync()
+    {
+        return await _db.CartonBoxMasters
+            .Where(b => b.Status == "Active" && !b.IsDeleted)
+            .OrderBy(b => b.MaxVolumeM3)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<CartonItem>> GetAllCartonsAsync()
+    {
+        var cartons = await _db.Cartons
+            .Where(c => c.IsDeleted == false || c.IsDeleted == null)
+            .OrderByDescending(c => c.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+
+        var cartonIds = cartons.Select(c => c.Id).ToList();
+        var allItems = await _db.CartonLineItems
+            .Where(i => cartonIds.Contains(i.CartonId) && !i.IsDeleted)
+            .AsNoTracking()
+            .ToListAsync();
+
+        foreach (var carton in cartons)
+        {
+            carton.Items = allItems.Where(i => i.CartonId == carton.Id).ToList();
+        }
+
+        return cartons;
+    }
+
+    public async Task<CartonItem?> GetCartonByIdAsync(string cartonId)
+    {
+        var carton = await _db.Cartons.FirstOrDefaultAsync(c => c.Id == cartonId || c.CartonId == cartonId);
+        if (carton == null) return null;
+
+        carton.Items = await _db.CartonLineItems
+            .Where(i => i.CartonId == carton.Id && !i.IsDeleted)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return carton;
+    }
+
+    public async Task<CartonItem> PackCartonAsync(string cartonId, double actualWeight, string? packedBy)
+    {
+        var carton = await _db.Cartons.FirstOrDefaultAsync(c => c.Id == cartonId || c.CartonId == cartonId);
+        if (carton == null)
+            throw new KeyNotFoundException($"Carton {cartonId} not found");
+
+        var variance = carton.ExpectedWeightKg > 0 
+            ? Math.Round(Math.Abs((actualWeight - carton.ExpectedWeightKg) / carton.ExpectedWeightKg) * 100, 2)
+            : 0;
+
+        carton.ActualWeightKg = actualWeight;
+        carton.WeightVariancePct = variance;
+        carton.VisionStatus = variance < 2.0 ? "Verified" : "Mismatch";
+        carton.SealedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        if (!string.IsNullOrEmpty(packedBy)) carton.PackedBy = packedBy;
+        carton.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+
+        await _db.SaveChangesAsync();
+        return carton;
+    }
+
+    // =========================================================================================
+    // 6. SHIPPING & DISPATCH EXECUTION (EZ SHIP, LPN SHIP, DOCK DOOR SHIP)
+    // =========================================================================================
+    public async Task<IEnumerable<DispatchItem>> GetAllDispatchesAsync()
+    {
+        return await _db.Dispatches
+            .Where(d => d.IsDeleted == false || d.IsDeleted == null)
+            .OrderByDescending(d => d.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<DispatchItem?> GetDispatchByIdAsync(string id)
+    {
+        return await _db.Dispatches.FirstOrDefaultAsync(d => (d.Id == id || d.DispatchCode == id) && (d.IsDeleted == false || d.IsDeleted == null));
+    }
+
+    public async Task<IEnumerable<WmsDockStagingMapping>> GetDockStagingMappingsAsync()
+    {
+        return await _db.DockStagingMappings
+            .Where(m => m.Status == "Active" && !m.IsDeleted)
+            .OrderBy(m => m.ProximitySequence)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<bool> VerifyAndLoadLpnAsync(LpnShipRequest request)
+    {
+        // 1. Cross-reference scanned Pallet LPN against Nesting Hierarchy Records or Fuas
+        var nestedCheck = await _db.LpnNestingHistories
+            .AnyAsync(n => n.ParentLpn == request.ScannedPalletLpn && n.Status == "ACTIVE");
+
+        var fuaCheck = await _db.Fuas
+            .AnyAsync(f => (f.Code == request.ScannedPalletLpn || f.PalletLpnCode == request.ScannedPalletLpn) && f.Status == "Available");
+
+        if (!nestedCheck && !fuaCheck)
+        {
+            throw new InvalidOperationException($"Scanning Error: Pallet LPN '{request.ScannedPalletLpn}' has no active nested items or on-hand balance in the system.");
+        }
+
+        // 2. Validate Quality Hold / Quarantine restriction
+        var qcHoldExists = await _db.Fuas
+            .AnyAsync(f => (f.Code == request.ScannedPalletLpn || f.PalletLpnCode == request.ScannedPalletLpn) && (f.Status == "QC Hold" || f.Status == "Quarantine" || f.Status == "Quarantined" || f.Status == "RTV_HOLD"));
+
+        if (qcHoldExists)
+        {
+            throw new InvalidOperationException($"Security Hold: Pallet LPN '{request.ScannedPalletLpn}' contains items on QC Hold or Quarantine and cannot be loaded onto vehicle.");
+        }
+
+        // 3. Update Soft Allocations to STAGED
+        var allocations = await _db.SoftAllocations
+            .Where(sa => sa.AllocatedFuaId == request.ScannedPalletLpn || sa.SkuCode == request.ScannedPalletLpn)
+            .ToListAsync();
+
+        foreach (var alloc in allocations)
+        {
+            alloc.AllocationStatus = "STAGED";
+            alloc.StagingLocatorId = request.DockGateId;
+            alloc.UpdatedAt = DateTime.UtcNow;
+        }
+
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<ShipmentConfirmResultDto> ConfirmShipmentAsync(string dispatchId, string? userId)
+    {
+        var dispatch = await _db.Dispatches.FirstOrDefaultAsync(d => d.Id == dispatchId || d.DispatchCode == dispatchId);
+        if (dispatch == null)
+            throw new KeyNotFoundException($"Dispatch '{dispatchId}' not found");
+
+        var result = new ShipmentConfirmResultDto
+        {
+            DispatchCode = dispatch.DispatchCode,
+            ShippedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+        };
+
+        using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            // 1. Find all active soft allocations for this client or open orders
+            var clientOrders = await _db.Orders
+                .Where(o => o.ClientId == dispatch.ClientId && o.Status != "Shipped" && (o.IsDeleted == false || o.IsDeleted == null))
+                .ToListAsync();
+
+            var orderIds = clientOrders.Select(o => o.Id).ToList();
+            var allocations = await _db.SoftAllocations
+                .Where(sa => orderIds.Contains(sa.OrderId) && sa.AllocationStatus != "SHIPPED")
+                .ToListAsync();
+
+            int decrementedFuas = 0;
+
+            // 2. Decrement physical inventory from Fuas and record transaction history
+            foreach (var alloc in allocations)
+            {
+                var fua = await _db.Fuas.FirstOrDefaultAsync(f => f.Id == alloc.AllocatedFuaId);
+                if (fua != null)
+                {
+                    var beforeQty = fua.Qty;
+                    var deltaQty = -alloc.AllocatedQty;
+                    var afterQty = Math.Max(0, fua.Qty - alloc.AllocatedQty);
+
+                    fua.Qty = afterQty;
+                    if (fua.Qty <= 0)
+                    {
+                        fua.Status = "Shipped";
+                    }
+                    fua.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+
+                    // Write to Wms_Inventory_Transaction_History ledger
+                    var txn = new WmsInventoryTransactionHistory
+                    {
+                        Id = $"TXN-{DateTime.UtcNow.Ticks}-{decrementedFuas}",
+                        TransactionNumber = $"TXN-SO-{DateTime.UtcNow.Ticks % 100000}",
+                        TransactionDate = DateTime.UtcNow.ToString("o"),
+                        TransactionType = "PICK",
+                        WarehouseId = fua.Site ?? "CFS Bhiwandi",
+                        WarehouseName = fua.Site ?? "CFS Bhiwandi",
+                        SkuCode = alloc.SkuCode,
+                        SkuName = fua.SkuDescription,
+                        BatchNumber = fua.Lot,
+                        LpnNumber = fua.Code,
+                        FromBin = fua.BinLocation,
+                        ToBin = $"DOCK-TRUCK-{dispatch.TruckPlate}",
+                        FromStatus = fua.Status,
+                        ToStatus = "Shipped",
+                        BeforeQty = beforeQty,
+                        DeltaQty = deltaQty,
+                        AfterQty = afterQty,
+                        Uom = fua.Uom ?? "Units",
+                        ReferenceDocType = "DISPATCH",
+                        ReferenceDocNumber = dispatch.DispatchCode,
+                        ReasonCode = "OUTBOUND_SALES_ORDER",
+                        TransactedByUserId = userId ?? "SYSTEM",
+                        TransactedByUserName = "Outbound Dispatch Operator",
+                        CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+                    };
+                    _db.InventoryTransactionHistories.Add(txn);
+                    decrementedFuas++;
+                }
+
+                alloc.AllocationStatus = "SHIPPED";
+                alloc.UpdatedAt = DateTime.UtcNow;
+            }
+
+            // 3. Mark orders and order lines as Shipped
+            foreach (var order in clientOrders)
+            {
+                order.Status = "Shipped";
+                order.TotalShippedQty = order.TotalOrderedQty;
+                order.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+
+                var lines = await _db.OrderLines.Where(l => l.OrderId == order.Id).ToListAsync();
+                foreach (var line in lines)
+                {
+                    line.Status = "Shipped";
+                    line.ShippedQty = line.OrderedQty;
+                    line.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+                }
+            }
+
+            // 4. Update dispatch header
+            dispatch.Status = "Shipped";
+            dispatch.VideoVerified = true;
+            dispatch.SealConfirmed = true;
+            dispatch.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+
+            // 5. Generate and dispatch Host ERP Callback (EDI 856 ASN & Webhook)
+            try
+            {
+                var trackingNum = $"TRK-APX-{DateTime.UtcNow.Ticks % 1000000:D6}";
+                var ewb = dispatch.EwayBillNumber ?? $"EWB-27{DateTime.UtcNow.Ticks % 1000000000:D9}";
+                var orderIdsSummary = clientOrders.Any() ? string.Join(", ", clientOrders.Select(o => o.OrderId)) : (dispatch.DispatchCode ?? "SO-OUTBOUND");
+                var totalUnits = (int)(clientOrders.Any() ? clientOrders.Sum(o => o.TotalShippedQty) : dispatch.TotalQty);
+
+                var callback = new WmsOutboundCallbackLog
+                {
+                    Id = $"CB-{DateTime.UtcNow.Ticks}",
+                    TransmissionId = $"ASN-{DateTime.UtcNow:yyyyMMdd}-{DateTime.UtcNow.Ticks % 10000:D4}",
+                    DispatchCode = dispatch.DispatchCode,
+                    OrderId = orderIdsSummary,
+                    TargetHostErp = "SAP S/4HANA (Direct RFC)",
+                    DocumentType = "EDI_856_ASN",
+                    Protocol = "HTTPS_AS2",
+                    TrackingNumber = trackingNum,
+                    CarrierCode = dispatch.TransportCompany ?? "Apex Cold Logistics",
+                    EwayBillNumber = ewb,
+                    TotalUnitsShipped = totalUnits,
+                    Status = "DELIVERED_200_OK",
+                    ShippedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+                    CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+                    PayloadPreview = $"{{\"edi_doc\":\"856\",\"asn_id\":\"ASN-{DateTime.UtcNow:yyyyMMdd}-{DateTime.UtcNow.Ticks % 10000:D4}\",\"dispatch\":\"{dispatch.DispatchCode}\",\"carrier\":\"{dispatch.TransportCompany}\",\"plate\":\"{dispatch.TruckPlate}\",\"units\":{totalUnits},\"tracking\":\"{trackingNum}\",\"eway_bill\":\"{ewb}\",\"status\":\"SHIPPED\"}}"
+                };
+                _db.OutboundCallbackLogs.Add(callback);
+            }
+            catch (Exception cbEx)
+            {
+                _logger.LogWarning(cbEx, "Failed to record callback log for dispatch {DispatchCode}", dispatch.DispatchCode);
+            }
+
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            result.TotalDecrementedFuas = decrementedFuas;
+            result.Status = "Shipped";
+            result.Message = $"Dispatch {dispatch.DispatchCode} confirmed and shipped. Inventory decremented across {decrementedFuas} FUA blocks.";
+        }
+        catch (Exception ex)
+        {
+            await tx.RollbackAsync();
+            _logger.LogError(ex, "Error confirming shipment for dispatch {DispatchId}", dispatchId);
+            throw;
+        }
+
+        return result;
+    }
+
+    public async Task<IEnumerable<PutawayTask>> GetAllPutawayTasksAsync()
+    {
+        return await _db.PutawayTasks
+            .Where(p => p.IsDeleted == false || p.IsDeleted == null)
+            .OrderByDescending(p => p.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    // =========================================================================
+    // PHASE 2: CROSSDOCKING OPPORTUNITY ENGINE (INBOUND INTERCEPT)
+    // =========================================================================
+    public async Task<CrossdockEvaluateResultDto> EvaluateCrossdockOpportunityAsync(CrossdockEvaluateRequestDto request)
+    {
+        var result = new CrossdockEvaluateResultDto();
+        try
+        {
+            var pSkuCode = new SqlParameter("@SkuCode", request.SkuCode ?? string.Empty);
+            var pInboundQty = new SqlParameter("@InboundQty", request.InboundQty);
+            var pInboundLpn = new SqlParameter("@InboundLpn", request.InboundLpn ?? string.Empty);
+            var pInboundBin = new SqlParameter("@InboundBin", request.InboundBin ?? "DOCK-IN-01");
+            var pSite = new SqlParameter("@Site", request.Site ?? "CFS Bhiwandi");
+            var pOperatorName = new SqlParameter("@OperatorName", request.OperatorName ?? "INBOUND-RECEIVER");
+
+            var pIsCrossdockMatched = new SqlParameter("@IsCrossdockMatched", SqlDbType.Bit) { Direction = ParameterDirection.Output };
+            var pMatchedOrderId = new SqlParameter("@MatchedOrderId", SqlDbType.NVarChar, 450) { Direction = ParameterDirection.Output };
+            var pMatchedOrderLineId = new SqlParameter("@MatchedOrderLineId", SqlDbType.NVarChar, 450) { Direction = ParameterDirection.Output };
+            var pAllocatedQty = new SqlParameter("@AllocatedQty", SqlDbType.Float) { Direction = ParameterDirection.Output };
+            var pStagingLane = new SqlParameter("@StagingLane", SqlDbType.NVarChar, 100) { Direction = ParameterDirection.Output };
+            var pCrossdockTaskId = new SqlParameter("@CrossdockTaskId", SqlDbType.NVarChar, 450) { Direction = ParameterDirection.Output };
+            var pMessage = new SqlParameter("@Message", SqlDbType.NVarChar, 500) { Direction = ParameterDirection.Output };
+
+            await _db.Database.ExecuteSqlRawAsync(
+                "EXEC [dbo].[Wms_sp_Evaluate_Crossdock_Opportunity] @SkuCode, @InboundQty, @InboundLpn, @InboundBin, @Site, @OperatorName, " +
+                "@IsCrossdockMatched OUTPUT, @MatchedOrderId OUTPUT, @MatchedOrderLineId OUTPUT, @AllocatedQty OUTPUT, @StagingLane OUTPUT, @CrossdockTaskId OUTPUT, @Message OUTPUT",
+                pSkuCode, pInboundQty, pInboundLpn, pInboundBin, pSite, pOperatorName,
+                pIsCrossdockMatched, pMatchedOrderId, pMatchedOrderLineId, pAllocatedQty, pStagingLane, pCrossdockTaskId, pMessage);
+
+            result.IsCrossdockMatched = pIsCrossdockMatched.Value != DBNull.Value && (bool)pIsCrossdockMatched.Value;
+            result.MatchedOrderId = pMatchedOrderId.Value != DBNull.Value ? (string)pMatchedOrderId.Value : null;
+            result.MatchedOrderLineId = pMatchedOrderLineId.Value != DBNull.Value ? (string)pMatchedOrderLineId.Value : null;
+            result.AllocatedQty = pAllocatedQty.Value != DBNull.Value ? Convert.ToDouble(pAllocatedQty.Value) : 0.0;
+            result.StagingLane = pStagingLane.Value != DBNull.Value ? (string)pStagingLane.Value : null;
+            result.CrossdockTaskId = pCrossdockTaskId.Value != DBNull.Value ? (string)pCrossdockTaskId.Value : null;
+            result.Message = pMessage.Value != DBNull.Value ? (string)pMessage.Value : string.Empty;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error evaluating crossdock opportunity for SKU {Sku}", request.SkuCode);
+            result.IsCrossdockMatched = false;
+            result.Message = $"Crossdock evaluation error: {ex.Message}";
+        }
+        return result;
+    }
+
+    public async Task<IEnumerable<WmsCrossdockRule>> GetAllCrossdockRulesAsync()
+    {
+        return await _db.CrossdockRules
+            .Where(r => r.IsDeleted != true)
+            .OrderBy(r => r.Priority)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WmsCrossdockRule> CreateCrossdockRuleAsync(WmsCrossdockRule rule)
+    {
+        if (string.IsNullOrEmpty(rule.Id)) rule.Id = $"XDR-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}";
+        rule.CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        rule.IsDeleted = false;
+        _db.CrossdockRules.Add(rule);
+        await _db.SaveChangesAsync();
+        return rule;
+    }
+
+    public async Task<WmsCrossdockRule> UpdateCrossdockRuleAsync(WmsCrossdockRule rule)
+    {
+        rule.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        _db.CrossdockRules.Update(rule);
+        await _db.SaveChangesAsync();
+        return rule;
+    }
+
+    public async Task<bool> DeleteCrossdockRuleAsync(string id)
+    {
+        var rule = await _db.CrossdockRules.FirstOrDefaultAsync(r => r.Id == id);
+        if (rule == null) return false;
+        rule.IsDeleted = true;
+        rule.DeletedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    // =========================================================================
+    // PHASE 2: STRATEGY SEARCH ORDER MATRIX
+    // =========================================================================
+    public async Task<IEnumerable<WmsPickingStrategy>> GetAllPickingStrategiesAsync()
+    {
+        return await _db.PickingStrategies
+            .Where(s => s.IsDeleted != true)
+            .OrderBy(s => s.Priority)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WmsPickingStrategy?> GetPickingStrategyByIdAsync(string id)
+    {
+        return await _db.PickingStrategies.FirstOrDefaultAsync(s => (s.Id == id || s.StrategyCode == id) && s.IsDeleted != true);
+    }
+
+    public async Task<WmsPickingStrategy> CreatePickingStrategyAsync(WmsPickingStrategy strategy)
+    {
+        if (string.IsNullOrEmpty(strategy.Id)) strategy.Id = $"STR-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}";
+        strategy.CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        strategy.IsDeleted = false;
+        _db.PickingStrategies.Add(strategy);
+        await _db.SaveChangesAsync();
+        return strategy;
+    }
+
+    public async Task<WmsPickingStrategy> UpdatePickingStrategyAsync(WmsPickingStrategy strategy)
+    {
+        strategy.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        _db.PickingStrategies.Update(strategy);
+        await _db.SaveChangesAsync();
+        return strategy;
+    }
+
+    public async Task<bool> DeletePickingStrategyAsync(string id)
+    {
+        var strategy = await _db.PickingStrategies.FirstOrDefaultAsync(s => s.Id == id);
+        if (strategy == null) return false;
+        strategy.IsDeleted = true;
+        strategy.DeletedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    // =========================================================================
+    // PHASE 2: TRIP & STOP CONSOLIDATION
+    // =========================================================================
+    public async Task<IEnumerable<WmsTrip>> GetAllTripsAsync()
+    {
+        var trips = await _db.Trips
+            .Where(t => t.IsDeleted != true)
+            .OrderByDescending(t => t.ScheduledDeparture)
+            .AsNoTracking()
+            .ToListAsync();
+
+        var tripIds = trips.Select(t => t.Id).ToList();
+        var stops = await _db.TripStops
+            .Where(s => tripIds.Contains(s.TripId) && s.IsDeleted != true)
+            .OrderBy(s => s.StopSequence)
+            .AsNoTracking()
+            .ToListAsync();
+
+        foreach (var trip in trips)
+        {
+            trip.Stops = stops.Where(s => s.TripId == trip.Id).ToList();
+        }
+
+        return trips;
+    }
+
+    public async Task<WmsTrip?> GetTripByIdAsync(string id)
+    {
+        var trip = await _db.Trips.FirstOrDefaultAsync(t => (t.Id == id || t.TripNumber == id) && t.IsDeleted != true);
+        if (trip != null)
+        {
+            trip.Stops = await _db.TripStops
+                .Where(s => s.TripId == trip.Id && s.IsDeleted != true)
+                .OrderBy(s => s.StopSequence)
+                .AsNoTracking()
+                .ToListAsync();
+        }
+        return trip;
+    }
+
+    public async Task<WmsTrip> ConsolidateDeliveriesIntoTripAsync(TripConsolidationRequestDto request, string? userId)
+    {
+        var tripId = $"TRIP-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}";
+        var tripNumber = $"TRP-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(100, 999)}";
+
+        var trip = new WmsTrip
+        {
+            Id = tripId,
+            TripNumber = tripNumber,
+            Carrier = request.Carrier,
+            VehicleType = request.VehicleType,
+            TruckPlateNumber = request.TruckPlateNumber,
+            DriverName = request.DriverName,
+            DriverPhone = request.DriverPhone,
+            ScheduledDeparture = request.ScheduledDeparture ?? DateTime.UtcNow.AddHours(4),
+            DockDoor = request.DockDoor,
+            Site = request.Site,
+            Status = "PLANNED",
+            CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            CreatedBy = userId ?? "SYSTEM",
+            IsDeleted = false
+        };
+
+        var deliveries = await _db.Deliveries
+            .Where(d => request.DeliveryIds.Contains(d.Id) && d.IsDeleted != true)
+            .ToListAsync();
+
+        double totalWeight = 0;
+        double totalVolume = 0;
+        int sequence = 1;
+
+        foreach (var d in deliveries)
+        {
+            totalWeight += d.TotalWeightKg;
+            totalVolume += d.TotalVolumeM3;
+            d.TripId = tripId;
+            d.Status = "WAVED";
+
+            var stop = new WmsTripStop
+            {
+                Id = $"STP-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}",
+                TripId = tripId,
+                StopSequence = sequence++,
+                DeliveryId = d.Id,
+                DeliveryNumber = d.DeliveryNumber,
+                CustomerId = d.CustomerId,
+                CustomerName = d.CustomerName,
+                ShipToAddress = d.ShipToAddress,
+                WeightKg = d.TotalWeightKg,
+                VolumeM3 = d.TotalVolumeM3,
+                Status = "PENDING",
+                CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+                CreatedBy = userId ?? "SYSTEM",
+                IsDeleted = false
+            };
+            trip.Stops.Add(stop);
+            _db.TripStops.Add(stop);
+        }
+
+        trip.TotalDeliveriesCount = deliveries.Count;
+        trip.TotalStopsCount = trip.Stops.Count;
+        trip.TotalWeightKg = totalWeight;
+        trip.TotalVolumeM3 = totalVolume;
+        trip.WeightUtilizationPct = trip.MaxWeightCapacityKg > 0 ? (totalWeight / trip.MaxWeightCapacityKg) * 100.0 : 0.0;
+        trip.VolumeUtilizationPct = trip.MaxVolumeCapacityM3 > 0 ? (totalVolume / trip.MaxVolumeCapacityM3) * 100.0 : 0.0;
+
+        _db.Trips.Add(trip);
+        await _db.SaveChangesAsync();
+
+        return trip;
+    }
+
+    public async Task<bool> AssignTripDockDoorAsync(string tripId, string dockDoor, string? userId)
+    {
+        var trip = await _db.Trips.FirstOrDefaultAsync(t => t.Id == tripId);
+        if (trip == null) return false;
+        trip.DockDoor = dockDoor;
+        trip.Status = "STAGED";
+        trip.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        trip.UpdatedBy = userId;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> UpdateTripStatusAsync(string tripId, string status, string? userId)
+    {
+        var trip = await _db.Trips.FirstOrDefaultAsync(t => t.Id == tripId);
+        if (trip == null) return false;
+        trip.Status = status;
+        trip.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        trip.UpdatedBy = userId;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    // =========================================================================
+    // PHASE 2: CUSTOMER COMPLIANCE LABEL FORMAT ROUTING
+    // =========================================================================
+    public async Task<IEnumerable<WmsComplianceLabelRule>> GetAllComplianceLabelRulesAsync()
+    {
+        return await _db.ComplianceLabelRules
+            .Where(r => r.IsDeleted != true)
+            .OrderBy(r => r.FormatType)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<ComplianceLabelRenderResultDto> RenderComplianceLabelAsync(ComplianceLabelRenderRequestDto request)
+    {
+        var rules = await _db.ComplianceLabelRules
+            .Where(r => r.IsActive && r.IsDeleted != true)
+            .ToListAsync();
+
+        // Priority matching: CustomerId -> CustomerTier -> Carrier -> Default GS1
+        var matched = rules.FirstOrDefault(r => !string.IsNullOrEmpty(request.CustomerId) && r.CustomerId == request.CustomerId)
+                   ?? rules.FirstOrDefault(r => !string.IsNullOrEmpty(request.CustomerTier) && r.CustomerTier == request.CustomerTier)
+                   ?? rules.FirstOrDefault(r => !string.IsNullOrEmpty(request.Carrier) && r.Carrier == request.Carrier)
+                   ?? rules.FirstOrDefault(r => r.FormatType == "GS1_128_STANDARD")
+                   ?? rules.FirstOrDefault();
+
+        if (matched == null)
+        {
+            return new ComplianceLabelRenderResultDto
+            {
+                RuleCode = "DEFAULT",
+                FormatType = "GS1_128_STANDARD",
+                TemplateCode = "TPL-GENERIC-ZPL",
+                RenderedZpl = "^XA^FO50,50^A0N,40,40^FDSTANDARD SHIPPING LABEL^FS^XZ",
+                Message = "No matching compliance rule found. Used generic standard format."
+            };
+        }
+
+        var zpl = matched.ZplTemplate ?? string.Empty;
+        var sscc = request.Sscc18 ?? $"00{new Random().Next(10000000, 99999999)}00000000";
+        var zip = request.DestinationZip ?? "421302";
+        var sku = request.SkuCode ?? "SKU-GENERIC";
+        var lot = request.LotNumber ?? "LOT-DEF";
+
+        zpl = zpl.Replace("(00)008500012345678901", sscc)
+                 .Replace("001085000123456780", sscc)
+                 .Replace("420421302", $"420{zip}")
+                 .Replace("SKU-GENERIC", sku)
+                 .Replace("LOT202610A", lot);
+
+        return new ComplianceLabelRenderResultDto
+        {
+            RuleCode = matched.RuleCode,
+            FormatType = matched.FormatType,
+            TemplateCode = matched.TemplateCode,
+            BarcodeSymbology = matched.BarcodeSymbology,
+            RenderedZpl = zpl,
+            Message = $"Rendered compliant label using {matched.RuleName} ({matched.FormatType})."
+        };
+    }
+}

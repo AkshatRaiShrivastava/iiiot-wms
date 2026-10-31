@@ -1,0 +1,118 @@
+<!-- Trigger Button (Compact Mode) -->
+<button 
+  *ngIf="buttonOnly" 
+  type="button" 
+  [class]="buttonClass" 
+  [pTooltip]="tooltip" 
+  tooltipPosition="top"
+  (click)="openScannerDialog()"
+>
+  <span class="inline-flex items-center gap-1.5 font-bold text-xs">
+    <i class="pi pi-qrcode text-indigo-600 dark:text-indigo-400"></i>
+    <span>Scan Camera</span>
+  </span>
+</button>
+
+<!-- Full Interactive Card Mode -->
+<div 
+  *ngIf="!buttonOnly" 
+  class="p-4 rounded-xl border-2 border-dashed border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/30 flex items-center justify-between cursor-pointer hover:border-indigo-400 transition-all"
+  (click)="openScannerDialog()"
+>
+  <div class="flex items-center gap-3">
+    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg">
+      <i class="pi pi-qrcode"></i>
+    </div>
+    <div>
+      <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100 m-0">{{ title }}</h4>
+      <p class="text-xs text-slate-500 dark:text-slate-400 m-0">{{ subtitle }}</p>
+    </div>
+  </div>
+  <button 
+    type="button" 
+    class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+    (click)="$event.stopPropagation(); openScannerDialog()"
+  >
+    <i class="pi pi-camera mr-1"></i> Open Camera
+  </button>
+</div>
+
+<!-- Modal Viewport Dialog -->
+<p-dialog 
+  [(visible)]="showScannerDialog" 
+  [modal]="true" 
+  [draggable]="false" 
+  [resizable]="false" 
+  header="Live Warehouse QR & Barcode Camera Scanner" 
+  [style]="{ width: '92vw', maxWidth: '580px' }"
+  (onHide)="onScannerDialogHide()"
+>
+  <div class="flex flex-col gap-3 py-1 text-slate-800 dark:text-slate-200 text-xs">
+    <!-- Camera controls toolbar -->
+    <div class="flex items-center justify-between gap-2 p-2 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 flex-wrap">
+      <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+        <label class="text-[11px] font-bold text-slate-500">Camera:</label>
+        <select 
+          [(ngModel)]="selectedCameraId" 
+          (change)="onCameraChange()"
+          class="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-xs outline-none"
+        >
+          <option *ngFor="let cam of cameraDevices" [value]="cam.deviceId">
+            {{ cam.label || ('Camera ' + cam.deviceId.slice(0, 8)) }}
+          </option>
+        </select>
+      </div>
+
+      <button 
+        type="button" 
+        (click)="restartCamera()" 
+        [disabled]="scannerBooting"
+        class="px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] hover:bg-slate-300 transition-colors cursor-pointer"
+      >
+        <i class="pi pi-refresh mr-1"></i> Restart
+      </button>
+    </div>
+
+    <!-- Live Video Viewport with Animated Laser Reticle -->
+    <div class="relative w-full rounded-xl overflow-hidden bg-black aspect-4/3 flex items-center justify-center border-2 border-slate-800 shadow-inner">
+      <video #scannerVideo autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+      <!-- Laser scanline animation -->
+      <div class="scanner-scanline" [class.active]="!scannerSuccessFlash"></div>
+
+      <!-- Centered targeting box with corners -->
+      <div class="absolute inset-0 grid place-items-center pointer-events-none">
+        <div class="scanner-target"></div>
+      </div>
+
+      <!-- Success flash overlay -->
+      <div class="scanner-success-flash" [class.visible]="scannerSuccessFlash">
+        <i class="pi pi-check-circle text-4xl text-emerald-400"></i>
+        <span class="text-sm font-bold text-white tracking-wide">Scanned Successfully</span>
+      </div>
+
+      <canvas #scannerCanvas class="hidden"></canvas>
+    </div>
+
+    <!-- Status Bar Footer -->
+    <div class="flex items-center justify-between text-xs pt-1">
+      <span class="text-slate-500">
+        <i class="pi pi-info-circle mr-1"></i> Hold bin tag, LPN barcode, or QR in view
+      </span>
+      <span class="font-bold text-indigo-600 dark:text-indigo-400 font-mono text-[11px]">
+        {{ scannerStatus }}
+      </span>
+    </div>
+
+    <div class="flex justify-end pt-2 border-t border-slate-200 dark:border-slate-700">
+      <button 
+        type="button" 
+        (click)="showScannerDialog = false" 
+        class="px-4 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer"
+      >
+        Cancel
+      </button>
+    </div>
+  </div>
+</p-dialog>
+

@@ -1,0 +1,837 @@
+<div class="heatmap-wrapper">
+  <!-- Top Bar Controls -->
+  <div class="header-row">
+    <div>
+      <span class="badge badge-purple" style="font-size: 11px; margin-bottom: 4px; display: inline-flex; align-items: center; gap: 6px;">
+        🔥 Spatial Telemetry & Micro-Item Density Engine
+      </span>
+      <h2 class="page-title">Warehouse Multi-Tier Location Hierarchy Heatmap</h2>
+      <p class="page-desc">
+        Dynamic volumetric drill-down: Subinventory &rightarrow; Storage Zone &rightarrow; Aisle & Rack Matrix &rightarrow; Shelf Tier & Bin Slots &rightarrow; Level 7 LPN Payload
+      </p>
+    </div>
+    <div class="header-actions" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <div class="warehouse-selector-box" style="display: flex; align-items: center; gap: 8px;">
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted); display: flex; align-items: center; gap: 4px; margin: 0;">
+          🏢 Facility:
+        </label>
+        <select
+          class="form-control form-control-sm"
+          style="padding: 6px 12px; font-size: 13px; font-weight: 600; border-radius: 6px; background: #FFFFFF; color: #0F172A; border: 1px solid #CBD5E1; min-width: 260px;"
+          [(ngModel)]="selectedWarehouseId"
+          (change)="onWarehouseChange()"
+          [disabled]="isFacilityAdminLocked"
+        >
+          <option value="ALL">🌐 All Facilities (Global Enterprise)</option>
+          <option *ngFor="let wh of availableWarehouses" [value]="wh.id">
+            🏢 {{ wh.code || wh.id }} &mdash; {{ wh.name || wh.shortName }}
+          </option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-sm" (click)="openJsonModal()" style="font-weight: 700; background: #4338CA; border-color: #4338CA; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;">
+        ⚡ JSON Structure Configurator
+      </button>
+    </div>
+  </div>
+
+  <!-- Executive Spatial Telemetry KPI Dashboard -->
+  <div class="spatial-kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon">📐</span>
+        <span class="kpi-title">Warehouse Spatial Footprint</span>
+      </div>
+      <div class="kpi-main-val">{{ totalWarehouseFloorAreaM2 | number: '1.0-1' }} <span class="unit">m²</span></div>
+      <div class="kpi-sub-row">
+        <span>Gross Volume: <strong>{{ totalWarehouseVolumeM3 | number: '1.0-1' }} m³</strong></span>
+        <span class="tag-pill">Clear H: 8.5m</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon">⚖️</span>
+        <span class="kpi-title">Structural Load Capacity</span>
+      </div>
+      <div class="kpi-main-val">
+        {{ totalWarehouseCurrentWeightTonnes | number: '1.1-1' }} <span class="unit">/ {{ totalWarehouseMaxWeightTonnes | number: '1.0-0' }} t</span>
+      </div>
+      <div class="kpi-sub-row">
+        <div class="progress-wrap" style="flex: 1; margin-right: 8px;">
+          <div class="progress-bar-fill" [style.width.%]="totalWarehouseWeightUtilizationPct" [style.background]="totalWarehouseWeightUtilizationPct > 80 ? '#DC2626' : '#2563EB'"></div>
+        </div>
+        <span class="kpi-pct-badge">{{ totalWarehouseWeightUtilizationPct }}% Load</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon">📦</span>
+        <span class="kpi-title">Pallet Positions & Density</span>
+      </div>
+      <div class="kpi-main-val">
+        {{ totalWarehouseOccupiedPallets | number }} <span class="unit">/ {{ totalWarehousePalletPositions | number }} Slots</span>
+      </div>
+      <div class="kpi-sub-row">
+        <span>Density: <strong>{{ (totalWarehousePalletPositions > 0 ? (totalWarehouseOccupiedPallets / totalWarehousePalletPositions * 100) : 0) | number: '1.0-0' }}% Occupied</strong></span>
+        <span class="tag-pill bg-blue">{{ subinventories.length }} Subinventories</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon">🎯</span>
+        <span class="kpi-title">Micro-Bin Topology</span>
+      </div>
+      <div class="kpi-main-val">
+        {{ totalActiveBinsCount | number }} <span class="unit">Bins Active</span>
+      </div>
+      <div class="kpi-sub-row">
+        <span>Avg Occupancy: <strong>{{ totalWarehouseVolumetricOccupancyPct }}%</strong></span>
+        <span class="tag-pill bg-green">7-Tier Traced</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Breadcrumb Navigation -->
+  <div class="breadcrumb-bar">
+    <button class="crumb-btn" [class.active]="currentView === 'subinventory'" (click)="resetToSubinventories()">
+      🏢 All Subinventories ({{ subinventories.length }})
+    </button>
+
+    <ng-container *ngIf="selectedSubinventory && selectedZone">
+      <span class="crumb-sep">➔</span>
+      <button class="crumb-btn" [class.active]="currentView === 'aisleRack' && !selectedRack" (click)="resetToZoneView()">
+        📦 Sub: <strong>{{ selectedSubinventory.code }}</strong> &bull; Zone: <strong>{{ selectedZone.name }}</strong>
+      </button>
+    </ng-container>
+
+    <ng-container *ngIf="selectedAisle && selectedRack">
+      <span class="crumb-sep">➔</span>
+      <button class="crumb-btn active">
+        🪜 <strong>{{ selectedAisle.aisleName }}</strong> &bull; Rack <strong>{{ selectedRack.rackName }}</strong> ({{ selectedRack.rackType }})
+      </button>
+    </ng-container>
+
+    <button *ngIf="currentView !== 'subinventory'" class="btn btn-secondary btn-xs" style="margin-left: auto; font-weight: 700;" (click)="currentView === 'levelBin' ? resetToZoneView() : resetToSubinventories()">
+      ⬅️ Step Up One Level
+    </button>
+  </div>
+
+  <!-- Legend Bar -->
+  <div class="legend-bar">
+    <span class="legend-label">Volumetric Occupancy Heatmap:</span>
+    <div class="legend-chips">
+      <span class="chip" style="background: #E6F1FB; color: #042C53;">0-20% Empty</span>
+      <span class="chip" style="background: #B5D4F4; color: #042C53;">20-40% Low</span>
+      <span class="chip" style="background: #85B7EB; color: #042C53;">40-60% Med</span>
+      <span class="chip" style="background: #378ADD; color: #E6F1FB;">60-80% High</span>
+      <span class="chip" style="background: #185FA5; color: #E6F1FB;">80-92% Very High</span>
+      <span class="chip" style="background: #042C53; color: #E6F1FB;">&gt;92% Full</span>
+    </div>
+    <span class="legend-note">Calculated from physical bin volume (Liters) & weight rating (kg)</span>
+  </div>
+
+  <!-- VIEW 1: LEVEL 1-3 TREEMAP (SUBINVENTORIES & ZONES) -->
+  <div *ngIf="currentView === 'subinventory'" class="view-panel card">
+    <div class="card-title-row">
+      <div>
+        <div class="card-title">
+          <app-icon name="layers" [size]="18" color="var(--brand-purple)"></app-icon>
+          Multi-Tier Spatial Hierarchy &mdash; Subinventories & Operational Storage Zones
+          <span *ngIf="selectedWarehouseName" style="font-size: 13px; font-weight: 600; color: var(--brand-purple); margin-left: 8px;">
+            ({{ selectedWarehouseName }})
+          </span>
+        </div>
+        <div class="card-subtitle">
+          Interactive treemap displaying physical footprints, cubic volume, structural load ratings, and thermal parameters across warehouse sub-sections.
+        </div>
+      </div>
+      <span class="badge badge-gray">Block width = Relative Bin Capacity per Zone | Color = Volumetric Occupancy</span>
+    </div>
+
+    <!-- CLEAN EMPTY STATE (WHEN NO SUBINVENTORIES / LAYOUT CREATED IN DB) -->
+    <div *ngIf="subinventories.length === 0" class="empty-state-card" style="padding: 48px 24px; text-align: center; background: #FFFFFF; border-radius: 12px; border: 1px dashed #CBD5E1; margin: 20px 0;">
+      <div style="font-size: 48px; margin-bottom: 12px;">🏗️</div>
+      <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 8px; color: #0F172A;">
+        No Location Hierarchy Configured for {{ selectedWarehouseName }}
+      </h3>
+      <p style="font-size: 13px; color: #64748B; max-width: 580px; margin: 0 auto 24px; line-height: 1.5;">
+        There are no subinventories, storage zones, or location racks configured for this facility in the database yet.
+        You can build your custom warehouse layout using the Master Setup Engine or import a JSON Structure layout below.
+      </p>
+      <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+        <button class="btn btn-primary btn-sm" (click)="openJsonModal()" style="font-weight: 700; background: #4338CA; border-color: #4338CA; padding: 8px 16px;">
+          ⚡ Import JSON Structure Configurator
+        </button>
+      </div>
+    </div>
+
+    <!-- SUBINVENTORIES CONTAINER -->
+    <div *ngIf="subinventories.length > 0" class="subinventory-container">
+      <div *ngFor="let sub of subinventories" class="subinventory-card">
+        <div class="sub-header-enhanced">
+          <div class="sub-title-box">
+            <div class="sub-code-row">
+              <span class="sub-code">Subinventory: <strong>{{ sub.code }}</strong></span>
+              <span class="badge badge-purple" style="font-size: 10px;">{{ sub.type }}</span>
+            </div>
+            <span class="sub-name">{{ sub.name }}</span>
+          </div>
+
+          <!-- Subinventory Physical & Capacity Specs Badge Row -->
+          <div class="sub-spatial-strip">
+            <div class="spec-pill">
+              <span class="spec-icon">📏</span>
+              <span><strong>{{ sub.lengthM }}m × {{ sub.widthM }}m × {{ sub.clearHeightM }}m</strong> ({{ sub.totalAreaM2 | number:'1.0-0' }} m², {{ sub.totalVolumeM3 | number:'1.0-0' }} m³)</span>
+            </div>
+            <div class="spec-pill">
+              <span class="spec-icon">⚖️</span>
+              <span>Load: <strong>{{ sub.currentStoredWeightTonnes }}t / {{ sub.maxWeightRatingTonnes }}t</strong></span>
+            </div>
+            <div class="spec-pill">
+              <span class="spec-icon">📦</span>
+              <span>Pallets: <strong>{{ sub.occupiedPallets }} / {{ sub.totalPalletPositions }}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="zones-treemap-row">
+          <div
+            *ngFor="let z of sub.zones"
+            class="zone-block-enhanced"
+            [style.flex]="z.capacity"
+            [style.background-color]="getColorForOccupancy(z.occupancy)"
+            [style.color]="getTextColorForOccupancy(z.occupancy)"
+            (click)="drillDownToZone(sub, z)"
+            [title]="z.name + ': ' + (z.occupancy * 100 | number: '1.0-0') + '% occupied, ' + z.capacity + ' relative capacity bins'"
+          >
+            <!-- Zone Thermal & Type Header -->
+            <div class="zone-top-bar">
+              <span class="zone-thermal-pill">{{ z.tempRange }}</span>
+              <button class="zone-edit-btn" (click)="openEditZoneModal(z, $event)" title="Edit Zone Specs">✏️</button>
+            </div>
+
+            <div class="zone-name">{{ z.name }}</div>
+            <div class="zone-type-label">{{ z.zoneType }}</div>
+
+            <!-- Physical Dimensions & Capacity Details -->
+            <div class="zone-specs-box">
+              <div class="zone-spec-line">
+                <span>📏 <strong>{{ z.lengthM }}m × {{ z.widthM }}m × {{ z.heightM }}m</strong></span>
+                <span>({{ z.cubicVolumeM3 | number:'1.0-0' }} m³)</span>
+              </div>
+              <div class="zone-spec-line">
+                <span>⚖️ Load: <strong>{{ z.currentWeightTonnes }}t / {{ z.maxWeightTonnes }}t</strong></span>
+                <span>📦 {{ z.occupiedPalletPositions }}/{{ z.totalPalletPositions }} Pallets</span>
+              </div>
+              <div class="zone-spec-line">
+                <span>⚡ Cooling: <strong>{{ z.coolingLoadKw }} kW</strong></span>
+                <span>🔄 Staging: <strong>{{ z.stagingBufferCapacity }} slots</strong></span>
+              </div>
+            </div>
+
+            <!-- Occupancy Progress Bar -->
+            <div class="zone-occupancy-footer">
+              <div class="zone-pct-large">{{ (z.occupancy * 100 | number: '1.0-0') }}% Occupied</div>
+              <div class="zone-hint">Click for Aisles & Racks &rightarrow;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="subinventories.length > 0" class="footer-hint">
+      ℹ️ Click any storage zone block above to drill down into its Aisle & Rack matrix breakdown.
+    </div>
+  </div>
+
+  <!-- VIEW 2: LEVEL 4-5 AISLE & RACK BREAKDOWN -->
+  <div *ngIf="currentView === 'aisleRack' && selectedZone && selectedSubinventory" class="view-panel card">
+    <div class="card-title-row" style="display: flex; justify-content: space-between; align-items: flex-start;">
+      <div>
+        <div class="card-title">
+          <app-icon name="grid" [size]="18" color="var(--brand-blue)"></app-icon>
+          Aisle & Rack Matrix &mdash; Zone: <strong>{{ selectedZone.name }}</strong> ({{ selectedSubinventory.code }})
+        </div>
+        <div class="card-subtitle">
+          Heatmap of aisles and physical racks within {{ selectedZone.name }}, showing clear dimensions, structural load ratings, and average vertical level occupancy.
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-primary btn-xs" (click)="fillSampleDataForZone(selectedZone, $event)" style="font-weight: 700; background: #059669; border-color: #059669;">
+          ✨ Auto-Fill Racks & Bins
+        </button>
+        <button class="btn btn-secondary btn-xs" (click)="openEditZoneModal(selectedZone, $event)" style="font-weight: 700;">
+          ✏️ Edit Zone Specs
+        </button>
+      </div>
+    </div>
+
+    <!-- Zone Spatial Summary Banner -->
+    <div class="zone-summary-banner">
+      <div class="banner-stat">
+        <span class="b-label">Zone Classification</span>
+        <span class="b-val text-blue">{{ selectedZone.zoneType }}</span>
+      </div>
+      <div class="banner-stat">
+        <span class="b-label">Thermal Operating Window</span>
+        <span class="b-val text-purple">{{ selectedZone.tempRange }} ({{ selectedZone.coolingLoadKw }} kW Cooling)</span>
+      </div>
+      <div class="banner-stat">
+        <span class="b-label">Zone Footprint (L × W × H)</span>
+        <span class="b-val"><strong>{{ selectedZone.lengthM }}m × {{ selectedZone.widthM }}m × {{ selectedZone.heightM }}m</strong> ({{ selectedZone.floorAreaM2 }} m², {{ selectedZone.cubicVolumeM3 }} m³)</span>
+      </div>
+      <div class="banner-stat">
+        <span class="b-label">Structural Weight Rating</span>
+        <span class="b-val"><strong>{{ selectedZone.currentWeightTonnes }}t / {{ selectedZone.maxWeightTonnes }}t</strong> ({{ (selectedZone.maxWeightTonnes > 0 ? (selectedZone.currentWeightTonnes/selectedZone.maxWeightTonnes*100) : 0) | number:'1.0-0' }}%)</span>
+      </div>
+      <div class="banner-stat">
+        <span class="b-label">Pallet Staging Capacity</span>
+        <span class="b-val"><strong>{{ selectedZone.occupiedPalletPositions }} / {{ selectedZone.totalPalletPositions }}</strong> ({{ selectedZone.stagingBufferCapacity }} buffer)</span>
+      </div>
+    </div>
+
+    <!-- Aisles selector tabs if multiple -->
+    <div class="aisle-select-tabs" *ngIf="selectedZone.aisles && selectedZone.aisles.length > 0">
+      <span class="tab-label">Select Aisle Section:</span>
+      <button
+        *ngFor="let a of selectedZone.aisles"
+        class="aisle-tab-btn"
+        [class.active]="selectedAisle?.aisleId === a.aisleId"
+        (click)="selectedAisle = a"
+      >
+        🪜 {{ a.aisleName }} ({{ a.racks.length }} Racks &bull; 📏 {{ a.lengthM }}m × {{ a.widthM }}m)
+      </button>
+    </div>
+
+    <!-- Selected Aisle Detailed Telemetry Strip -->
+    <div *ngIf="selectedAisle" class="aisle-telemetry-strip">
+      <div class="a-stat">
+        <span class="a-label">Aisle Dimensions (L × W × H)</span>
+        <strong class="a-val">{{ selectedAisle.lengthM }}m × {{ selectedAisle.widthM }}m × {{ selectedAisle.clearanceHeightM }}m</strong>
+      </div>
+      <div class="a-stat">
+        <span class="a-label">🚜 MHE / Forklift Clearance</span>
+        <strong class="a-val text-blue">{{ selectedAisle.forkliftClearanceM }}m Clear Turning Radius</strong>
+      </div>
+      <div class="a-stat">
+        <span class="a-label">Floor Footprint Area</span>
+        <strong class="a-val">{{ selectedAisle.surfaceAreaM2 }} m²</strong>
+      </div>
+      <div class="a-stat">
+        <span class="a-label">⚖️ Max Floor Load Rating</span>
+        <strong class="a-val">{{ selectedAisle.currentFloorLoadKg | number }} / {{ selectedAisle.maxFloorLoadKg | number }} kg</strong>
+      </div>
+    </div>
+
+    <div *ngIf="!selectedZone.aisles || selectedZone.aisles.length === 0" style="padding: 24px; text-align: center; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px; margin-top: 12px;">
+      <div style="font-size: 24px; margin-bottom: 8px;">🪜</div>
+      <strong style="font-size: 14px; color: #334155;">No Aisles or Racks Configured in this Zone</strong>
+      <p style="font-size: 12px; color: #64748B; margin: 4px 0 12px 0;">This storage zone currently has 0 physical racks or vertical height tiers configured. Occupancy is 0%.</p>
+      <div style="display: flex; gap: 10px; justify-content: center;">
+        <button class="btn btn-primary btn-xs" (click)="fillSampleDataForZone(selectedZone, $event)" style="background: #059669; border-color: #059669; font-weight: 700;">
+          ✨ Auto-Fill Sample Racks & Bins
+        </button>
+        <button class="btn btn-secondary btn-xs" (click)="openEditZoneModal(selectedZone, $event)" style="font-weight: 700;">
+          ✏️ Generate Custom Structure
+        </button>
+      </div>
+    </div>
+
+    <!-- Rack Matrix Grid -->
+    <div *ngIf="selectedAisle && selectedAisle.racks.length > 0" class="rack-matrix-container">
+      <div class="matrix-header-row">
+        <div class="header-cell corner">Aisle \ Rack</div>
+        <div *ngFor="let r of selectedAisle.racks" class="header-cell rack-h">
+          {{ r.rackName }}
+        </div>
+      </div>
+
+      <!-- Rows per Aisle -->
+      <div *ngFor="let aisle of selectedZone.aisles" class="matrix-body-row">
+        <div class="row-label">
+          <strong>{{ aisle.aisleName }}</strong>
+          <span style="font-size: 10px; color: #64748B; display: block;">{{ aisle.currentFloorLoadKg | number:'1.0-0' }} kg</span>
+        </div>
+        <div
+          *ngFor="let rack of aisle.racks"
+          class="rack-cell-enhanced"
+          [style.background-color]="getColorForOccupancy(rack.avgOccupancy)"
+          [style.color]="getTextColorForOccupancy(rack.avgOccupancy)"
+          (click)="drillDownToRack(aisle, rack)"
+          [title]="aisle.aisleName + ' ' + rack.rackName + ': ' + (rack.avgOccupancy * 100 | number: '1.0-0') + '% avg occupancy across ' + rack.levels.length + ' levels'"
+        >
+          <div class="rack-top-row">
+            <span class="rack-sub">{{ rack.rackName }}</span>
+            <span class="rack-val">{{ (rack.avgOccupancy * 100 | number: '1.0-0') }}%</span>
+          </div>
+          <div class="rack-dim-line">📏 {{ rack.lengthM }}×{{ rack.depthM }}×{{ rack.heightM }}m</div>
+          <div class="rack-dim-line">⚖️ {{ rack.currentRackWeightKg | number:'1.0-0' }}/{{ rack.maxRackWeightKg | number:'1.0-0' }} kg</div>
+          <div class="rack-dim-line">📦 {{ rack.levels.length }} Levels ({{ rack.totalVolumeM3 }} m³)</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-hint">
+      Each cell is one rack bay with exact physical dimensions ($L \times D \times H$), load ratings ($kg$), and volume ($m^3$). Click any cell for the vertical level and bin slot breakdown.
+    </div>
+  </div>
+
+  <!-- VIEW 3: LEVEL 6 RACK LEVELS & BIN SLOTS BREAKDOWN -->
+  <div *ngIf="currentView === 'levelBin' && selectedRack && selectedAisle && selectedZone" class="view-panel card">
+    <div class="card-title-row">
+      <div>
+        <div class="card-title">
+          <app-icon name="sliders" [size]="18" color="var(--brand-green)"></app-icon>
+          Level & Bin Slot Heatmap &mdash; <strong>{{ selectedAisle.aisleName }} &bull; Rack {{ selectedRack.rackName }}</strong>
+        </div>
+        <div class="card-subtitle">
+          Elevational rack tier breakdown (L4 High-Rack down to L1 Ground-Pallet) with precise beam spans, shelf depths, bin volume in Liters ($L$), and 3D $(X, Y, Z)$ coordinates.
+        </div>
+      </div>
+      <span class="badge badge-blue">
+        Rack Type: {{ selectedRack.rackType }} &bull; 📏 {{ selectedRack.lengthM }}m × {{ selectedRack.depthM }}m × {{ selectedRack.heightM }}m (Bay: {{ selectedRack.bayWidthM }}m)
+      </span>
+    </div>
+
+    <!-- Rack Technical Specs Bar -->
+    <div class="rack-telemetry-banner">
+      <div class="rt-stat">
+        <span class="rt-label">Rack Bay Structure</span>
+        <strong class="rt-val">{{ selectedRack.rackType }}</strong>
+      </div>
+      <div class="rt-stat">
+        <span class="rt-label">Total Rack Volume</span>
+        <strong class="rt-val text-purple">{{ selectedRack.totalVolumeM3 }} m³</strong>
+      </div>
+      <div class="rt-stat">
+        <span class="rt-label">Max Structural Upright Load</span>
+        <strong class="rt-val">{{ selectedRack.currentRackWeightKg | number }} / {{ selectedRack.maxRackWeightKg | number }} kg</strong>
+      </div>
+      <div class="rt-stat">
+        <span class="rt-label">Average Fill Rate</span>
+        <strong class="rt-val text-green">{{ (selectedRack.avgOccupancy * 100 | number: '1.0-0') }}% Occupied</strong>
+      </div>
+    </div>
+
+    <div class="bin-grid-container">
+      <!-- Rows: Vertical Rack Levels L4 down to L1 -->
+      <div *ngFor="let lvl of selectedRack.levels" class="bin-level-row-enhanced">
+        <div class="level-meta-box">
+          <div class="level-badge">L{{ lvl.levelNum }}</div>
+          <div class="level-name-sub">{{ lvl.levelName }}</div>
+          <div class="level-dim-pill">📏 {{ lvl.beamLengthM }}m × {{ lvl.shelfDepthM }}m × {{ lvl.clearHeightM }}m</div>
+          <div class="level-dim-pill">⚖️ {{ lvl.currentLevelWeightKg | number:'1.0-0' }} / {{ lvl.maxLevelWeightKg | number:'1.0-0' }} kg</div>
+          <div class="level-dim-pill">📦 Vol: {{ lvl.totalVolumeM3 }} m³</div>
+        </div>
+
+        <div class="bin-slots-grid-enhanced">
+          <div
+            *ngFor="let b of lvl.bins"
+            class="bin-cell-enhanced"
+            [style.background-color]="getColorForOccupancy(b.occupancy)"
+            [style.color]="getTextColorForOccupancy(b.occupancy)"
+            (click)="openBinPayload(lvl.levelNum, b)"
+            [title]="'Level ' + lvl.levelNum + ' bin ' + b.binNum + ': ' + (b.occupancy * 100 | number: '1.0-0') + '% full (' + b.currentUnits + '/' + b.capacityUnits + ' units, ' + b.volumeLiters + 'L, ' + b.currentWeightKg + 'kg)'"
+          >
+            <div class="bin-cell-top">
+              <span class="bin-num">B{{ b.binNum }}</span>
+              <span class="bin-pct">{{ (b.occupancy * 100 | number: '1.0-0') }}%</span>
+            </div>
+            <div class="bin-dim-text">📏 {{ b.lengthCm }}×{{ b.widthCm }}×{{ b.heightCm }}cm</div>
+            <div class="bin-vol-text">📦 {{ b.volumeLiters }} L &bull; ⚖️ {{ b.currentWeightKg }}kg</div>
+            <div class="bin-coord-text">📍 ({{ b.coordX }}, {{ b.coordY }}, {{ b.coordZ }})m</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-hint">
+      Each cell is one micro-bin slot. Top tier = high elevation (L4), bottom = ground pallet tier (L1). Click any bin slot to inspect Level 7 LPN & serialized item payload with 3D wireframe!
+    </div>
+  </div>
+
+  <!-- LEVEL 7 MICRO-TRACKING LPN & SERIALIZED ITEM PAYLOAD MODAL -->
+  <div *ngIf="showBinPayloadModal && selectedBin" class="modal-overlay" (click)="showBinPayloadModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()" style="max-width: 680px; width: 95%;">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Level 7 Micro-Item Spatial & Volumetric Payload Inspection</span>
+          <h3 class="modal-title">📍 Bin Slot Details: {{ selectedBin.binId }}</h3>
+        </div>
+        <button class="close-btn" (click)="showBinPayloadModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
+        <!-- 3D Spatial Wireframe & Physical Telemetry Header -->
+        <div class="bin-3d-telemetry-card">
+          <div class="wireframe-box">
+            <div class="isometric-cube">
+              <div class="cube-face cube-front"></div>
+              <div class="cube-face cube-top"></div>
+              <div class="cube-face cube-right"></div>
+            </div>
+            <span class="cube-label">3D Volumetric Wireframe</span>
+          </div>
+
+          <div class="telemetry-specs">
+            <div class="spec-entry">
+              <span class="lbl">Slot Classification:</span>
+              <strong class="val text-blue">{{ selectedBin.binType }}</strong>
+            </div>
+            <div class="spec-entry">
+              <span class="lbl">3D Facility Coordinates (X, Y, Z):</span>
+              <strong class="val"><code>X: {{ selectedBin.coordX }}m &bull; Y: {{ selectedBin.coordY }}m &bull; Z: {{ selectedBin.coordZ }}m</code></strong>
+            </div>
+            <div class="spec-entry">
+              <span class="lbl">Physical Dimensions (L × W × H):</span>
+              <strong class="val">{{ selectedBin.lengthCm }} cm × {{ selectedBin.widthCm }} cm × {{ selectedBin.heightCm }} cm</strong>
+            </div>
+            <div class="spec-entry">
+              <span class="lbl">Cubic Volume & Capacity:</span>
+              <strong class="val text-purple">{{ selectedBin.volumeLiters }} Liters ({{ selectedBin.volumeM3 }} m³)</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Occupancy & Weight Capacity Gauges -->
+        <div class="payload-stat-box">
+          <div class="p-stat">
+            <span class="p-label">Volumetric Unit Fill</span>
+            <span class="p-val" [style.color]="getColorForOccupancy(selectedBin.occupancy)">
+              {{ (selectedBin.occupancy * 100 | number: '1.0-0') }}%
+            </span>
+            <span style="font-size: 11px; color: #64748B;">{{ selectedBin.currentUnits }} / {{ selectedBin.capacityUnits }} Units Stored</span>
+          </div>
+          <div class="p-stat">
+            <span class="p-label">Structural Weight Rating</span>
+            <span class="p-val text-blue">{{ selectedBin.currentWeightKg }} / {{ selectedBin.maxWeightKg }} kg</span>
+            <span style="font-size: 11px; color: #64748B;">{{ (selectedBin.weightUtilization * 100 | number: '1.0-0') }}% Weight Load Rating</span>
+          </div>
+          <div class="p-stat">
+            <span class="p-label">FEFO Freshness Health</span>
+            <span class="p-val" [style.color]="selectedBin.fefoStatus === 'Optimal' ? '#059669' : '#D97706'">
+              {{ selectedBin.fefoStatus || 'Optimal' }}
+            </span>
+            <span style="font-size: 11px; color: #64748B;">Expiry: {{ selectedBin.expiryDate || 'N/A' }}</span>
+          </div>
+        </div>
+
+        <!-- READ-ONLY PAYLOAD VIEW -->
+        <ng-container *ngIf="!isEditingBinPayload">
+          <div class="payload-details-list">
+            <div class="detail-item">
+              <span class="d-label">📦 Level 7 Outer Tote LPN:</span>
+              <strong class="d-val text-blue"><code>{{ selectedBin.outerLpn || 'N/A (Empty Tote)' }}</code></strong>
+            </div>
+            <div class="detail-item">
+              <span class="d-label">💼 Level 7 Inner Bag LPN:</span>
+              <strong class="d-val text-purple"><code>{{ selectedBin.innerLpn || 'N/A' }}</code></strong>
+            </div>
+            <div class="detail-item">
+              <span class="d-label">🏷️ SKU Code & Name:</span>
+              <strong class="d-val">{{ selectedBin.skuCode || 'Empty Slot' }} &mdash; {{ selectedBin.skuName || 'Unassigned' }}</strong>
+            </div>
+            <div class="detail-item">
+              <span class="d-label">📅 Batch / Lot Number:</span>
+              <span class="d-val">{{ selectedBin.lotNum || 'N/A' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="d-label">⏳ Expiry Date:</span>
+              <span class="d-val text-green">{{ selectedBin.expiryDate || 'N/A' }}</span>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- EDITABLE PAYLOAD & SPATIAL FORM -->
+        <ng-container *ngIf="isEditingBinPayload">
+          <div style="background: #F8FAFC; padding: 14px; border-radius: 8px; border: 1px solid #CBD5E1; display: flex; flex-direction: column; gap: 12px;">
+            <h4 style="font-size: 12px; font-weight: 700; color: #334155; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">
+              📐 3D Physical Dimensions & Capacity Configuration
+            </h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+              <div>
+                <label class="form-label" style="font-size: 11px;">Length (cm)</label>
+                <input type="number" class="form-control" [(ngModel)]="editBinLengthCm" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Width / Breadth (cm)</label>
+                <input type="number" class="form-control" [(ngModel)]="editBinWidthCm" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Height (cm)</label>
+                <input type="number" class="form-control" [(ngModel)]="editBinHeightCm" style="font-size: 12px;">
+              </div>
+            </div>
+
+            <!-- Live Calculated Volume Display -->
+            <div style="background: #EEF2FF; border: 1px solid #C7D2FE; padding: 8px 12px; border-radius: 6px; font-size: 11px; color: #3730A3; display: flex; justify-content: space-between;">
+              <span>Calculated Volume: <strong>{{ editBinCalculatedVolumeLiters }} Liters</strong> ({{ editBinCalculatedVolumeM3 }} m³)</span>
+              <span>Density factor: <strong>1.0 kg/L</strong></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+              <div>
+                <label class="form-label" style="font-size: 11px;">Max Weight (kg)</label>
+                <input type="number" class="form-control" [(ngModel)]="editBinMaxWeightKg" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Current Weight (kg)</label>
+                <input type="number" class="form-control" [(ngModel)]="editBinCurrentWeightKg" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Bin Slot Type</label>
+                <select class="form-control" [(ngModel)]="editBinType" style="font-size: 12px;">
+                  <option value="Standard Carton Bin">Standard Carton Bin</option>
+                  <option value="Euro Pallet Position (1200x800)">Euro Pallet Position (1200x800)</option>
+                  <option value="Heavy Tote Slot">Heavy Tote Slot</option>
+                  <option value="Micro-Pharma Vials Chamber">Micro-Pharma Vials Chamber</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+              <div>
+                <label class="form-label" style="font-size: 11px;">Coord X (m)</label>
+                <input type="number" step="0.1" class="form-control" [(ngModel)]="editBinCoordX" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Coord Y (m)</label>
+                <input type="number" step="0.1" class="form-control" [(ngModel)]="editBinCoordY" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Coord Z (m)</label>
+                <input type="number" step="0.1" class="form-control" [(ngModel)]="editBinCoordZ" style="font-size: 12px;">
+              </div>
+            </div>
+
+            <h4 style="font-size: 12px; font-weight: 700; color: #334155; margin: 8px 0 0 0; text-transform: uppercase; letter-spacing: 0.5px;">
+              📦 Level 7 Micro-Item Serial & LPN Payload
+            </h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div>
+                <label class="form-label" style="font-size: 11px;">Outer Tote LPN</label>
+                <input type="text" class="form-control" [(ngModel)]="editBinOuterLpn" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Inner Bag LPN</label>
+                <input type="text" class="form-control" [(ngModel)]="editBinInnerLpn" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">SKU Code</label>
+                <input type="text" class="form-control" [(ngModel)]="editBinSkuCode" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">SKU Name</label>
+                <input type="text" class="form-control" [(ngModel)]="editBinSkuName" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Batch / Lot #</label>
+                <input type="text" class="form-control" [(ngModel)]="editBinLotNum" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Expiry Date</label>
+                <input type="date" class="form-control" [(ngModel)]="editBinExpiryDate" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Current Units Occupied</label>
+                <input type="number" class="form-control" [(ngModel)]="editBinCurrentUnits" style="font-size: 12px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 11px;">Max Capacity Units</label>
+                <input type="number" class="form-control" [(ngModel)]="editBinCapacityUnits" style="font-size: 12px;">
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <div class="alert-info-box">
+          ℹ️ <strong>SAP EWM / Oracle Fusion Pattern:</strong> Level 7 (LPN / Tote / Serial Unit) represents inventory occupying a Level 6 bin slot with complete 3D volumetric telemetry and FEFO freshness tracking.
+        </div>
+      </div>
+
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <button *ngIf="!isEditingBinPayload" class="btn btn-secondary btn-xs" (click)="toggleEditBinPayload()" style="font-weight: 700;">
+          ✏️ Edit Bin Specs & Payload
+        </button>
+        <button *ngIf="isEditingBinPayload" class="btn btn-secondary btn-xs" (click)="toggleEditBinPayload()">
+          Cancel Editing
+        </button>
+
+        <div style="display: flex; gap: 8px;">
+          <button *ngIf="isEditingBinPayload" class="btn btn-primary btn-xs" (click)="saveEditedBinPayload()" style="background: #059669; border-color: #059669; font-weight: 700;">
+            💾 Save Payload & Spatial Changes
+          </button>
+          <button class="btn btn-primary btn-xs" (click)="showBinPayloadModal = false">Close Inspector</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SINGLE UNIFIED JSON WAREHOUSE STRUCTURE CONFIGURATOR MODAL -->
+  <div *ngIf="showJsonModal" class="modal-overlay" (click)="showJsonModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()" style="max-width: 720px; width: 95%;">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Declarative Structure Engine</span>
+          <h3 class="modal-title">⚡ JSON Warehouse Structure Configurator</h3>
+        </div>
+        <button class="close-btn" (click)="showJsonModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+        <!-- Top Toolbar -->
+        <div style="display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; padding: 10px 14px; border-radius: 8px; border: 1px solid #CBD5E1; flex-wrap: wrap; gap: 8px;">
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-secondary btn-xs" (click)="loadSampleJsonTemplate()" style="font-weight: 600;">
+              📋 Load Sample JSON Payload
+            </button>
+            <label class="btn btn-secondary btn-xs" style="cursor: pointer; font-weight: 600; margin: 0; display: inline-flex; align-items: center;">
+              📁 Upload .json File
+              <input type="file" (change)="handleJsonFileUpload($event)" accept=".json" style="display: none;" />
+            </label>
+          </div>
+
+          <div style="font-size: 11px; font-weight: 700;">
+            <span *ngIf="isJsonValid" style="color: #059669;">🟢 {{ jsonValidationMessage }}</span>
+            <span *ngIf="!isJsonValid" style="color: #DC2626;">🔴 {{ jsonValidationMessage }}</span>
+          </div>
+        </div>
+
+        <!-- Textarea Code Editor -->
+        <div>
+          <label class="form-label" style="display: flex; justify-content: space-between;">
+            <span>JSON Structure Payload (Levels 1 to 7 with Spatial Dimensions)</span>
+            <span style="font-size: 11px; color: #64748B;">Edit JSON directly or upload file</span>
+          </label>
+          <textarea
+            [(ngModel)]="jsonInputText"
+            (input)="onJsonInputChange()"
+            rows="12"
+            class="form-control"
+            placeholder="Paste your warehouse structure JSON here..."
+            style="font-family: 'Fira Code', 'Courier New', monospace; font-size: 12px; background: #0F172A; color: #38BDF8; line-height: 1.5; padding: 12px; border-radius: 8px;"
+          ></textarea>
+        </div>
+
+        <!-- Live Parsed Stats Indicator -->
+        <div style="background: #F1F5F9; border: 1px solid #CBD5E1; padding: 10px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
+          <div>
+            <strong>Structure Summary:</strong> Subinventories: <span class="badge badge-purple">{{ detectedSubCount }}</span> &bull; Total Bin Slots: <span class="badge badge-blue">{{ detectedBinCount }} Bins</span>
+          </div>
+          <span style="font-size: 11px; color: #475569;">Supports Oracle Fusion & SAP EWM 7-tier JSON mapping</span>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showJsonModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="processJsonStructureImport()" [disabled]="!isJsonValid || detectedSubCount === 0" style="background: #4338CA; border-color: #4338CA;">
+          🚀 Apply & Build Warehouse Structure
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT ZONE STRUCTURE & SPATIAL DIMENSIONS MODAL -->
+  <div *ngIf="showEditZoneModal && editingZoneObj" class="modal-overlay" (click)="showEditZoneModal = false">
+    <div class="modal-card" (click)="$event.stopPropagation()" style="max-width: 580px; width: 95%;">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Storage Zone Spatial & Capacity Configuration</span>
+          <h3 class="modal-title">✏️ Edit Storage Zone: {{ editingZoneObj.name }}</h3>
+        </div>
+        <button class="close-btn" (click)="showEditZoneModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label class="form-label">Zone Name / Code</label>
+            <input type="text" class="form-control" [(ngModel)]="editZoneName">
+          </div>
+          <div>
+            <label class="form-label">Zone Classification</label>
+            <select class="form-control" [(ngModel)]="editZoneType">
+              <option value="Freezer Storage (-18°C to -25°C)">Freezer Storage (-18°C to -25°C)</option>
+              <option value="Chilled Zone (+2°C to +8°C)">Chilled Zone (+2°C to +8°C)</option>
+              <option value="Deep Freeze Vault (-30°C)">Deep Freeze Vault (-30°C)</option>
+              <option value="Ambient Staging (+15°C to +25°C)">Ambient Staging (+15°C to +25°C)</option>
+              <option value="High-Bay Bulk Storage">High-Bay Bulk Storage</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label class="form-label">Thermal Operating Window</label>
+            <input type="text" class="form-control" [(ngModel)]="editZoneTempRange" placeholder="e.g. -18°C to -25°C">
+          </div>
+          <div>
+            <label class="form-label">Max Structural Load Rating (Tonnes)</label>
+            <input type="number" class="form-control" [(ngModel)]="editZoneMaxWeightTonnes" min="10" max="1000">
+          </div>
+        </div>
+
+        <!-- Zone Dimensions (L, W, H) -->
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px;">
+          <h4 style="font-size: 12px; margin: 0 0 10px 0; color: #334155; font-weight: 700; text-transform: uppercase;">
+            📏 Zone Spatial Dimensions (Meters)
+          </h4>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="form-label" style="font-size: 11px;">Length (m)</label>
+              <input type="number" class="form-control" [(ngModel)]="editZoneLengthM" style="font-size: 12px;">
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 11px;">Width / Breadth (m)</label>
+              <input type="number" class="form-control" [(ngModel)]="editZoneWidthM" style="font-size: 12px;">
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 11px;">Clear Height (m)</label>
+              <input type="number" class="form-control" [(ngModel)]="editZoneHeightM" style="font-size: 12px;">
+            </div>
+          </div>
+          <div style="background: #EEF2FF; border: 1px solid #C7D2FE; padding: 6px 10px; border-radius: 6px; font-size: 11px; color: #3730A3; margin-top: 8px; display: flex; justify-content: space-between;">
+            <span>Floor Footprint: <strong>{{ editZoneCalculatedFloorAreaM2 }} m²</strong></span>
+            <span>Cubic Volume: <strong>{{ editZoneCalculatedVolumeM3 }} m³</strong></span>
+          </div>
+        </div>
+
+        <!-- Batch Structure Generator -->
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px;">
+          <h4 style="font-size: 12px; margin: 0 0 10px 0; color: #334155; font-weight: 700; text-transform: uppercase;">
+            🏗️ Multi-Tier Batch Structure Generator
+          </h4>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="form-label" style="font-size: 11px;"># Aisles</label>
+              <input type="number" class="form-control" [(ngModel)]="editNumAisles" min="1" max="10" style="font-size: 12px;">
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 11px;">Racks / Aisle</label>
+              <input type="number" class="form-control" [(ngModel)]="editNumRacks" min="1" max="20" style="font-size: 12px;">
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 11px;">Levels / Rack</label>
+              <input type="number" class="form-control" [(ngModel)]="editNumLevels" min="1" max="8" style="font-size: 12px;">
+            </div>
+          </div>
+          <p style="font-size: 11px; color: #64748B; margin: 8px 0 0 0;">
+            Saving will build/regenerate the 7-level rack, vertical level, and bin slot heatmap hierarchy with spatial load distributions.
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showEditZoneModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="saveEditedZone()" style="background: #059669; border-color: #059669; font-weight: 700;">
+          💾 Save & Generate Zone Structure
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

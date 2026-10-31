@@ -1,0 +1,436 @@
+<div class="min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-slate-100 font-sans relative overflow-hidden">
+
+  <!-- Ambient Glow Effects -->
+  <div class="absolute inset-0 pointer-events-none overflow-hidden">
+    <div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-indigo-500/15 blur-3xl"></div>
+    <div class="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-blue-500/15 blur-3xl"></div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl"></div>
+  </div>
+
+  <!-- Main Split Card Container -->
+  <div class="relative z-10 max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 bg-slate-900/80 border border-slate-800/80 rounded-3xl shadow-2xl overflow-hidden backdrop-blur-xl">
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- LEFT SIDE: Brand & Quick Role Showcase              -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="lg:col-span-5 p-6 sm:p-8 lg:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800/80 bg-gradient-to-br from-slate-900/90 to-indigo-950/50">
+      <div>
+        <!-- Brand Header -->
+        <div class="flex items-center gap-3.5 mb-6">
+          <div class="bg-white p-2 rounded-xl shadow-lg flex items-center justify-center flex-shrink-0 border border-white/20">
+            <img src="assets/logo.png" alt="Logo" class="h-10 w-auto object-contain" />
+          </div>
+          <div>
+            <h1 class="text-xl font-extrabold tracking-tight text-white leading-none">ColdChain Nexus</h1>
+            <span class="text-xs font-semibold text-indigo-400 tracking-wider uppercase mt-1 inline-block">Smart WMS v2.0 • IIIOT</span>
+          </div>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-black text-white leading-tight mb-3">
+          Autonomous Multi-Site Cold-Chain Intelligence
+        </h2>
+        <p class="text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
+          Real-time chamber telemetry, dual vision & weight verification, automated FEFO putaway allocation & GST E-Way Bill integration.
+        </p>
+
+        <!-- Feature Pills -->
+        <div class="flex flex-col gap-2.5 mb-6">
+          <div class="flex items-center gap-2.5 text-xs text-slate-300 bg-slate-800/50 border border-slate-700/50 px-3 py-2 rounded-xl">
+            <span class="flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold">✓</span>
+            <span>99.4% Live Stock Accuracy Guaranteed</span>
+          </div>
+          <div class="flex items-center gap-2.5 text-xs text-slate-300 bg-slate-800/50 border border-slate-700/50 px-3 py-2 rounded-xl">
+            <span class="flex items-center justify-center w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 text-xs font-bold">✓</span>
+            <span>FSSAI Cold-Chain Audit Export Ready</span>
+          </div>
+        </div>
+
+        <!-- Quick-Role Selector -->
+        <div>
+          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2.5">
+            ⚡ Quick Role Selection Demo
+          </span>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5">
+            <button
+              *ngFor="let r of demoRoles"
+              type="button"
+              (click)="handleRoleQuickPick(r.role)"
+              [ngClass]="selectedRole === r.role ? 'bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30' : 'bg-slate-800/60 text-slate-300 border-slate-700/60 hover:border-indigo-400 hover:bg-slate-800'"
+              class="flex flex-col text-left px-2.5 py-1.5 rounded-lg border transition-all duration-150 text-xs cursor-pointer">
+              <span class="font-bold leading-tight truncate">{{ r.label }}</span>
+              <span class="text-[10px] opacity-75 truncate">{{ r.desc }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-slate-500 mt-6 pt-4 border-t border-slate-800/60">
+        © 2026 IIIOT Infotech Pvt Ltd. Encrypted via 256-bit TLS.
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- RIGHT SIDE: Login Form                              -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center bg-slate-900/40">
+      <div class="max-w-md w-full mx-auto">
+
+        <!-- Form Header -->
+        <div class="mb-6">
+          <h3 class="text-2xl font-bold text-white tracking-tight">Portal Sign In</h3>
+          <p class="text-slate-400 text-xs sm:text-sm mt-1">Enter your enterprise credentials to access ColdChain Nexus</p>
+        </div>
+
+        <!-- Form -->
+        <form (ngSubmit)="handleSubmit()" class="flex flex-col gap-4">
+
+          <!-- Username -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-bold text-slate-300 uppercase tracking-wide">Username / ID</label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <i class="pi pi-user text-sm"></i>
+              </div>
+              <input
+                type="text"
+                [(ngModel)]="username"
+                name="username"
+                placeholder="e.g. admin or username"
+                required
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+              />
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-bold text-slate-300 uppercase tracking-wide">Password</label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <i class="pi pi-lock text-sm"></i>
+              </div>
+              <input
+                type="password"
+                [(ngModel)]="password"
+                name="password"
+                placeholder="••••••••••••"
+                required
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all font-mono"
+              />
+            </div>
+          </div>
+
+          <!-- Options: Remember Me & Forgot Password -->
+          <div class="flex items-center justify-between text-xs pt-1">
+            <label class="flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                [(ngModel)]="rememberMe"
+                name="rememberMe"
+                class="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-900 w-4 h-4 cursor-pointer"
+              />
+              <span>Remember this session</span>
+            </label>
+            <button
+              type="button"
+              (click)="openForgotPasswordModal()"
+              class="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors bg-transparent border-none p-0 cursor-pointer">
+              Forgot Password?
+            </button>
+          </div>
+
+          <!-- Submit Button -->
+          <button
+            type="submit"
+            class="w-full mt-2 py-3 px-4 rounded-xl text-white text-sm font-bold flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 shadow-lg shadow-indigo-500/25 active:scale-[0.99] transition-all cursor-pointer border-none">
+            <span>Sign In to ColdChain Nexus</span>
+            <i class="pi pi-arrow-right text-xs"></i>
+          </button>
+
+          <!-- Super Root Quick Fill Banner -->
+          <div class="mt-3 p-3.5 rounded-2xl bg-rose-950/30 border border-dashed border-rose-500/40 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-bold text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+                <span>👑 Super Root User</span>
+                <span class="text-[9px] bg-rose-500 text-white px-1.5 py-0.5 rounded font-semibold uppercase">Singleton</span>
+              </div>
+              <div class="text-xs text-slate-300 mt-1 font-mono">
+                <span class="text-rose-300 font-semibold">root.superuser</span> / <span class="text-slate-400">SuperUser&#64;2026!</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              (click)="handleSuperRootQuickPick()"
+              class="px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-500 text-white border-none cursor-pointer transition-colors shadow-sm whitespace-nowrap">
+              Quick Fill ⚡
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!-- MODAL: Update Temporary Password                     -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div
+    *ngIf="showPasswordChangeModal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    (click)="closePasswordChangeModal()">
+    <div
+      class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-100"
+      (click)="$event.stopPropagation()">
+
+      <div class="flex justify-between items-start mb-4">
+        <div>
+          <span class="text-[11px] uppercase font-bold tracking-wider text-amber-400">Security Requirement</span>
+          <h3 class="text-lg font-bold text-white mt-0.5">🔑 Update Temporary Password</h3>
+        </div>
+        <button
+          type="button"
+          (click)="closePasswordChangeModal()"
+          class="text-slate-400 hover:text-white bg-transparent border-none text-lg cursor-pointer p-1">
+          ✕
+        </button>
+      </div>
+
+      <div class="bg-indigo-950/40 border-l-4 border-indigo-500 p-3 rounded-lg text-xs leading-relaxed text-slate-300 mb-4">
+        👋 Welcome, <strong class="text-white">{{ tempPasswordUser?.name }}</strong>! You are logging in with a temporary password. Please set a new permanent password to access your account.
+      </div>
+
+      <form (ngSubmit)="handlePasswordChangeSubmit()" class="flex flex-col gap-3.5">
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-semibold text-slate-300">User ID / Username</label>
+          <input
+            type="text"
+            [value]="tempPasswordUser?.username"
+            disabled
+            class="w-full px-3 py-2 rounded-xl bg-slate-800/50 border border-slate-700 text-slate-400 font-semibold text-xs"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-semibold text-slate-300">Current Temporary Password *</label>
+          <input
+            type="password"
+            [(ngModel)]="currentTempPasswordInput"
+            name="currentTempPasswordInput"
+            placeholder="Temporary password"
+            required
+            class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-semibold text-slate-300">New Password *</label>
+          <input
+            type="password"
+            [(ngModel)]="newPasswordInput"
+            name="newPasswordInput"
+            placeholder="At least 6 characters"
+            required
+            class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-semibold text-slate-300">Confirm New Password *</label>
+          <input
+            type="password"
+            [(ngModel)]="confirmNewPasswordInput"
+            name="confirmNewPasswordInput"
+            placeholder="Re-enter new password"
+            required
+            class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div *ngIf="passwordChangeError" class="bg-rose-950/40 border border-rose-500/50 text-rose-300 p-2.5 rounded-xl text-xs flex items-center gap-2">
+          <span>⚠️ {{ passwordChangeError }}</span>
+        </div>
+
+        <div class="flex justify-end gap-2.5 mt-2">
+          <button
+            type="button"
+            (click)="closePasswordChangeModal()"
+            class="px-4 py-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold cursor-pointer transition-colors">
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl border-none bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition-colors shadow-lg shadow-indigo-600/25">
+            Save Password & Log In
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!-- MODAL: Email & OTP Password Reset                    -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div
+    *ngIf="showForgotPasswordModal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    (click)="closeForgotPasswordModal()">
+    <div
+      class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-100"
+      (click)="$event.stopPropagation()">
+
+      <div class="flex justify-between items-start mb-4">
+        <div>
+          <span class="text-[11px] uppercase font-bold tracking-wider text-indigo-400">
+            Step {{ forgotStep === 'EMAIL' ? '1 of 3' : (forgotStep === 'OTP' ? '2 of 3' : '3 of 3') }} • Account Recovery
+          </span>
+          <h3 class="text-lg font-bold text-white mt-0.5">
+            {{ forgotStep === 'EMAIL' ? '🔒 Password Reset Request' : (forgotStep === 'OTP' ? '📧 Verify Email OTP' : '🔑 Set New Password') }}
+          </h3>
+        </div>
+        <button
+          type="button"
+          (click)="closeForgotPasswordModal()"
+          class="text-slate-400 hover:text-white bg-transparent border-none text-lg cursor-pointer p-1">
+          ✕
+        </button>
+      </div>
+
+      <!-- STEP 1: Enter Email -->
+      <div *ngIf="forgotStep === 'EMAIL'">
+        <div class="bg-slate-800/60 border-l-4 border-indigo-500 p-3 rounded-lg text-xs leading-relaxed text-slate-300 mb-4">
+          Enter your registered <strong>email address</strong> below. A 6-digit One-Time Password (OTP) will be dispatched to your inbox.
+        </div>
+
+        <form (ngSubmit)="handleSendOtp()" class="flex flex-col gap-3.5">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold text-slate-300">Registered Email Address *</label>
+            <input
+              type="email"
+              [(ngModel)]="resetEmailInput"
+              name="resetEmailInput"
+              placeholder="e.g. v.sharma@iiotinfotech.com"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div *ngIf="resetErrMsg" class="bg-rose-950/40 border border-rose-500/50 text-rose-300 p-2.5 rounded-xl text-xs">
+            ⚠️ {{ resetErrMsg }}
+          </div>
+
+          <div class="flex justify-end gap-2.5 mt-2">
+            <button
+              type="button"
+              (click)="closeForgotPasswordModal()"
+              class="px-4 py-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold cursor-pointer transition-colors">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2 rounded-xl border-none bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition-colors shadow-lg shadow-indigo-600/25">
+              Send OTP to Email ➔
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- STEP 2: Enter OTP -->
+      <div *ngIf="forgotStep === 'OTP'">
+        <div class="bg-emerald-950/30 border border-emerald-500/40 text-emerald-300 p-3 rounded-xl text-xs leading-relaxed mb-4">
+          📧 OTP code sent to <strong class="text-white">{{ targetUserEmail }}</strong>.<br/>
+          <div class="mt-1 font-semibold text-emerald-400">
+            (Simulated OTP Code: <span class="font-mono bg-emerald-900/60 px-1.5 py-0.5 rounded text-white">{{ generatedOtp }}</span>)
+          </div>
+        </div>
+
+        <form (ngSubmit)="handleVerifyOtp()" class="flex flex-col gap-3.5">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold text-slate-300">Enter 6-Digit OTP Code *</label>
+            <input
+              type="text"
+              [(ngModel)]="resetOtpInput"
+              name="resetOtpInput"
+              placeholder="{{ generatedOtp }}"
+              maxlength="6"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-center text-lg tracking-widest focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div *ngIf="resetErrMsg" class="bg-rose-950/40 border border-rose-500/50 text-rose-300 p-2.5 rounded-xl text-xs">
+            ⚠️ {{ resetErrMsg }}
+          </div>
+
+          <div class="flex justify-between items-center mt-2">
+            <button
+              type="button"
+              (click)="forgotStep = 'EMAIL'"
+              class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold cursor-pointer transition-colors">
+              ← Back
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2 rounded-xl border-none bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition-colors shadow-lg shadow-indigo-600/25">
+              Verify OTP ➔
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- STEP 3: Enter New Password -->
+      <div *ngIf="forgotStep === 'NEW_PASSWORD'">
+        <div class="bg-indigo-950/40 border border-indigo-500/40 text-indigo-300 p-3 rounded-xl text-xs leading-relaxed mb-4">
+          ✅ OTP verified! Create a new password for account <strong class="text-white">{{ targetUsername }}</strong>.
+        </div>
+
+        <form (ngSubmit)="handleFinalPasswordReset()" class="flex flex-col gap-3.5">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold text-slate-300">New Password *</label>
+            <input
+              type="password"
+              [(ngModel)]="resetNewPasswordInput"
+              name="resetNewPasswordInput"
+              placeholder="At least 6 characters"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold text-slate-300">Confirm New Password *</label>
+            <input
+              type="password"
+              [(ngModel)]="resetConfirmPasswordInput"
+              name="resetConfirmPasswordInput"
+              placeholder="Re-enter new password"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div *ngIf="resetErrMsg" class="bg-rose-950/40 border border-rose-500/50 text-rose-300 p-2.5 rounded-xl text-xs">
+            ⚠️ {{ resetErrMsg }}
+          </div>
+
+          <div class="flex justify-end gap-2.5 mt-2">
+            <button
+              type="button"
+              (click)="closeForgotPasswordModal()"
+              class="px-4 py-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold cursor-pointer transition-colors">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2 rounded-xl border-none bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition-colors shadow-lg shadow-indigo-600/25">
+              Reset Password & Log In 🔑
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+</div>

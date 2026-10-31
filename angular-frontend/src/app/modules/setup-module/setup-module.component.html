@@ -1,0 +1,1499 @@
+<div class="setup-module-wrapper flex flex-col gap-5 w-full">
+  <!-- Top Header Row (Matching GRN Layout) -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="text-left">
+      <div class="flex items-center gap-2 mb-1.5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+          <app-icon [name]="activeCategory?.icon || 'settings'" [size]="14"></app-icon>
+          <span>{{ activeCategory?.title }}</span>
+        </span>
+      </div>
+      <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white m-0">Master Setup Engine (24-Screen Suite)</h2>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 m-0">Enterprise Oracle WMS rules engine, organization parameters, locators &amp; labeling setup</p>
+    </div>
+    <div class="flex items-center gap-2.5 flex-wrap flex-shrink-0">
+      <p-button
+        [label]="auditLoading ? 'Auditing Architecture...' : 'Audit Hierarchy Integrity'"
+        icon="pi pi-shield"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        (onClick)="runHierarchyAudit()"
+        [disabled]="auditLoading"
+      ></p-button>
+      <p-button
+        [label]="'Add ' + currentScreenName"
+        icon="pi pi-plus"
+        severity="primary"
+        size="small"
+        (onClick)="openCreateModal()"
+      ></p-button>
+    </div>
+  </div>
+
+  <!-- Unified Search & Stats Toolbar (Matching GRN Layout) -->
+  <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-xs">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <!-- Search Input with PrimeNG pInputText -->
+      <div class="relative flex-1 sm:max-w-md">
+        <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+        <input
+          type="text"
+          pInputText
+          [(ngModel)]="searchQuery"
+          placeholder="Filter configurations by code, name, status, or parameters..."
+          class="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
+
+      <!-- Right Side: Active Screen & Records Badge -->
+      <div class="flex items-center gap-2.5 flex-wrap flex-shrink-0">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-300">
+          <i class="pi pi-sliders-h text-indigo-500 text-xs"></i>
+          <span>Screen: <strong class="text-slate-900 dark:text-white">{{ currentScreenName }}</strong></span>
+        </div>
+        <p-tag [value]="activeRecords.length + ' Records'" severity="info" styleClass="text-xs font-semibold px-2.5 py-1 rounded-lg"></p-tag>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Grid Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-5 items-start">
+    <!-- Left Navigation: Screen Selector Sidebar Card -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-3">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <app-icon [name]="activeCategory?.icon || 'settings'" [size]="16"></app-icon>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">{{ activeCategory?.title }}</span>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+          {{ activeCategory?.screens?.length || 0 }} screens
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <button
+          *ngFor="let scr of activeCategory?.screens"
+          [class.active]="activeScreenId === scr.id"
+          [ngClass]="activeScreenId === scr.id ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 font-medium border border-transparent'"
+          class="flex items-center justify-between gap-2 w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all cursor-pointer group"
+          (click)="selectScreen(scr.id)"
+        >
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="pi" [ngClass]="activeScreenId === scr.id ? 'pi-check-circle text-white' : 'pi-circle text-slate-300 dark:text-slate-600'"></i>
+            <span class="truncate">{{ scr.name }}</span>
+          </div>
+          <span
+            class="text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0"
+            [ngClass]="activeScreenId === scr.id ? 'bg-indigo-700 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-700'"
+          >
+            {{ (records[scr.id]?.length || 0) }}
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Main Configuration Area Card -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl p-5 md:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">{{ currentScreenName }}</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 m-0">Active configuration register for {{ activeCategory?.title }}</p>
+        </div>
+        <p-button
+          [label]="'Add ' + currentScreenName"
+          icon="pi pi-plus"
+          size="small"
+          severity="primary"
+          (onClick)="openCreateModal()"
+        ></p-button>
+      </div>
+
+      <!-- 9-Level Multi-Segment Location Hierarchy Flowchart Banner -->
+      <div *ngIf="activeScreenId === 'locationHierarchy'" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-xs">
+        <div class="font-bold text-xs text-slate-900 dark:text-white mb-2.5 flex items-center gap-2">
+          <span>📍 9-Level Master Location &amp; Micro-Item Tracking Hierarchy</span>
+        </div>
+        <div class="flex gap-2 items-center flex-wrap text-[11px] font-bold mb-3">
+          <span class="bg-slate-900 text-white px-2.5 py-1 rounded-lg">🏢 Org</span>
+          <span class="text-slate-400">➔</span>
+          <span class="bg-indigo-700 text-white px-2.5 py-1 rounded-lg">📦 Subinventory</span>
+          <span class="text-slate-400">➔</span>
+          <span class="bg-teal-700 text-white px-2.5 py-1 rounded-lg">🧭 Zone / SL</span>
+          <span class="text-slate-400">➔</span>
+          <span class="bg-blue-600 text-white px-2.5 py-1 rounded-lg">🪜 Aisle / Rack</span>
+          <span class="text-slate-400">➔</span>
+          <span class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg">📊 Layer</span>
+          <span class="text-slate-400">➔</span>
+          <span class="bg-sky-600 text-white px-2.5 py-1 rounded-lg">📍 Locator</span>
+          <span class="text-slate-400">➔</span>
+          <span class="bg-amber-600 text-white px-2.5 py-1 rounded-lg">🛍️ Outer LPN</span>
+          <span class="text-slate-400">➔</span>
+          <span class="bg-purple-600 text-white px-2.5 py-1 rounded-lg">💼 Inner LPN</span>
+          <span class="text-slate-400">➔</span>
+          <span class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg">🏷️ Item SKU</span>
+        </div>
+        <div class="text-[11px] text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700">
+          ℹ️ <strong>Multi-Segment Code Segmenting:</strong> Locators support 6-segment delimiters (e.g.
+          <code class="font-mono text-indigo-600 dark:text-indigo-400 font-bold">01.02.SL1.R02.L03.b</code>) with 3D
+          Coordinates $(X,Y,Z)$, enabling granular micro-level item tracking from physical rack structure down to individual serialized items.
+        </div>
+      </div>
+
+      <!-- PO Approval Matrix Tier Overview Banner -->
+      <div *ngIf="activeScreenId === 'poApprovalMatrix'" class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs">
+        <div class="font-bold text-xs text-emerald-900 dark:text-emerald-200 mb-2.5 flex items-center gap-2">
+          <span>⚖️ Multi-Tier Purchase Order Financial Approval Governance Matrix</span>
+        </div>
+        <div class="flex gap-2 items-center flex-wrap text-[11px] font-bold mb-3">
+          <span class="bg-sky-600 text-white px-2.5 py-1 rounded-lg">Tier 1: Up to ₹50,000 (Supervisor)</span>
+          <span class="text-emerald-700 dark:text-emerald-400">➔</span>
+          <span class="bg-blue-600 text-white px-2.5 py-1 rounded-lg">Tier 2: ₹50,001 - ₹5,00,000 (Manager)</span>
+          <span class="text-emerald-700 dark:text-emerald-400">➔</span>
+          <span class="bg-purple-600 text-white px-2.5 py-1 rounded-lg">Tier 3: ₹5,00,001 - ₹25,00,000 (Corporate)</span>
+          <span class="text-emerald-700 dark:text-emerald-400">➔</span>
+          <span class="bg-rose-600 text-white px-2.5 py-1 rounded-lg">Tier 4: &gt; ₹25,00,000 (Administrator)</span>
+        </div>
+        <div class="text-[11px] text-emerald-800 dark:text-emerald-300 bg-white dark:bg-slate-800 p-2.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
+          🛡️ <strong>Live RBAC Governance:</strong> When POs are submitted in Module #25, the system dynamically enforces the required approver role, facility scope, and review SLA according to these active threshold rules.
+        </div>
+      </div>
+
+      <!-- Enterprise Oracle WMS 3-Tier Device Topology & Milestone Routing Architecture Banner -->
+      <div *ngIf="activeCategoryKey === 'devices'" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 rounded-xl border border-indigo-800/40 shadow-md">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">⚡</span>
+            <h4 class="font-bold text-sm tracking-tight text-white m-0">Oracle WMS 3-Tier Contextual Device Resolution &amp; Spatial Topology</h4>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+            Automated Gateway Routing
+          </span>
+        </div>
+        <div class="flex gap-2 items-center flex-wrap text-[11px] font-semibold mb-4">
+          <span class="bg-indigo-600/90 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs">
+            <span>📍 Tier 1</span>
+            <span class="text-indigo-200">Locator / Workstation Match</span>
+          </span>
+          <span class="text-indigo-300 font-bold">➔</span>
+          <span class="bg-purple-600/90 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs">
+            <span>📦 Tier 2</span>
+            <span class="text-purple-200">Subinventory Default Device</span>
+          </span>
+          <span class="text-indigo-300 font-bold">➔</span>
+          <span class="bg-slate-700 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs">
+            <span>🌐 Tier 3</span>
+            <span class="text-slate-300">Site Fallback Printer</span>
+          </span>
+        </div>
+
+        <!-- Interactive Contextual Resolution Tester -->
+        <div class="bg-slate-950/70 p-4 rounded-xl border border-indigo-500/30">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+            <span class="text-xs font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="pi pi-play text-xs text-indigo-400"></i>
+              Live Milestone Hardware Resolution Simulator
+            </span>
+            <span class="text-[10px] text-slate-400 font-mono">/api/v1/devices/resolve-printer</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Business Milestone</label>
+              <select [(ngModel)]="simMilestone" class="w-full text-xs p-2 rounded-lg border border-slate-700 bg-slate-900 text-white font-medium focus:ring-1 focus:ring-indigo-500">
+                <option value="ON_RECEIPT">ON_RECEIPT (Inbound Pallet)</option>
+                <option value="ON_PUTAWAY">ON_PUTAWAY (Storage Putaway)</option>
+                <option value="ON_PICK">ON_PICK (Order Picking)</option>
+                <option value="ON_SHIP">ON_SHIP (Outbound Dispatch)</option>
+                <option value="ON_QC_DISPOSITION">ON_QC_DISPOSITION (QC Audit)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Subinventory</label>
+              <select [(ngModel)]="simSubinventory" class="w-full text-xs p-2 rounded-lg border border-slate-700 bg-slate-900 text-white font-medium focus:ring-1 focus:ring-indigo-500">
+                <option *ngFor="let opt of getOptionsForKey('subinventory')" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Stock Locator (Optional)</label>
+              <input type="text" [(ngModel)]="simLocator" placeholder="e.g. 02.01.SL1.R01.L02.c"
+                class="w-full text-xs p-2 rounded-lg border border-slate-700 bg-slate-900 text-white font-mono focus:ring-1 focus:ring-indigo-500" />
+            </div>
+            <div class="flex items-end">
+              <p-button
+                label="Simulate Resolution"
+                icon="pi pi-bolt"
+                severity="primary"
+                size="small"
+                styleClass="w-full"
+                (onClick)="testResolvePrinter()"
+                [loading]="simLoading"
+              ></p-button>
+            </div>
+          </div>
+
+          <!-- Simulation Result Banner -->
+          <div *ngIf="simResult" class="p-3 rounded-lg border text-xs flex items-center justify-between flex-wrap gap-2 transition-all"
+            [ngClass]="simResult.isFallback ? 'bg-amber-950/40 border-amber-500/40 text-amber-200' : 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200'">
+            <div class="flex items-center gap-2">
+              <span class="text-base">{{ simResult.isFallback ? '⚠️' : '✅' }}</span>
+              <div>
+                <strong>Resolved Hardware: {{ simResult.printerName }} ({{ simResult.printerId }})</strong>
+                <div class="text-[11px] opacity-80">{{ simResult.message }}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 font-mono text-[11px] bg-slate-900 px-2.5 py-1 rounded-md border border-slate-700">
+              <span>IP: {{ simResult.ipAddress }}:{{ simResult.port }}</span>
+              <span>•</span>
+              <span class="text-indigo-400">Format: {{ simResult.formatCode }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PrimeNG Unified Data Table (For All 24 Setup Screens) -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+        <p-table
+          [value]="activeRecords"
+          [paginator]="activeRecords.length > 10"
+          [rows]="10"
+          [responsiveLayout]="'scroll'"
+          styleClass="p-datatable-sm p-datatable-striped"
+        >
+          <ng-template pTemplate="header">
+            <tr class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700">
+              <th *ngFor="let col of RecordKeys" class="py-3 px-3 text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                {{ formatHeader(col) }}
+              </th>
+              <th class="py-3 px-3 text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-right" style="width: 110px;">
+                ACTIONS
+              </th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-rec>
+            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-100 dark:border-slate-800">
+              <td *ngFor="let col of RecordKeys" class="py-2.5 px-3 text-xs">
+                <!-- Status & Boolean Tags -->
+                <ng-container *ngIf="rec[col] === 'Active' || rec[col] === 'Yes' || rec[col] === true || rec[col] === 'Inactive' || rec[col] === 'No' || rec[col] === false || rec[col] === 'Blocked' || rec[col] === 'QC-HOLD' || rec[col] === 'Draft'">
+                  <p-tag
+                    [value]="rec[col] === true ? 'Yes' : (rec[col] === false ? 'No' : rec[col])"
+                    [severity]="getStatusSeverity(rec[col])"
+                    styleClass="text-[11px] font-bold px-2 py-0.5 rounded-full"
+                  ></p-tag>
+                </ng-container>
+
+                <!-- Device Type Tag -->
+                <ng-container *ngIf="col === 'deviceType'">
+                  <p-tag [value]="rec[col]" [severity]="getDeviceTypeSeverity(rec[col])" styleClass="text-[10px] font-mono font-bold"></p-tag>
+                </ng-container>
+
+                <!-- Oracle WMS 3-Mode Print Tag -->
+                <ng-container *ngIf="col === 'printMode' || col === 'preferredPrintMode'">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold"
+                    [ngClass]="{
+                      'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-300 dark:border-sky-800': rec[col] === 'RAW_SOCKET',
+                      'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800': rec[col] === 'XML_FILE_DROP',
+                      'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-300 dark:border-purple-800': rec[col] === 'XML_DIRECT_SOCKET'
+                    }">
+                    {{ rec[col] === 'RAW_SOCKET' ? '⚡ Mode A: Socket' : (rec[col] === 'XML_FILE_DROP' ? '📁 Mode B: Spooler' : (rec[col] === 'XML_DIRECT_SOCKET' ? '🖨️ Mode C: Zebra XML' : rec[col])) }}
+                  </span>
+                </ng-container>
+
+                <!-- Milestone Tag -->
+                <ng-container *ngIf="col === 'businessMilestone'">
+                  <p-tag [value]="rec[col]" [severity]="getMilestoneSeverity(rec[col])" styleClass="text-[10px] font-mono font-bold"></p-tag>
+                </ng-container>
+
+                <!-- Tier Level Badge -->
+                <ng-container *ngIf="col === 'level'">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                    Tier {{ rec[col] }}
+                  </span>
+                </ng-container>
+
+                <!-- Currency Amount -->
+                <ng-container *ngIf="col === 'minAmount' || col === 'maxAmount'">
+                  <span class="font-mono font-bold text-slate-900 dark:text-white">
+                    ₹{{ rec[col] | number:'1.0-2' }}
+                  </span>
+                </ng-container>
+
+                <!-- SLA Hours -->
+                <ng-container *ngIf="col === 'slaHours'">
+                  <span class="font-semibold text-slate-700 dark:text-slate-300">
+                    {{ rec[col] }} Hours
+                  </span>
+                </ng-container>
+
+                <!-- Approver Role -->
+                <ng-container *ngIf="col === 'approverRole'">
+                  <span class="font-bold text-slate-900 dark:text-slate-100">
+                    {{ rec[col] }}
+                  </span>
+                </ng-container>
+
+                <!-- Standard Code / ID Column -->
+                <ng-container *ngIf="col !== 'deviceType' && col !== 'printMode' && col !== 'preferredPrintMode' && col !== 'businessMilestone' && col !== 'level' && col !== 'minAmount' && col !== 'maxAmount' && col !== 'slaHours' && col !== 'approverRole' && rec[col] !== 'Active' && rec[col] !== 'Inactive' && rec[col] !== 'Blocked' && rec[col] !== 'QC-HOLD' && rec[col] !== 'Draft' && rec[col] !== 'Yes' && rec[col] !== 'No' && rec[col] !== true && rec[col] !== false">
+                  <span [ngClass]="col.toLowerCase().includes('code') || col.toLowerCase().includes('id') || col.toLowerCase().includes('ip') ? 'font-mono font-semibold text-slate-800 dark:text-slate-200' : 'text-slate-700 dark:text-slate-300'">
+                    {{ rec[col] }}
+                  </span>
+                </ng-container>
+              </td>
+
+              <!-- Action Buttons -->
+              <td class="py-2.5 px-3 text-right">
+                <div class="flex items-center justify-end gap-1.5">
+                  <p-button
+                    *ngIf="activeScreenId === 'deviceSpatialMappings'"
+                    icon="pi pi-print"
+                    severity="help"
+                    [outlined]="true"
+                    size="small"
+                    styleClass="!w-7 !h-7 !p-0"
+                    (onClick)="openTestPrint(rec)"
+                    pTooltip="Test Hardware Print Job (3-Mode Execution)"
+                    tooltipPosition="top"
+                  ></p-button>
+                  <p-button
+                    icon="pi pi-pencil"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    styleClass="!w-7 !h-7 !p-0"
+                    (onClick)="openEditModal(rec)"
+                    pTooltip="Edit Record"
+                    tooltipPosition="top"
+                  ></p-button>
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [outlined]="true"
+                    size="small"
+                    styleClass="!w-7 !h-7 !p-0"
+                    (onClick)="deleteRecord(rec.id)"
+                    pTooltip="Delete Record"
+                    tooltipPosition="top"
+                  ></p-button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td [attr.colspan]="RecordKeys.length + 1" class="py-12 text-center">
+                <div class="flex flex-col items-center justify-center gap-2">
+                  <i class="pi pi-inbox text-3xl text-slate-400"></i>
+                  <p class="text-xs text-slate-500 font-medium m-0">No configurations found for {{ currentScreenName }}.</p>
+                  <p-button [label]="'Add ' + currentScreenName" icon="pi pi-plus" size="small" severity="primary" (onClick)="openCreateModal()"></p-button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Record Modal Dialog (Matching GRN PrimeNG Dialog) -->
+  <p-dialog
+    [(visible)]="showCreateModal"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '980px' }"
+    styleClass="p-dialog-modern"
+  >
+    <ng-template pTemplate="header">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 uppercase tracking-wider border border-indigo-200 dark:border-indigo-800">
+          {{ editingRecord ? 'Edit Configuration' : 'New Setup Record' }}
+        </span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">{{ currentScreenName }}</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div class="flex flex-col gap-4 py-2">
+        <!-- Validation Error Alert Banner -->
+        <div *ngIf="validationErrorMessage" class="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 text-xs text-rose-900 dark:text-rose-200 flex items-center gap-2">
+          <i class="pi pi-exclamation-triangle text-base text-rose-600"></i>
+          <div>
+            <strong>Validation Error:</strong> {{ validationErrorMessage }}
+          </div>
+        </div>
+
+        <!-- 1. Dedicated Organization & Org Parameters Form -->
+        <ng-container *ngIf="activeScreenId === 'organizations'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1.5 border-b border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
+              <i class="pi pi-building text-indigo-500"></i> Warehouse Identity &amp; Type
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">WAREHOUSE CODE *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['code']" placeholder="e.g. WH-CFS-BHIWANDI" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">WAREHOUSE NAME *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['name']" placeholder="e.g. CFS Bhiwandi Cold Hub" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">SHORT NAME</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['shortName']" placeholder="e.g. BHIWANDI" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">WAREHOUSE TYPE *</label>
+                <select [(ngModel)]="newRecord['type']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('type')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">STATUS LIFECYCLE *</label>
+                <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('status')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">FACILITY DESCRIPTION</label>
+              <input type="text" pInputText [(ngModel)]="newRecord['description']" placeholder="e.g. Primary cold chain distribution center" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white" />
+            </div>
+          </div>
+
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1.5 border-b border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
+              <i class="pi pi-map-marker text-indigo-500"></i> Location &amp; System Parameters
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">PHYSICAL ADDRESS</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['address']" placeholder="e.g. Bhiwandi-Kalyan Expressway, MH" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">TIMEZONE</label>
+                <select [(ngModel)]="newRecord['timezone']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('timezone')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">DEFAULT COST GROUP</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['defaultCostGroup']" placeholder="e.g. COLD-STD" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">LPN PREFIX</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['lpnPrefix']" placeholder="e.g. LPN-BHW" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">LOCATOR CONTROL</label>
+                <select [(ngModel)]="newRecord['locatorControl']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('locatorcontrol')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">WMS ENABLED</label>
+                <select [(ngModel)]="newRecord['wmsEnabled']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('wmsenabled')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 2. Dedicated 9-Level Location Hierarchy & Micro-Item Tracking Form -->
+        <ng-container *ngIf="activeScreenId === 'locationHierarchy'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1.5 border-b border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
+              <i class="pi pi-sitemap text-indigo-500"></i> Structural Parent Nodes (Levels 1 to 5)
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">1. WAREHOUSE ORGANIZATION</label>
+                <select [(ngModel)]="newRecord['organization']" (change)="onMasterSelectionChange()" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('organization')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">2. SUBINVENTORY / SUBLOCATION</label>
+                <select [(ngModel)]="newRecord['subinventory']" (change)="onMasterSelectionChange()" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('subinventory')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">3. ZONE / STORAGE LINE (SL)</label>
+                <select [(ngModel)]="newRecord['zoneStorageLine']" (change)="onMasterSelectionChange()" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('zonestorageline')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">4. AISLE / RACK</label>
+                <select [(ngModel)]="newRecord['aisleRack']" (change)="onMasterSelectionChange()" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('aislerack')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">5. RACK LEVEL / LAYER</label>
+                <select [(ngModel)]="newRecord['rackLevelLayer']" (change)="onMasterSelectionChange()" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('racklevellayer')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Level 6: 6-Segment Delimiter Code Builder -->
+          <div class="bg-indigo-50/60 dark:bg-indigo-950/40 p-4 rounded-xl border border-indigo-200 dark:border-indigo-800 flex flex-col gap-3">
+            <div class="flex items-center justify-between flex-wrap gap-2 pb-1.5 border-b border-indigo-200 dark:border-indigo-800">
+              <span class="text-[11px] font-bold text-indigo-900 dark:text-indigo-200 uppercase tracking-wider">
+                6. Stock Locator (6-Segment Delimiter Code)
+              </span>
+              <span class="font-mono text-xs bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-md shadow-xs">
+                Preview: {{ segmentAisle || '00' }}.{{ segmentBay || '00' }}.{{ segmentStorageLine || 'SL1' }}.{{ segmentRack || 'R01' }}.{{ segmentLayer || 'L01' }}.{{ segmentBin || 'a' }}
+              </span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">AISLE</label>
+                <input type="text" pInputText [(ngModel)]="segmentAisle" (input)="updateHierarchyLocatorCode()" placeholder="01" class="w-full text-xs p-2 text-center font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">BAY</label>
+                <input type="text" pInputText [(ngModel)]="segmentBay" (input)="updateHierarchyLocatorCode()" placeholder="02" class="w-full text-xs p-2 text-center font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">LINE (SL)</label>
+                <input type="text" pInputText [(ngModel)]="segmentStorageLine" (input)="updateHierarchyLocatorCode()" placeholder="SL1" class="w-full text-xs p-2 text-center font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">RACK</label>
+                <input type="text" pInputText [(ngModel)]="segmentRack" (input)="updateHierarchyLocatorCode()" placeholder="R02" class="w-full text-xs p-2 text-center font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">LAYER</label>
+                <input type="text" pInputText [(ngModel)]="segmentLayer" (input)="updateHierarchyLocatorCode()" placeholder="L03" class="w-full text-xs p-2 text-center font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">BIN SLOT</label>
+                <input type="text" pInputText [(ngModel)]="segmentBin" (input)="updateHierarchyLocatorCode()" placeholder="b" class="w-full text-xs p-2 text-center font-mono font-bold" />
+              </div>
+            </div>
+
+            <!-- 3D Spatial Coordinates -->
+            <div class="pt-2 border-t border-indigo-200/60 dark:border-indigo-800/60">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">3D Spatial Coordinates (X, Y, Z)</span>
+                <span class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">X: {{ coordX }}m, Y: {{ coordY }}m, Z: {{ coordZ }}m</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">X (Meters)</label>
+                  <input type="text" pInputText [(ngModel)]="coordX" (input)="updateHierarchyCoordXYZ()" placeholder="10.5" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">Y (Meters)</label>
+                  <input type="text" pInputText [(ngModel)]="coordY" (input)="updateHierarchyCoordXYZ()" placeholder="4.2" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">Z (Meters)</label>
+                  <input type="text" pInputText [(ngModel)]="coordZ" (input)="updateHierarchyCoordXYZ()" placeholder="1.8" class="w-full text-xs p-2 font-mono" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Levels 7, 8 & 9: Containers & Micro-Item Tracking -->
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1.5 border-b border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
+              <i class="pi pi-box text-indigo-500"></i> Micro-Item Storage &amp; Serial Tracking (Levels 7 to 9)
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">7. OUTER LPN / TOTE CONTAINER</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['outerLpn']" placeholder="e.g. TOTE-9901" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">8. NESTED INNER LPN / BAG</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['innerLpn']" placeholder="e.g. BAG-0042" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">9. SMALL ITEM / SKU</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['itemSku']" placeholder="e.g. VIAL-101 (Vaccine 5ml)" class="w-full text-xs p-2.5 rounded-lg border font-semibold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">SERIAL NUMBER</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['serialNumber']" placeholder="e.g. SN-88219" class="w-full text-xs p-2.5 rounded-lg border font-mono" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">STATUS</label>
+                <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                  <option value="Blocked">Blocked</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 3. Dedicated Subinventories / Sublocations Form -->
+        <ng-container *ngIf="activeScreenId === 'subinventories'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">SUBINVENTORY CODE *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['code']" placeholder="e.g. COLD_ZONE" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">SUBINVENTORY TYPE *</label>
+                <select [(ngModel)]="newRecord['type']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option value="Storage">Storage</option>
+                  <option value="Receiving">Receiving</option>
+                  <option value="Staging">Staging</option>
+                  <option value="Shipping">Shipping</option>
+                  <option value="Quarantine">Quarantine</option>
+                  <option value="Inspection">Inspection</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">DESCRIPTION *</label>
+              <input type="text" pInputText [(ngModel)]="newRecord['description']" placeholder="e.g. Chilled Storage (+2°C to +8°C)" class="w-full text-xs p-2.5 rounded-lg border" />
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">DEFAULT COST GROUP</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['defaultCostGroup']" placeholder="e.g. COLD-STD" class="w-full text-xs p-2.5 rounded-lg border font-mono" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">LOCATOR CONTROLLED *</label>
+                <select [(ngModel)]="newRecord['locatorControlled']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">STATUS</label>
+                <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 4. Dedicated Zones & Storage Lines Form -->
+        <ng-container *ngIf="activeScreenId === 'zones'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">ZONE CODE *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['zoneCode']" placeholder="e.g. ZONE-A" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">STORAGE LINE (SL) *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['storageLine']" placeholder="e.g. LINE-01" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">ZONE DESCRIPTION</label>
+              <input type="text" pInputText [(ngModel)]="newRecord['description']" placeholder="e.g. Fast Pick Conveyor Line A" class="w-full text-xs p-2.5 rounded-lg border" />
+            </div>
+
+            <!-- Dimensions & Limits Box -->
+            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+              <div class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                <span>📐 Physical Dimensions &amp; Volumetric Calculation</span>
+                <span class="text-indigo-600 dark:text-indigo-400 font-mono">Vol: {{ newRecord['volume_m3'] || 0 }} m³</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2.5">
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">LENGTH (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['length_m']" (input)="calculateSetupVolume()" placeholder="25.0" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">WIDTH (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['width_m']" (input)="calculateSetupVolume()" placeholder="12.0" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">HEIGHT (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['height_m']" (input)="calculateSetupVolume()" placeholder="10.0" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">VOLUME (m³)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['volume_m3']" readonly class="w-full text-xs p-2 font-mono font-bold bg-slate-100 dark:bg-slate-900" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">MAX WEIGHT CAPACITY (kg)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['max_weight_capacity_kg']" placeholder="50000" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">TOTAL CAPACITY (UNITS)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['total_capacity_units']" placeholder="5000" class="w-full text-xs p-2 font-mono" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">STATUS</label>
+              <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 5. Dedicated Aisles & Racks Form -->
+        <ng-container *ngIf="activeScreenId === 'aisleRacks'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">AISLE CODE *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['aisleCode']" placeholder="e.g. AISLE-01" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">RACK CODE *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['rackCode']" placeholder="e.g. RACK-02" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+              <div class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                <span>📐 Rack Structure Physical Limits</span>
+                <span class="text-indigo-600 dark:text-indigo-400 font-mono">Vol: {{ newRecord['volume_m3'] || 0 }} m³</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2.5">
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">LENGTH (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['length_m']" (input)="calculateSetupVolume()" placeholder="3.6" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">WIDTH (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['width_m']" (input)="calculateSetupVolume()" placeholder="1.2" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">HEIGHT (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['height_m']" (input)="calculateSetupVolume()" placeholder="8.0" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">VOLUME (m³)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['volume_m3']" readonly class="w-full text-xs p-2 font-mono font-bold bg-slate-100 dark:bg-slate-900" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">MAX WEIGHT CAPACITY (kg)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['max_weight_capacity_kg']" placeholder="12000" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">TOTAL CAPACITY (UNITS)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['total_capacity_units']" placeholder="600" class="w-full text-xs p-2 font-mono" />
+                </div>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">STATUS</label>
+              <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 6. Dedicated Rack Levels & Layers Form -->
+        <ng-container *ngIf="activeScreenId === 'rackLayers'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">LAYER CODE *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['layerCode']" placeholder="e.g. LAYER-01" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">LAYER TYPE</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['type']" placeholder="e.g. Ground Pallet Tier" class="w-full text-xs p-2.5 rounded-lg border font-medium" />
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+              <div class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                <span>📐 Tier Shelf Physical Clearance &amp; Constraints</span>
+                <span class="text-indigo-600 dark:text-indigo-400 font-mono">Vol: {{ newRecord['volume_m3'] || 0 }} m³</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2.5">
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">LENGTH (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['length_m']" (input)="calculateSetupVolume()" placeholder="3.6" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">WIDTH (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['width_m']" (input)="calculateSetupVolume()" placeholder="1.0" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">HEIGHT (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['height_m']" (input)="calculateSetupVolume()" placeholder="1.8" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">VOLUME (m³)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['volume_m3']" readonly class="w-full text-xs p-2 font-mono font-bold bg-slate-100 dark:bg-slate-900" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">MAX WEIGHT CAPACITY (kg)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['max_weight_capacity_kg']" placeholder="3000" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">TOTAL CAPACITY (UNITS)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['total_capacity_units']" placeholder="150" class="w-full text-xs p-2 font-mono" />
+                </div>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">STATUS</label>
+              <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 7. Dedicated Stock Locators / Bin Slots Form -->
+        <ng-container *ngIf="activeScreenId === 'locators'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">LOCATOR CODE *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['code']" placeholder="e.g. BIN-CHAMBER-01-A01" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">SUBINVENTORY *</label>
+                <select [(ngModel)]="newRecord['subinventory']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('subinventory')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+              <div class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                <span>📐 Bin Slot 3D Volumetric Fit Limits</span>
+                <span class="text-indigo-600 dark:text-indigo-400 font-mono">Vol: {{ newRecord['volume_m3'] || 0 }} m³</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2.5">
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">LENGTH (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['length_m']" (input)="calculateSetupVolume()" placeholder="1.2" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">WIDTH (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['width_m']" (input)="calculateSetupVolume()" placeholder="1.0" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">HEIGHT (m)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['height_m']" (input)="calculateSetupVolume()" placeholder="1.8" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">VOLUME (m³)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['volume_m3']" readonly class="w-full text-xs p-2 font-mono font-bold bg-slate-100 dark:bg-slate-900" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">MAX LOAD (kg)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['max_weight_kg']" placeholder="1000" class="w-full text-xs p-2 font-mono" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-semibold text-slate-500 block mb-0.5">CAPACITY (UNITS)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['capacity_units']" (input)="newRecord['capacityUnits'] = newRecord['capacity_units']" placeholder="50" class="w-full text-xs p-2 font-mono" />
+                </div>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">STATUS</label>
+              <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 8. Dedicated PO Approval Matrix Form -->
+        <ng-container *ngIf="activeScreenId === 'poApprovalMatrix'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">RULE CODE *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['ruleCode']" placeholder="e.g. PO-APPR-T1" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">APPROVAL TIER / LEVEL *</label>
+                <select [(ngModel)]="newRecord['level']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option value="1">Tier 1 (Operational Level)</option>
+                  <option value="2">Tier 2 (Facility Manager Level)</option>
+                  <option value="3">Tier 3 (Corporate Head Level)</option>
+                  <option value="4">Tier 4 (Executive Administrator Level)</option>
+                  <option value="5">Tier 5 (Custom Board Level)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">MIN ORDER VALUE (₹) *</label>
+                <input type="number" pInputText [(ngModel)]="newRecord['minAmount']" placeholder="0" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">MAX ORDER VALUE (₹) *</label>
+                <input type="number" pInputText [(ngModel)]="newRecord['maxAmount']" placeholder="500000" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">REQUIRED APPROVER ROLE *</label>
+                <select [(ngModel)]="newRecord['approverRole']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                  <option value="Warehouse Supervisor">Warehouse Supervisor</option>
+                  <option value="Warehouse Manager">Warehouse Manager</option>
+                  <option value="Corporate">Corporate</option>
+                  <option value="Administrator">Administrator</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">FACILITY SCOPE (SITE) *</label>
+                <select [(ngModel)]="newRecord['site']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium cursor-pointer">
+                  <option value="All Sites">All Sites</option>
+                  <option value="CFS Bhiwandi">CFS Bhiwandi</option>
+                  <option value="Noida Sec-15">Noida Sec-15</option>
+                  <option value="Noida Sec-62">Noida Sec-62</option>
+                  <option value="CFS Mumbai Hub">CFS Mumbai Hub</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">SLA REVIEW TIME (HOURS) *</label>
+                <select [(ngModel)]="newRecord['slaHours']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium cursor-pointer">
+                  <option value="4">4 Hours (Urgent Express)</option>
+                  <option value="12">12 Hours (Same Day)</option>
+                  <option value="24">24 Hours (Standard 1-Day)</option>
+                  <option value="48">48 Hours (Corporate 2-Day)</option>
+                  <option value="72">72 Hours (Executive Review)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">AUTO-APPROVAL ALLOWED</label>
+                <select [(ngModel)]="newRecord['autoApprovalAllowed']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option value="No">No (Manual Review Mandatory)</option>
+                  <option value="Yes">Yes (Auto-Approve Contracted Items)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">RULE DESCRIPTION &amp; POLICY NOTES</label>
+              <input type="text" pInputText [(ngModel)]="newRecord['description']" placeholder="e.g. Tier 1: Routine procurement threshold" class="w-full text-xs p-2.5 rounded-lg border" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">STATUS</label>
+              <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 9. Dedicated Spatial Device Registration Form -->
+        <ng-container *ngIf="activeScreenId === 'deviceSpatialMappings'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">DEVICE IDENTIFIER *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['deviceId']" placeholder="e.g. PRN-RCV-01 or RFID-IN-01" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">DEVICE NAME *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['deviceName']" placeholder="e.g. Receiving Dock Thermal Barcode Printer 1" class="w-full text-xs p-2.5 rounded-lg border font-semibold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">DEVICE TYPE *</label>
+                <select [(ngModel)]="newRecord['deviceType']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option value="PRINTER">PRINTER (Thermal Barcode)</option>
+                  <option value="RFID_PORTAL">RFID_PORTAL (Passive Antenna)</option>
+                  <option value="RF_TERMINAL">RF_TERMINAL (Mobile Handheld)</option>
+                  <option value="IOT_SCALE">IOT_SCALE (Weighing Sensor)</option>
+                  <option value="IOT_SENSOR">IOT_SENSOR (BLE / Temp Logger)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">PRINT INTEGRATION MODE *</label>
+                <select [(ngModel)]="newRecord['printMode']" class="w-full text-xs p-2.5 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-indigo-50/50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 font-bold cursor-pointer">
+                  <option value="RAW_SOCKET">Mode A: Direct TCP/IP Socket (Port 9100)</option>
+                  <option value="XML_FILE_DROP">Mode B: Asynchronous XML Drop (Loftware/BarTender)</option>
+                  <option value="XML_DIRECT_SOCKET">Mode C: Direct XML-Enabled Zebra Native Parser</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">STATUS LIFECYCLE *</label>
+                <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">TARGET SUBINVENTORY *</label>
+                <select [(ngModel)]="newRecord['subinventoryCode']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('subinventory')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">TARGET LOCATOR / BIN (OPTIONAL PINNING)</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['locatorCode']" placeholder="Leave empty for zone default or enter locator" class="w-full text-xs p-2.5 rounded-lg border font-mono" />
+              </div>
+            </div>
+            <!-- Mode A & C: Network Direct IP/Port -->
+            <div *ngIf="newRecord['printMode'] !== 'XML_FILE_DROP'" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">IP ADDRESS / HOSTNAME *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['ipAddress']" placeholder="e.g. 192.168.10.45" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">NETWORK PORT *</label>
+                <input type="number" pInputText [(ngModel)]="newRecord['port']" placeholder="9100" class="w-full text-xs p-2.5 rounded-lg border font-mono" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">DEFAULT GATEWAY</label>
+                <select [(ngModel)]="newRecord['isDefault']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                  <option value="Yes">Yes (Default for Subinventory)</option>
+                  <option value="No">No (Specific Locator Only)</option>
+                </select>
+              </div>
+            </div>
+            <!-- Mode B: File Spooler Watch Directory -->
+            <div *ngIf="newRecord['printMode'] === 'XML_FILE_DROP'" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div class="md:col-span-2">
+                <label class="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider block mb-1">SPOOLER WATCH DIRECTORY (BAR TENDER / LOFTWARE) *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['spoolerDirectory']" placeholder="e.g. C:\WMS\Spooler\Pending or /var/wms/spool" class="w-full text-xs p-2.5 rounded-lg border border-amber-300 font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">DEFAULT GATEWAY</label>
+                <select [(ngModel)]="newRecord['isDefault']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                  <option value="Yes">Yes (Default for Subinventory)</option>
+                  <option value="No">No (Specific Locator Only)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 10. Dedicated Business Flow Milestone Label Routing Form -->
+        <ng-container *ngIf="activeScreenId === 'flowLabelAssignments'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">BUSINESS MILESTONE *</label>
+                <select [(ngModel)]="newRecord['businessMilestone']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                  <option value="ON_RECEIPT">ON_RECEIPT (Inbound Pallet GRN)</option>
+                  <option value="ON_PUTAWAY">ON_PUTAWAY (Storage Putaway / Bin)</option>
+                  <option value="ON_PICK">ON_PICK (Order Picking / Tote)</option>
+                  <option value="CARTON_PACK">CARTON_PACK (Outbound Carton Packing &amp; UCC-128)</option>
+                  <option value="DISPATCH">DISPATCH (Outbound Manifest &amp; Master BOL)</option>
+                  <option value="ON_CYCLE_COUNT">ON_CYCLE_COUNT (Inventory Audit)</option>
+                  <option value="ON_QC_DISPOSITION">ON_QC_DISPOSITION (QC Hold / Release)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">FLOW NAME *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['flowName']" placeholder="e.g. Inbound Pallet GRN LPN Labeling" class="w-full text-xs p-2.5 rounded-lg border font-semibold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">LABEL FORMAT CODE *</label>
+                <select [(ngModel)]="newRecord['formatCode']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold cursor-pointer">
+                  <option value="COLD-LPN-01">COLD-LPN-01 (Standard 4x6 Cold Chain LPN)</option>
+                  <option value="UCC-128-SHIPPING">UCC-128-SHIPPING (GS1/UCC-128 Carton Label)</option>
+                  <option value="MASTER-BOL-01">MASTER-BOL-01 (Bill of Lading Manifest)</option>
+                  <option value="COLD-LOC-01">COLD-LOC-01 (Rack Locator / Bin Label)</option>
+                  <option value="RFID-PALLET-EPC">RFID-PALLET-EPC (RFID EPC Gen2 Tag)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider block mb-1">PREFERRED PRINT MODE OVERRIDE</label>
+                <select [(ngModel)]="newRecord['preferredPrintMode']" class="w-full text-xs p-2.5 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold cursor-pointer">
+                  <option value="RAW_SOCKET">Mode A: Direct TCP/IP Socket (Port 9100)</option>
+                  <option value="XML_FILE_DROP">Mode B: Asynchronous XML Drop (Loftware/BarTender)</option>
+                  <option value="XML_DIRECT_SOCKET">Mode C: Direct XML-Enabled Zebra Native Parser</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">XML ROOT FORMAT NAME (FOR BARTENDER / FLASH)</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['xmlRootFormatName']" placeholder="e.g. COLD_LPN_FORMAT or UCC_128_COMPLIANCE" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">SUBINVENTORY SCOPE</label>
+                <select [(ngModel)]="newRecord['subinventoryFilter']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium cursor-pointer">
+                  <option value="">(All Subinventories / Global)</option>
+                  <option *ngFor="let opt of getOptionsForKey('subinventory')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">ROUTING STATUS *</label>
+              <select [(ngModel)]="newRecord['isActive']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                <option value="Yes">Active (Routing Enabled)</option>
+                <option value="No">Inactive (Disabled)</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 11. Dedicated Device Sessions Form -->
+        <ng-container *ngIf="activeScreenId === 'deviceSessions'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">OPERATOR USERNAME *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['userName']" placeholder="e.g. rf_operator_1" class="w-full text-xs p-2.5 rounded-lg border font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">USER ROLE</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['userRole']" placeholder="e.g. Forklift Operator" class="w-full text-xs p-2.5 rounded-lg border font-medium" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">TERMINAL IDENTIFIER *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['terminalIdentifier']" placeholder="e.g. RF-GUN-04" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">ASSIGNED MHE (FORKLIFT)</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['assignedEquipmentCode']" placeholder="e.g. FL-01" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">CURRENT SUBINVENTORY</label>
+                <select [(ngModel)]="newRecord['currentSubinventory']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey('subinventory')" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">SESSION STATUS</label>
+              <select [(ngModel)]="newRecord['isActive']" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+                <option value="Yes">Active Session</option>
+                <option value="No">Terminated</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 12. Generic Form Fallback for all other screens -->
+        <ng-container *ngIf="activeScreenId !== 'organizations' && activeScreenId !== 'locationHierarchy' && activeScreenId !== 'subinventories' && activeScreenId !== 'zones' && activeScreenId !== 'aisleRacks' && activeScreenId !== 'rackLayers' && activeScreenId !== 'locators' && activeScreenId !== 'poApprovalMatrix' && activeScreenId !== 'deviceSpatialMappings' && activeScreenId !== 'flowLabelAssignments' && activeScreenId !== 'deviceSessions'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div *ngFor="let key of RecordKeys" class="flex flex-col">
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">
+                  {{ formatHeader(key) }}
+                </label>
+
+                <!-- Select Dropdown for options, status, boolean -->
+                <select *ngIf="isDropdownKey(key)" [(ngModel)]="newRecord[key]" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium cursor-pointer">
+                  <option *ngFor="let opt of getOptionsForKey(key)" [value]="opt">{{ opt }}</option>
+                </select>
+
+                <!-- PrimeNG pInputText for other fields -->
+                <input *ngIf="!isDropdownKey(key)" type="text" pInputText [(ngModel)]="newRecord[key]" [placeholder]="'Enter ' + formatHeader(key)" class="w-full text-xs p-2.5 rounded-lg border" />
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-1">
+        <div>
+          <p-button
+            *ngIf="editingRecord"
+            label="Delete Record"
+            icon="pi pi-trash"
+            severity="danger"
+            [outlined]="true"
+            size="small"
+            (onClick)="deleteRecord(editingRecord.id); showCreateModal = false"
+          ></p-button>
+        </div>
+        <div class="flex items-center gap-2">
+          <p-button
+            label="Cancel"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="showCreateModal = false"
+          ></p-button>
+          <p-button
+            [label]="editingRecord ? 'Save Changes' : 'Save Setup Record'"
+            icon="pi pi-check"
+            severity="primary"
+            size="small"
+            (onClick)="saveRecord()"
+          ></p-button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Warehouse Hierarchy Architectural Integrity Audit Modal Dialog (PrimeNG p-dialog) -->
+  <p-dialog
+    [(visible)]="showHierarchyAuditModal"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '90vw', maxWidth: '850px' }"
+    styleClass="p-dialog-modern"
+  >
+    <ng-template pTemplate="header">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 uppercase tracking-wider border border-sky-200 dark:border-sky-800">
+          Architectural Compliance
+        </span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Warehouse Hierarchy Volumetric &amp; Capacity Integrity</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div class="flex flex-col gap-4 py-2">
+        <!-- Audit Summary KPI Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center">
+            <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">ZONES AUDITED</div>
+            <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ auditReport?.totalZones || 0 }}</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center">
+            <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">RACKS AUDITED</div>
+            <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ auditReport?.totalRacks || 0 }}</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center">
+            <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">TIER LAYERS AUDITED</div>
+            <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ auditReport?.totalLayers || 0 }}</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center">
+            <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">BINS / LOCATORS</div>
+            <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ auditReport?.totalBins || 0 }}</div>
+          </div>
+        </div>
+
+        <!-- Overall Health Status Banner -->
+        <div *ngIf="auditReport?.isValid" class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 flex items-center gap-3">
+          <i class="pi pi-check-circle text-2xl text-emerald-600"></i>
+          <div>
+            <div class="font-bold text-sm">100% Volumetric &amp; Capacity Integrity Verified</div>
+            <div class="text-[11px] opacity-80 mt-0.5">All Bins, Tier Layers, Aisles, Racks, and Storage Zones strictly adhere to physical spatial boundaries and capacity summation limits.</div>
+          </div>
+        </div>
+
+        <div *ngIf="!auditReport?.isValid" class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 text-xs text-rose-900 dark:text-rose-200 flex items-center gap-3">
+          <i class="pi pi-exclamation-triangle text-2xl text-rose-600"></i>
+          <div>
+            <div class="font-bold text-sm">{{ auditReport?.discrepancyCount }} Hierarchy Discrepancies Detected</div>
+            <div class="text-[11px] opacity-80 mt-0.5">One or more lower-level warehouse units (bins/layers/racks) exceed parent dimensional clearance, weight tolerances, or capacity summation limits.</div>
+          </div>
+        </div>
+
+        <!-- Issues Discrepancy Table -->
+        <div *ngIf="auditReport && auditReport.issues && auditReport.issues.length > 0">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-2">Discrepancy Breakdown</div>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-64 overflow-y-auto">
+            <p-table [value]="auditReport.issues" styleClass="p-datatable-sm">
+              <ng-template pTemplate="header">
+                <tr class="bg-slate-50 dark:bg-slate-800 text-xs font-bold uppercase">
+                  <th class="py-2.5 px-3">Level</th>
+                  <th class="py-2.5 px-3">Code</th>
+                  <th class="py-2.5 px-3">Rule</th>
+                  <th class="py-2.5 px-3">Expected Max</th>
+                  <th class="py-2.5 px-3">Actual Sum</th>
+                  <th class="py-2.5 px-3">Details</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-iss>
+                <tr class="text-xs border-b border-slate-100 dark:border-slate-800">
+                  <td class="py-2 px-3"><p-tag [value]="iss.level" severity="info"></p-tag></td>
+                  <td class="py-2 px-3 font-mono font-bold">{{ iss.code }}</td>
+                  <td class="py-2 px-3 text-rose-600 font-semibold">{{ iss.rule }}</td>
+                  <td class="py-2 px-3">{{ iss.expected }}</td>
+                  <td class="py-2 px-3 font-bold text-rose-700">{{ iss.actual }}</td>
+                  <td class="py-2 px-3 text-slate-600 dark:text-slate-400">{{ iss.message }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-1">
+        <p-button
+          label="Close"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="showHierarchyAuditModal = false"
+        ></p-button>
+        <p-button
+          label="Re-Audit Architecture"
+          icon="pi pi-refresh"
+          severity="primary"
+          size="small"
+          (onClick)="runHierarchyAudit()"
+        ></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ------------------------------------------------------------------------- -->
+  <!-- Hardware Print Test Station Dialog (Oracle WMS 3-Mode Gateway)            -->
+  <!-- ------------------------------------------------------------------------- -->
+  <p-dialog
+    [(visible)]="showTestPrintDialog"
+    [modal]="true"
+    [style]="{ width: '92vw', maxWidth: '880px' }"
+    [draggable]="false"
+    [resizable]="false"
+    styleClass="p-dialog-modern"
+  >
+    <ng-template pTemplate="header">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+          <i class="pi pi-print text-lg"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Hardware Print Test Station</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Oracle WMS Decoupled Network Routing &amp; Payload Dispatch Engine</p>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div class="flex flex-col gap-4 py-2">
+        <!-- Target Hardware Specs Card -->
+        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">TARGET HARDWARE PRINTER</div>
+            <div class="text-sm font-black text-slate-900 dark:text-white">{{ testPrintSelectedPrinter?.deviceName }}</div>
+            <div class="text-xs font-mono text-slate-500">{{ testPrintSelectedPrinter?.deviceId }} &bull; Subinventory: {{ testPrintSelectedPrinter?.subinventoryCode || 'GLOBAL' }}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-bold"
+              [ngClass]="{
+                'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-300 dark:border-sky-800': testPrintSelectedPrinter?.printMode === 'RAW_SOCKET',
+                'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800': testPrintSelectedPrinter?.printMode === 'XML_FILE_DROP',
+                'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-300 dark:border-purple-800': testPrintSelectedPrinter?.printMode === 'XML_DIRECT_SOCKET'
+              }">
+              {{ testPrintSelectedPrinter?.printMode === 'RAW_SOCKET' ? '⚡ Mode A: Direct Raw Socket (TCP 9100)' : (testPrintSelectedPrinter?.printMode === 'XML_FILE_DROP' ? '📁 Mode B: Async XML File Drop (Spooler)' : '🖨️ Mode C: Zebra Native XML Parser') }}
+            </span>
+            <span class="text-xs font-mono bg-white dark:bg-slate-800 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+              {{ testPrintSelectedPrinter?.printMode === 'XML_FILE_DROP' ? (testPrintSelectedPrinter?.spoolerDirectory || 'C:\\WMS\\Spooler\\Pending') : (testPrintSelectedPrinter?.ipAddress + ':' + (testPrintSelectedPrinter?.port || 9100)) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Job Controls Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">BUSINESS MILESTONE</label>
+            <select [(ngModel)]="testPrintMilestone" (change)="updateTestPayloadPreview()" class="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold cursor-pointer">
+              <option value="ON_RECEIPT">ON_RECEIPT (Pallet LPN Receipt)</option>
+              <option value="CARTON_PACK">CARTON_PACK (UCC-128 Box Compliance)</option>
+              <option value="DISPATCH">DISPATCH (Master BOL Manifest)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">NUMBER OF COPIES</label>
+            <input type="number" pInputText [(ngModel)]="testPrintCopies" min="1" max="10" class="w-full text-xs p-2.5 rounded-lg border font-mono font-bold" />
+          </div>
+          <div class="flex flex-col justify-end">
+            <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">
+              <input type="checkbox" [(ngModel)]="testPrintSimulateOnly" class="rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">Simulate Only (Bypass Network I/O)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Variable Data Payload Editor -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">VARIABLE DATA STREAM (JSON CANONICAL DICTIONARY)</label>
+            <button type="button" (click)="updateTestPayloadPreview()" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline font-bold bg-transparent border-0 cursor-pointer">
+              <i class="pi pi-refresh"></i> Reset Sample
+            </button>
+          </div>
+          <textarea
+            [(ngModel)]="testPrintPayloadRaw"
+            rows="5"
+            class="w-full text-xs font-mono p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-900 text-emerald-400 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          ></textarea>
+        </div>
+
+        <!-- Live Telemetry Result Panel -->
+        <div *ngIf="testPrintResult" class="p-3.5 rounded-xl border text-xs flex flex-col gap-2 transition-all"
+          [ngClass]="testPrintResult.success ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200' : 'bg-rose-950/30 border-rose-500/40 text-rose-200'">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-2">
+              <i [class]="testPrintResult.success ? 'pi pi-check-circle text-emerald-400 text-base' : 'pi pi-exclamation-triangle text-rose-400 text-base'"></i>
+              <strong class="font-bold">{{ testPrintResult.message }}</strong>
+            </div>
+            <div class="flex items-center gap-2 font-mono text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">⏱️ {{ testPrintResult.elapsedMilliseconds }}ms</span>
+              <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">📦 {{ testPrintResult.bytesTransmitted }} Bytes</span>
+              <span *ngIf="testPrintResult.isSimulation" class="px-2 py-0.5 rounded bg-amber-900/80 text-amber-200 border border-amber-600">SIMULATED</span>
+            </div>
+          </div>
+
+          <!-- Payload Code Preview (ZPL or XML) -->
+          <div *ngIf="testPrintResult.formattedPayloadPreview" class="mt-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+              {{ testPrintResult.printMode === 'RAW_SOCKET' ? 'Transmitted ZPL Byte Payload:' : 'Transmitted Oracle WMS Standard XML Stream:' }}
+            </div>
+            <pre class="m-0 p-2.5 rounded bg-slate-950 text-slate-200 font-mono text-[11px] overflow-x-auto max-h-40 border border-slate-800">{{ testPrintResult.formattedPayloadPreview }}</pre>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-1">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="showTestPrintDialog = false"
+        ></p-button>
+        <p-button
+          label="Dispatch Hardware Print Job"
+          icon="pi pi-send"
+          severity="help"
+          size="small"
+          (onClick)="dispatchTestPrint()"
+          [loading]="testPrintLoading"
+        ></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+</div>

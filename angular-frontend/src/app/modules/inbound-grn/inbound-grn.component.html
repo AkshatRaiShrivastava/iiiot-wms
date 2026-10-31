@@ -1,0 +1,1450 @@
+<div class="flex flex-col gap-5 w-full p-4 lg:p-6 bg-slate-50 dark:bg-slate-900 min-h-screen">
+  <!-- Top Header Row -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="text-left">
+      <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white m-0">Inbound Receiving &amp; Goods Receipt Notes (GRN)</h2>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 m-0">6-stage vision-verified receiving pipeline with mandatory PO link, multi-sku intake, Quality Gating &amp; Opportunistic Cross-Docking</p>
+    </div>
+    <div class="flex items-center gap-2.5 flex-wrap flex-shrink-0">
+      <p-button
+        label="Purchase Orders (PO)"
+        icon="pi pi-file"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        (onClick)="openPoModule()"
+      ></p-button>
+      <p-button
+        label="Quality Control &amp; QC Hub"
+        icon="pi pi-shield"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        (onClick)="openQcInspectionScreen()"
+      ></p-button>
+      <p-button
+        label="Create New GRN"
+        icon="pi pi-plus"
+        severity="primary"
+        size="small"
+        (onClick)="openCreateGrnModal()"
+      ></p-button>
+    </div>
+  </div>
+
+  <!-- KPI Metrics Grid (Strictly One Line) -->
+  <div class="grid grid-cols-4 gap-3.5 w-full">
+    <!-- Card 1: Total Inbound GRNs -->
+    <div
+      class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-indigo-600 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1"
+      (click)="resetFilters()"
+      title="Click to reset filters and view all GRNs"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase truncate">Total GRNs</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">Inbound</span>
+      </div>
+      <div class="text-2xl font-black text-slate-900 dark:text-slate-100 mt-0.5">{{ siteGrns.length }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">{{ totalSiteReceivedQty | number }} Units Received</span>
+    </div>
+
+    <!-- Card 2: QC Passed (Putaway Ready) -->
+    <div
+      class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-emerald-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1"
+      (click)="setStatusFilter('Passed')"
+      title="Click to filter Passed GRNs"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase truncate">QC Passed</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">Putaway Ready</span>
+      </div>
+      <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">{{ passedCount }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Cleared for Pallet Putaway</span>
+    </div>
+
+    <!-- Card 3: Pending QC & Verification -->
+    <div
+      class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-amber-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1"
+      (click)="setStatusFilter('Hold')"
+      title="Click to filter Pending / Hold GRNs"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-amber-600 dark:text-amber-400 uppercase truncate">Pending QC &amp; Verification</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">Gated</span>
+      </div>
+      <div class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5">{{ holdCount + pendingVerificationCount }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">{{ holdCount }} QC Hold &bull; {{ pendingVerificationCount }} Verification</span>
+    </div>
+
+    <!-- Card 4: Opportunistic Cross-Dock Matches -->
+    <div
+      class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-purple-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1"
+      title="Direct cross-dock opportunities matching open outbound demand"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-purple-600 dark:text-purple-400 uppercase truncate">Cross-Dock Match</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shrink-0">Logistics Bridge</span>
+      </div>
+      <div class="text-2xl font-black text-purple-600 dark:text-purple-400 mt-0.5">{{ openCrossDockDemandCount }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Active Outbound Orders Matchable</span>
+    </div>
+  </div>
+
+  <!-- Unified Filter Toolbar & Gate Selector (FILTER POSITION PRESERVED: Search on Left, Gate + Filter on Right) -->
+  <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm mb-1">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <!-- LEFT SIDE: SEARCH BOX -->
+      <div class="relative flex-1 sm:max-w-lg">
+        <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+        <input
+          type="text"
+          pInputText
+          [(ngModel)]="searchQuery"
+          placeholder="Search by GRN#, Supplier, Dock, Truck Plate, QC status, or Remarks..."
+          class="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+        />
+      </div>
+
+      <!-- RIGHT SIDE: GATE SELECTOR + TOTAL COUNT + FILTER BUTTON -->
+      <div class="flex items-center gap-2.5 flex-wrap flex-shrink-0">
+        <!-- Total Count Badge -->
+        <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+          Total: {{ filteredGrns.length }} / {{ siteGrns.length }}
+        </span>
+
+        <!-- Active Gate Selector -->
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" title="Active Receiving Gate for Arrived POs &amp; ASNs">
+          <span class="font-bold text-slate-500 uppercase tracking-wider text-[11px]">Gate:</span>
+          <select [(ngModel)]="selectedGateNumber" (ngModelChange)="onGateChange()" class="bg-transparent border-none text-slate-900 dark:text-white font-semibold text-xs focus:outline-none cursor-pointer">
+            <option *ngFor="let gate of availableGates" [value]="gate" class="dark:bg-slate-800">
+              🚪 {{ gate }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Filter Popover Button on Right -->
+        <div class="relative">
+          <button
+            type="button"
+            class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer"
+            [ngClass]="activeFiltersCount > 0 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+            (click)="toggleFilterPopover()"
+            title="Filter Inbound Receipts"
+          >
+            <i class="pi pi-sliders-h"></i>
+            <span>Filter</span>
+            <span *ngIf="activeFiltersCount > 0" class="inline-flex items-center justify-center px-1.5 py-0.2 rounded-full text-[10px] bg-amber-400 text-slate-900 font-black">{{ activeFiltersCount }}</span>
+          </button>
+
+          <!-- Filter Dropdown Popover Panel Aligned to Right -->
+          <div *ngIf="showFilterPopover" class="absolute right-0 top-full mt-2 w-80 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl z-50 p-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Filter Inbound Receipts</span>
+              <button type="button" class="text-xs text-blue-600 hover:underline font-semibold" (click)="resetFilters()">Reset All</button>
+            </div>
+
+            <div class="py-3 flex flex-col gap-3">
+              <!-- QC Status Chips -->
+              <div>
+                <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1.5">QC Status</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all"
+                    [ngClass]="statusFilter === 'ALL' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('ALL')"
+                  >
+                    All ({{ siteGrns.length }})
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all"
+                    [ngClass]="statusFilter === 'Passed' ? 'bg-emerald-600 text-white border-emerald-600 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('Passed')"
+                  >
+                    Passed ({{ passedCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all"
+                    [ngClass]="statusFilter === 'Hold' ? 'bg-amber-600 text-white border-amber-600 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('Hold')"
+                  >
+                    Hold ({{ holdCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all"
+                    [ngClass]="statusFilter === 'Failed' ? 'bg-rose-600 text-white border-rose-600 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('Failed')"
+                  >
+                    Quarantined ({{ failedCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="text-xs py-1.5 px-2 rounded-lg border text-left font-medium transition-all col-span-2"
+                    [ngClass]="statusFilter === 'Pending Manager Verification' ? 'bg-indigo-600 text-white border-indigo-600 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                    (click)="setStatusFilter('Pending Manager Verification')"
+                  >
+                    Pending Verification ({{ pendingVerificationCount }})
+                  </button>
+                </div>
+              </div>
+
+              <!-- Supplier Filter -->
+              <div>
+                <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1.5">Supplier / Vendor</label>
+                <select [(ngModel)]="supplierFilter" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                  <option value="ALL">All Suppliers ({{ suppliers.length - 1 }})</option>
+                  <option *ngFor="let s of suppliers.slice(1)" [value]="s">{{ s }}</option>
+                </select>
+              </div>
+
+              <!-- Dock / Gate Filter -->
+              <div>
+                <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1.5">Receiving Dock / Gate</label>
+                <select [(ngModel)]="dockFilter" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                  <option value="ALL">All Docks &amp; Gates ({{ uniqueDocks.length - 1 }})</option>
+                  <option *ngFor="let d of uniqueDocks.slice(1)" [value]="d">{{ d }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <p-button label="Apply Filters" styleClass="w-full" size="small" (onClick)="showFilterPopover = false"></p-button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Filters Tag Bar -->
+    <div *ngIf="activeFiltersCount > 0" class="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800">
+      <span class="text-xs font-bold text-slate-500">Active Filters:</span>
+      <span *ngIf="statusFilter !== 'ALL'" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-semibold">
+        QC: {{ statusFilter }}
+        <button type="button" class="hover:text-red-500 font-bold" (click)="setStatusFilter('ALL')">✕</button>
+      </span>
+      <span *ngIf="supplierFilter !== 'ALL'" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-semibold">
+        Supplier: {{ supplierFilter }}
+        <button type="button" class="hover:text-red-500 font-bold" (click)="supplierFilter = 'ALL'">✕</button>
+      </span>
+      <span *ngIf="dockFilter !== 'ALL'" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-semibold">
+        Dock: {{ dockFilter }}
+        <button type="button" class="hover:text-red-500 font-bold" (click)="dockFilter = 'ALL'">✕</button>
+      </span>
+      <button type="button" class="text-xs text-blue-600 hover:underline font-semibold ml-2" (click)="resetFilters()">Clear All</button>
+    </div>
+  </div>
+
+  <!-- GRN Register Table Container (PrimeNG Table) -->
+  <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden mb-6">
+    <p-table
+      [value]="filteredGrns"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[5, 10, 25, 50]"
+      styleClass="p-datatable-sm p-datatable-striped"
+      responsiveLayout="scroll"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="grnNumber">GRN Number <p-sortIcon field="grnNumber"></p-sortIcon></th>
+          <th pSortableColumn="date">Date / Time <p-sortIcon field="date"></p-sortIcon></th>
+          <th pSortableColumn="supplierName">Supplier / Vendor <p-sortIcon field="supplierName"></p-sortIcon></th>
+          <th pSortableColumn="dock">Assigned Gate &amp; Dock <p-sortIcon field="dock"></p-sortIcon></th>
+          <th pSortableColumn="truckPlate" class="text-center">Truck Plate <p-sortIcon field="truckPlate"></p-sortIcon></th>
+          <th pSortableColumn="skuCount" class="text-center">SKUs <p-sortIcon field="skuCount"></p-sortIcon></th>
+          <th pSortableColumn="expectedQty" class="text-center">Expected <p-sortIcon field="expectedQty"></p-sortIcon></th>
+          <th pSortableColumn="receivedQty" class="text-center">Received <p-sortIcon field="receivedQty"></p-sortIcon></th>
+          <th pSortableColumn="variance" class="text-center">Variance <p-sortIcon field="variance"></p-sortIcon></th>
+          <th pSortableColumn="damagedQty" class="text-center">Damaged <p-sortIcon field="damagedQty"></p-sortIcon></th>
+          <th pSortableColumn="qcStatus">QC Status <p-sortIcon field="qcStatus"></p-sortIcon></th>
+          <th class="text-center">Doc Status</th>
+          <th pSortableColumn="overallStatus" class="text-center">Overall <p-sortIcon field="overallStatus"></p-sortIcon></th>
+          <th class="text-right">QC Actions</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-grn>
+        <tr>
+          <td>
+            <div class="font-bold text-slate-900 dark:text-white font-mono">{{ grn.grnNumber }}</div>
+          </td>
+          <td class="text-xs text-slate-600 dark:text-slate-300">{{ grn.date }}</td>
+          <td class="font-medium text-slate-900 dark:text-white text-xs">{{ grn.supplierName }}</td>
+          <td>
+            <div class="font-bold text-slate-900 dark:text-white text-xs">{{ grn.dock }}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
+              🚪 {{ grn.assignedGateNumber || selectedGateNumber }}
+            </div>
+          </td>
+          <td class="text-center">
+            <span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+              {{ grn.truckPlate }}
+            </span>
+          </td>
+          <td class="text-center">
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+              {{ grn.skuCount }} SKUs
+            </span>
+          </td>
+          <td class="text-center text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {{ grn.expectedQty }}
+          </td>
+          <td class="text-center text-xs font-black text-slate-900 dark:text-white">
+            {{ grn.receivedQty }}
+          </td>
+          <td class="text-center">
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold"
+                  [ngClass]="getGrnVarianceBadgeClass(grn)">
+              {{ getGrnVarianceText(grn) }}
+            </span>
+          </td>
+          <td class="text-center">
+            <span *ngIf="getGrnDamagedQty(grn) === 0" class="text-xs text-slate-400 font-medium">0</span>
+            <span *ngIf="getGrnDamagedQty(grn) > 0" class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300" title="Damaged units reported during intake">
+              ⚠️ {{ getGrnDamagedQty(grn) }}
+            </span>
+          </td>
+          <td>
+            <div class="flex flex-col gap-1 items-start">
+              <p-tag [value]="grn.qcStatus" [severity]="getStatusSeverity(grn.qcStatus)"></p-tag>
+              <div *ngIf="grn.qcRemarks" class="text-[11px] text-slate-500 dark:text-slate-400 italic max-w-xs truncate">
+                "{{ grn.qcRemarks }}"
+              </div>
+            </div>
+          </td>
+          <td class="text-center">
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+              {{ grn.docStatus }}
+            </span>
+          </td>
+          <td class="text-center">
+            <p-tag [value]="grn.overallStatus" [severity]="getStatusSeverity(grn.overallStatus)"></p-tag>
+          </td>
+          <td>
+            <div class="flex items-center justify-end gap-1.5 flex-wrap">
+              <p-button *ngIf="grn.qcStatus === 'Pending Manager Verification'"
+                label="Verify Variance"
+                size="small"
+                severity="warn"
+                (onClick)="openVarianceVerificationModal(grn)"
+                pTooltip="Manager Authorization required for Shortage/Excess Variance"
+              ></p-button>
+
+              <p-button *ngIf="grn.qcStatus === 'Pending QC' || grn.qcStatus === 'Hold'"
+                label="Inspect QC"
+                size="small"
+                severity="primary"
+                (onClick)="openQcInspectionModal(grn)"
+                pTooltip="Inspect Quality &amp; Route Items"
+              ></p-button>
+
+              <span *ngIf="grn.qcStatus === 'Passed'" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                ✓ Putaway Ready
+              </span>
+
+              <div *ngIf="grn.qcStatus === 'Failed'" class="flex items-center gap-1">
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+                  ⚠️ Quarantined
+                </span>
+                <p-button
+                  label="Disposition"
+                  size="small"
+                  severity="danger"
+                  [outlined]="true"
+                  (onClick)="openDispositionModule()"
+                  pTooltip="Manage Scrap / Return to Vendor"
+                ></p-button>
+              </div>
+
+              <p-button
+                icon="pi pi-envelope"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                pTooltip="Dispatch Verified GRN Receipt via Email"
+                (onClick)="openEmailModal(grn, $event)"
+              ></p-button>
+
+              <p-button
+                icon="pi pi-print"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                pTooltip="View &amp; Print GRN Report"
+                (onClick)="openGrnReportModal(grn)"
+              ></p-button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="14" class="py-12 text-center">
+            <div class="flex flex-col items-center justify-center">
+              <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl mb-3">📋</div>
+              <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100 m-0">No Goods Receipt Notes Found</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1 mb-4">No GRN records match your search or filter criteria in {{ currentSite }}.</p>
+              <p-button label="Create New GRN" icon="pi pi-plus" size="small" (onClick)="openCreateGrnModal()"></p-button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Modal 1: Manager Shortage / Excess Variance Verification Modal -->
+  <p-dialog
+    [visible]="showVarianceModal && !!selectedGrnForVariance"
+    (visibleChange)="showVarianceModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '650px' }">
+    <ng-template pTemplate="header">
+      <div *ngIf="selectedGrnForVariance" class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 uppercase tracking-wider border border-amber-200 dark:border-amber-800">Manager Authorization Gate</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Verify Variance: {{ selectedGrnForVariance.grnNumber }}</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="selectedGrnForVariance" class="flex flex-col gap-4 py-2">
+        <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+          ⚠️ <strong>Variance Approval Required:</strong> Physical intake quantity differs from expected PO order quantity. Manager verification is required before sending cargo to Quality Control (QC).
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs">
+          <div><span class="text-slate-400 block text-[11px]">GRN Code</span> <strong class="text-slate-900 dark:text-white font-mono">{{ selectedGrnForVariance.grnNumber }}</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Supplier Name</span> <strong class="text-slate-900 dark:text-white">{{ selectedGrnForVariance.supplierName }}</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Receiving Dock &amp; Gate</span> <strong class="text-slate-900 dark:text-white">{{ selectedGrnForVariance.dock }} ({{ selectedGrnForVariance.assignedGateNumber || selectedGateNumber }})</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Truck ANPR</span> <span class="font-mono font-bold text-slate-900 dark:text-white">{{ selectedGrnForVariance.truckPlate }}</span></div>
+          <div><span class="text-slate-400 block text-[11px]">Expected Order Qty</span> <strong class="text-slate-900 dark:text-white">{{ selectedGrnForVariance.expectedQty }} units</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Actual Received Qty</span> <strong class="text-slate-900 dark:text-white underline">{{ selectedGrnForVariance.receivedQty }} units</strong></div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+          <strong>Variance Summary:</strong>
+          <span *ngIf="selectedGrnForVariance.receivedQty < selectedGrnForVariance.expectedQty" class="text-rose-600 dark:text-rose-400 font-bold ml-1">
+            Shortage of {{ selectedGrnForVariance.expectedQty - selectedGrnForVariance.receivedQty }} units (Supplier Debit Note will be finalized).
+          </span>
+          <span *ngIf="selectedGrnForVariance.receivedQty > selectedGrnForVariance.expectedQty" class="text-amber-600 dark:text-amber-400 font-bold ml-1">
+            Excess / Overage of {{ selectedGrnForVariance.receivedQty - selectedGrnForVariance.expectedQty }} units (Purchase Order amendment required).
+          </span>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Manager Authorization Remarks *</label>
+          <input type="text" pInputText [(ngModel)]="varianceManagerRemarks" class="w-full text-xs"
+                 placeholder="e.g. Verified shortage with vendor driver. Approved for QC inspection." required />
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-2">
+        <p-button label="✕ Reject / Recount Cargo" severity="danger" [outlined]="true" (onClick)="onRejectVariance()"></p-button>
+        <p-button label="✓ Approve Variance &amp; Release to QC" severity="primary" (onClick)="onApproveVariance()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal 2: Create Goods Receipt Note (GRN) Modal -->
+  <p-dialog
+    [(visible)]="showGrnModal"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '94vw', maxWidth: '1200px' }">
+    <ng-template pTemplate="header">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 uppercase tracking-wider border border-blue-200 dark:border-blue-800">Inbound Cargo Intake</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Create Inbound GRN (Sent to Quality Check)</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div class="flex flex-col gap-5 py-2">
+        <!-- Shortage Debit Note Warning Banner -->
+        <div *ngIf="showDebitNoteBanner" class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+          <strong>⚠️ Shortage Detected (Total Received {{ totalReceivedQty }} &lt; Expected {{ totalExpectedQty }})</strong>
+          <div class="mt-0.5">Auto-drafting Supplier Debit Note for variance and routing to Traceability Integration Platform.</div>
+        </div>
+
+        <!-- Section 1: Purchase Order Selection & Intake Header -->
+        <div>
+          <div class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2 pb-1 border-b border-slate-200 dark:border-slate-800">
+            1. Select Purchase Order &amp; Transport Details
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 mb-3">
+            🚪 Inbound Receiving Gate Locked To: <strong class="text-slate-900 dark:text-white">{{ selectedGateNumber }}</strong>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Select Advance Shipping Notice (ASN) *</label>
+              <select [(ngModel)]="selectedAsnId" (ngModelChange)="onAsnSelect()" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium">
+                <option value="">-- Select Active ASN --</option>
+                <option *ngFor="let asn of siteAsns" [value]="asn.id">
+                  {{ asn.asnNumber }} — {{ asn.carrierName }} (Truck: {{ asn.truckPlateNumber }}, Gate: {{ asn.assignedGateNumber || 'Unassigned' }}, Status: {{ asn.status }})
+                </option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">OR Select Inbound Purchase Order (PO) Manually *</label>
+              <select [(ngModel)]="selectedPoId" (ngModelChange)="onPoSelect()" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium">
+                <option value="">-- Select Inbound Purchase Order --</option>
+                <option value="MULTIPLE" *ngIf="asnAssociatedPos.length > 1" class="font-bold">-- Multiple POs Linked via ASN --</option>
+                <option *ngFor="let po of availablePos" [value]="po.id">
+                  {{ po.poNumber }} — {{ po.supplierName }} ({{ po.totalItems }} Items, {{ po.totalQty }} Units, Expected: {{ po.expectedDeliveryDate }})
+                  <ng-container *ngIf="getLinkedAsn(po) as asn"> [ASN: {{ asn.asnNumber }} — {{ asn.status }}]</ng-container>
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Associated POs Banner when an ASN is selected -->
+          <div *ngIf="selectedAsn" class="p-3 rounded-lg bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 mb-3 text-xs">
+            <div class="flex justify-between items-center mb-1.5">
+              <strong class="text-blue-900 dark:text-blue-300">📦 Selected ASN: {{ selectedAsn.asnNumber }}</strong>
+              <p-tag [value]="selectedAsn.status" severity="info"></p-tag>
+            </div>
+            <div class="text-slate-600 dark:text-slate-300 mb-2">
+              🚚 Carrier: <strong>{{ selectedAsn.carrierName }}</strong> | ANPR Truck Plate: <strong class="font-mono">{{ selectedAsn.truckPlateNumber }}</strong> | Gate: <strong>{{ selectedAsn.assignedGateNumber || 'Dock 01' }}</strong>
+            </div>
+
+            <!-- Associated PO List -->
+            <div class="flex items-center gap-2 flex-wrap">
+              <strong class="text-slate-800 dark:text-slate-200">🔗 Associated Purchase Orders ({{ asnAssociatedPos.length }} Linked):</strong>
+              <button *ngIf="asnAssociatedPos.length > 1"
+                type="button"
+                class="px-2 py-0.5 text-[11px] rounded font-bold border transition-all cursor-pointer"
+                [ngClass]="selectedPoId === 'MULTIPLE' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700'"
+                (click)="onAsnSelect()">
+                📋 View All
+              </button>
+              <button *ngFor="let po of asnAssociatedPos"
+                type="button"
+                class="px-2 py-0.5 text-[11px] rounded font-semibold border transition-all cursor-pointer"
+                [ngClass]="(selectedPoId === po.id || selectedPoId === 'MULTIPLE') ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700'"
+                (click)="selectedPoId = po.id; onPoSelect()">
+                📋 {{ po.poNumber }} ({{ po.supplierName }} — {{ po.totalQty }} Units)
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Supplier / Client *</label>
+              <select [(ngModel)]="selectedClient" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                <option *ngFor="let c of clients" [value]="c.id">{{ c.name }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Dock Platform *</label>
+              <select [(ngModel)]="dock" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                <option value="Dock 01 (Frozen)">Dock 01 (Frozen)</option>
+                <option value="Dock 02 (Chill)">Dock 02 (Chill)</option>
+                <option value="Dock 03 (Ambient)">Dock 03 (Ambient)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Carrier Company</label>
+              <input type="text" pInputText [(ngModel)]="transportCompany" class="w-full text-xs" placeholder="e.g. Apex Cold Logistics" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Truck Plate (ANPR)</label>
+              <input type="text" pInputText [(ngModel)]="truckPlate" class="w-full text-xs font-mono" placeholder="e.g. MH-04-AB-9988" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Cargo Type</label>
+              <select [(ngModel)]="cargoType" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                <option value="Third-Party Carrier">Third-Party Carrier</option>
+                <option value="Own Fleet">Own Fleet</option>
+                <option value="Rail Freight">Rail Freight</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pallet Configuration & Putaway Routing Setup -->
+        <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Pallet Configuration &amp; Chamber Specifications</div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Pallet Configuration Count</label>
+              <input type="number" pInputText [(ngModel)]="palletCount" (ngModelChange)="onPalletCountChange()" min="1" max="100" class="w-full text-xs" placeholder="e.g. 4 Pallets" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Pallet Specification / Type</label>
+              <select [(ngModel)]="palletType" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                <option value="Euro (1200x800mm)">Euro Standard (1200x800mm)</option>
+                <option value="Industrial (1200x1000mm)">Industrial Standard (1200x1000mm)</option>
+                <option value="Plastic Hygienic Pallet">Plastic Hygienic Food-Grade</option>
+                <option value="Wooden ISPM-15">Wooden ISPM-15 Heat Treated</option>
+                <option value="Custom">Custom Pallet Spec</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Stackability Directive</label>
+              <select [(ngModel)]="stackability" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                <option value="Stackable (Max 2 Tiers)">Stackable (Max 2 Tiers)</option>
+                <option value="Non-Stackable (Fragile)">Non-Stackable (Single Tier / Fragile)</option>
+                <option value="Heavy Bottom Base Only">Heavy Bottom Base Pallet Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Target Temperature Regime</label>
+              <select [(ngModel)]="targetTemperatureZone" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                <option value="Deep Freeze (-25°C to -18°C)">❄️ Deep Freeze (-25°C to -18°C)</option>
+                <option value="Chilled (+2°C to +4°C)">🌡️ Chilled (+2°C to +4°C)</option>
+                <option value="Controlled Ambient (+15°C to +25°C)">📦 Controlled Ambient (+15°C to +25°C)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Pre-Assigned Putaway Zone</label>
+              <select [(ngModel)]="preAssignedZone" (ngModelChange)="onPalletCountChange()" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                <option value="Blast Freezer A1">Chamber: Blast Freezer A1 (Deep Frozen)</option>
+                <option value="Blast Freezer A2">Chamber: Blast Freezer A2 (Frozen Meats)</option>
+                <option value="Chilled Chamber B1">Chamber: Chilled Chamber B1 (Dairy/Produce)</option>
+                <option value="Ambient High-Bay C1">Chamber: Ambient High-Bay C1</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Directed Putaway Strategy</label>
+              <select [(ngModel)]="putawayStrategyDirective" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                <option value="FEFO (First-Expired-First-Out)">⚡ FEFO (First-Expired-First-Out Auto)</option>
+                <option value="FIFO (First-In-First-Out)">🔄 FIFO (First-In-First-Out Intake)</option>
+                <option value="Velocity Fast-Pick">🚀 Velocity Fast-Pick Lower Tier</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Intake Tabs (Line Items Manifest & Pallet Matrix) -->
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2 mb-3">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                [ngClass]="createModalTab === 'manifest' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'"
+                (click)="createModalTab = 'manifest'"
+              >
+                📋 2. Line Items Intake ({{ getSelectedItemsCount() }} Selected)
+              </button>
+              <button
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                [ngClass]="createModalTab === 'pallets' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'"
+                (click)="createModalTab = 'pallets'"
+              >
+                📦 Pallet-Level Breakdown Matrix ({{ palletBreakdown.length }} Pallets)
+              </button>
+            </div>
+            <div class="flex items-center gap-2" *ngIf="createModalTab === 'manifest'">
+              <p-button label="Select All" size="small" severity="secondary" [outlined]="true" (onClick)="selectAllItems(true)"></p-button>
+              <p-button label="Deselect All" size="small" severity="secondary" [outlined]="true" (onClick)="selectAllItems(false)"></p-button>
+              <p-button label="Add Line Item" icon="pi pi-plus" size="small" severity="primary" (onClick)="onAddManualRow()"></p-button>
+            </div>
+          </div>
+
+          <!-- Tab 1: Line Items Intake Table -->
+          <div *ngIf="createModalTab === 'manifest'" class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold">
+                  <th class="p-2 w-10 text-center">Inc</th>
+                  <th class="p-2 w-36">SKU Code</th>
+                  <th class="p-2">Product Description</th>
+                  <th class="p-2 w-16">UOM</th>
+                  <th class="p-2 w-20 text-right">Expected</th>
+                  <th class="p-2 w-40 text-center">Received Qty</th>
+                  <th class="p-2 w-28 text-center">Conv. Factor</th>
+                  <th class="p-2 w-28 text-center">Damaged</th>
+                  <th class="p-2 w-24 text-center">Variance</th>
+                  <th class="p-2 w-28">Lot Code</th>
+                  <th class="p-2 w-28">Expiry Date</th>
+                  <th class="p-2 w-10 text-center">Del</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of grnLineItems; let i = index"
+                    class="border-b border-slate-100 dark:border-slate-800 transition-colors"
+                    [ngClass]="!row.selected ? 'opacity-40 bg-slate-50 dark:bg-slate-900' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/40'">
+                  <td class="p-2 text-center">
+                    <input type="checkbox" [(ngModel)]="row.selected" (ngModelChange)="calculateTotals()"
+                           class="w-4 h-4 accent-slate-900 dark:accent-white cursor-pointer" />
+                  </td>
+                  <td class="p-2">
+                    <select *ngIf="!selectedPo" [(ngModel)]="row.skuCode" (ngModelChange)="onSkuSelect(row)"
+                            class="w-full p-1 rounded text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold">
+                      <option *ngFor="let s of skus" [value]="s.code">{{ s.code }}</option>
+                    </select>
+                    <strong *ngIf="selectedPo" class="font-mono text-slate-900 dark:text-white font-bold">{{ row.skuCode }}</strong>
+                  </td>
+                  <td class="p-2 text-slate-600 dark:text-slate-300">{{ row.description }}</td>
+                  <td class="p-2 text-slate-500">{{ row.uom }}</td>
+                  <td class="p-2 text-right font-bold text-slate-700 dark:text-slate-300">{{ row.expectedQty }}</td>
+                  <td class="p-2">
+                    <div class="flex items-center justify-center gap-1">
+                      <button type="button" class="w-6 h-6 flex items-center justify-center rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold"
+                              (click)="incrementQty(row, -1)" [disabled]="!row.selected">-</button>
+                      <input type="number" pInputText [(ngModel)]="row.receivedQty" (ngModelChange)="calculateTotals()" min="0"
+                             class="w-16 text-center text-xs font-black py-1 px-1" [disabled]="!row.selected" />
+                      <button type="button" class="w-6 h-6 flex items-center justify-center rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold"
+                              (click)="incrementQty(row, 1)" [disabled]="!row.selected">+</button>
+                      <button type="button" class="text-[10px] text-blue-600 dark:text-blue-400 font-bold hover:underline ml-1"
+                              (click)="setFullQty(row)" [disabled]="!row.selected" title="Fill full expected qty">Full</button>
+                    </div>
+                  </td>
+                  <td class="p-2 text-center">
+                    <div class="flex items-center justify-center gap-1">
+                      <input type="number" pInputText [(ngModel)]="row.conversionFactor" (ngModelChange)="calculateTotals()" min="1"
+                             class="w-14 text-center text-xs font-bold py-1 px-1" [disabled]="!row.selected" />
+                      <span class="text-[10px] text-slate-400">/PLT</span>
+                    </div>
+                  </td>
+                  <td class="p-2 text-center">
+                    <button type="button"
+                            class="px-2 py-1 rounded text-[11px] font-bold border transition-all cursor-pointer"
+                            [ngClass]="(row.damagedQty && row.damagedQty > 0) ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border-rose-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                            [disabled]="!row.selected" (click)="openDamageModal(row)">
+                      <span *ngIf="!row.damagedQty || row.damagedQty === 0">Report</span>
+                      <span *ngIf="row.damagedQty && row.damagedQty > 0">{{ row.damagedQty }} Dmg</span>
+                    </button>
+                  </td>
+                  <td class="p-2 text-center">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold"
+                          [ngClass]="getItemVarianceBadgeClass(row)">
+                      {{ getItemVarianceText(row) }}
+                    </span>
+                  </td>
+                  <td class="p-2">
+                    <input type="text" pInputText [(ngModel)]="row.lot" class="w-full text-xs font-mono py-1 px-2"
+                           [disabled]="!row.selected" placeholder="LOT-2026-001" />
+                  </td>
+                  <td class="p-2">
+                    <input type="date" pInputText [(ngModel)]="row.expiry" class="w-full text-xs py-1 px-1" [disabled]="!row.selected" />
+                  </td>
+                  <td class="p-2 text-center">
+                    <p-button icon="pi pi-trash" size="small" [text]="true" severity="danger" (onClick)="onRemoveRow(i)"></p-button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Tab 2: Auto-Generated Pallet-Level Breakdown Matrix (Editable) -->
+          <div *ngIf="createModalTab === 'pallets'" class="flex flex-col gap-3">
+            <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+              <div>
+                <div class="text-xs font-bold text-slate-900 dark:text-white">
+                  🎯 Interactive Pallet LPN &amp; Putaway Matrix
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                  Edit LPN barcodes, adjust pallet load quantities, lot/expiry splits, or customized FEFO target bins.
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200">
+                  Load: {{ getPalletBreakdownTotalQty() }} / {{ totalReceivedQty }} units
+                  <span *ngIf="getPalletBreakdownTotalQty() === totalReceivedQty" class="text-emerald-600 dark:text-emerald-400 ml-1"> (✓ Balanced)</span>
+                  <span *ngIf="getPalletBreakdownTotalQty() !== totalReceivedQty" class="text-rose-600 dark:text-rose-400 ml-1"> (Discrepancy)</span>
+                </span>
+                <p-button label="Auto-Distribute" icon="pi pi-refresh" size="small" severity="secondary" [outlined]="true" (onClick)="autoDistributePallets()"></p-button>
+                <p-button label="Add Pallet" icon="pi pi-plus" size="small" severity="primary" (onClick)="addPalletRow()"></p-button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto max-h-72 border border-slate-200 dark:border-slate-800 rounded-lg">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 text-white dark:bg-slate-950 border-b border-slate-800 font-bold">
+                    <th class="p-2 w-14 text-center">Pallet</th>
+                    <th class="p-2 w-40">Pallet LPN Barcode</th>
+                    <th class="p-2 w-32">SKU Code</th>
+                    <th class="p-2">Description</th>
+                    <th class="p-2 w-24">Load Qty</th>
+                    <th class="p-2 w-40">Unit Cost &amp; Dims</th>
+                    <th class="p-2 w-28">Lot Number</th>
+                    <th class="p-2 w-28">Expiry</th>
+                    <th class="p-2 w-36">Target Bin</th>
+                    <th class="p-2 w-20 text-center">Weight</th>
+                    <th class="p-2 w-10 text-center">Act</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let p of palletBreakdown; let pIdx = index" class="border-b border-slate-100 dark:border-slate-800">
+                    <td class="p-2 text-center">
+                      <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800">#{{ pIdx + 1 }}</span>
+                    </td>
+                    <td class="p-2">
+                      <input type="text" pInputText [(ngModel)]="p.palletLpn" class="w-full text-xs font-mono py-1 px-1.5" placeholder="[Auto-Allocated on Save]" />
+                    </td>
+                    <td class="p-2">
+                      <select [(ngModel)]="p.skuCode" (ngModelChange)="onPalletSkuChange(p)" class="w-full p-1 rounded text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold">
+                        <option *ngFor="let it of grnLineItems" [value]="it.skuCode">{{ it.skuCode }}</option>
+                      </select>
+                    </td>
+                    <td class="p-2 text-slate-600 dark:text-slate-300 text-[11px] truncate max-w-xs">{{ p.skuDescription }}</td>
+                    <td class="p-2">
+                      <div class="flex items-center gap-1">
+                        <input type="number" pInputText [(ngModel)]="p.qty" (ngModelChange)="onPalletDimChange(p)" min="1" class="w-14 text-xs font-black py-1 px-1" />
+                        <span class="text-[10px] text-slate-400">{{ (p.uom ? p.uom.split(' ')[0] : 'U') }}</span>
+                      </div>
+                      <div class="mt-1">
+                        <span *ngIf="p.isFullPallet" class="text-[9px] px-1 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 font-bold">
+                          ✓ Full ({{ p.conversionFactor || 25 }})
+                        </span>
+                        <span *ngIf="!p.isFullPallet" class="text-[9px] px-1 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 font-bold">
+                          Partial ({{ p.qty }}/{{ p.conversionFactor || 25 }})
+                        </span>
+                      </div>
+                    </td>
+                    <td class="p-2">
+                      <div class="font-bold text-xs text-slate-900 dark:text-white">
+                        ₹{{ (p.unit_cost ?? 100) | number:'1.0-2' }} <span class="text-[9px] text-slate-400 font-normal">/ unit</span>
+                      </div>
+                      <div class="text-[10px] font-mono text-slate-500">
+                        {{ (p.unit_length ?? 0.35) }}×{{ (p.unit_width ?? 0.25) }}×{{ (p.unit_height ?? 0.2) }}m
+                      </div>
+                      <div class="flex items-center justify-between mt-1">
+                        <span class="text-[9px] font-mono text-slate-400">({{ (p.unit_volume ?? 0.0175) }}m³)</span>
+                        <button type="button" class="text-[10px] text-blue-600 dark:text-blue-400 font-bold hover:underline"
+                                (click)="openPalletDimModal(p, pIdx)">✏️ Edit</button>
+                      </div>
+                    </td>
+                    <td class="p-2">
+                      <input type="text" pInputText [(ngModel)]="p.lotNumber" class="w-full text-xs font-mono py-1 px-1.5" />
+                    </td>
+                    <td class="p-2">
+                      <input type="date" pInputText [(ngModel)]="p.expiryDate" class="w-full text-xs py-1 px-1" />
+                    </td>
+                    <td class="p-2">
+                      <input type="text" pInputText [(ngModel)]="p.targetBin" class="w-full text-xs py-1 px-1.5" placeholder="e.g. Blast A1 - Bin 11" />
+                    </td>
+                    <td class="p-2 text-center">
+                      <input type="number" pInputText [(ngModel)]="p.weightKg" min="1" class="w-14 text-xs py-1 px-1" />
+                    </td>
+                    <td class="p-2 text-center">
+                      <div class="flex items-center justify-center gap-1">
+                        <button
+                          type="button"
+                          class="p-1 rounded hover:bg-slate-100 text-indigo-600 dark:text-indigo-400 font-bold cursor-pointer"
+                          (click)="onPrintPalletQr(p, pIdx)"
+                          title="Print 4x6 Pallet &amp; LPN QR Label"
+                        >
+                          <i class="pi pi-qrcode text-xs"></i>
+                        </button>
+                        <p-button icon="pi pi-times" size="small" [text]="true" severity="danger" (onClick)="removePalletRow(pIdx)"></p-button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr *ngIf="palletBreakdown.length === 0">
+                    <td colspan="11" class="p-4 text-center text-xs text-slate-400">
+                      No pallets generated. Select items or click "Add Pallet" to configure pallet assignments.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- GRN Intake Summary Bar -->
+        <div class="flex flex-wrap items-center justify-between p-3 rounded-lg bg-slate-900 text-white dark:bg-slate-950 text-xs font-bold">
+          <div>Selected Line SKUs: <span class="text-amber-400">{{ getSelectedItemsCount() }} Items</span></div>
+          <div>Total Expected: <span class="text-blue-400">{{ totalExpectedQty }} units</span></div>
+          <div class="text-sm">Total Received: <span class="text-emerald-400 font-black">{{ totalReceivedQty }} units</span> ({{ palletBreakdown.length }} Pallets)</div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showGrnModal = false"></p-button>
+        <p-button label="✓ Submit Inbound Receipt" severity="primary" (onClick)="onCreateGrn()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal 3: Quality Check (QC) Line Item Inspection & Routing Modal -->
+  <p-dialog
+    [visible]="showQcModal && !!selectedGrnForQc"
+    (visibleChange)="showQcModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '94vw', maxWidth: '1150px' }">
+    <ng-template pTemplate="header">
+      <div *ngIf="selectedGrnForQc" class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 uppercase tracking-wider border border-amber-200 dark:border-amber-800">Quality Assurance &amp; Gate Inspection</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Inspect Inbound Cargo &amp; Line Disposition for {{ selectedGrnForQc.grnNumber }}</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="selectedGrnForQc" class="flex flex-col gap-4 py-2">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs">
+          <div><span class="text-slate-400 block text-[11px]">Supplier</span> <strong class="text-slate-900 dark:text-white">{{ selectedGrnForQc.supplierName }}</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Assigned Gate</span> <strong class="text-slate-900 dark:text-white">{{ selectedGrnForQc.assignedGateNumber || selectedGateNumber }}</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Dock</span> <strong class="text-slate-900 dark:text-white">{{ selectedGrnForQc.dock }}</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Truck ANPR</span> <strong class="font-mono text-slate-900 dark:text-white">{{ selectedGrnForQc.truckPlate }}</strong></div>
+          <div><span class="text-slate-400 block text-[11px]">Cargo Type</span> <span class="text-slate-600 dark:text-slate-300">{{ selectedGrnForQc.cargoType }}</span></div>
+        </div>
+
+        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+          <span class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Individual Line Item QC Inspection &amp; Destination Zone Routing</span>
+          <div class="flex items-center gap-1.5">
+            <p-button label="Pass All" size="small" severity="success" [outlined]="true" (onClick)="onSetAllItemQc('Passed')"></p-button>
+            <p-button label="Hold All" size="small" severity="warn" [outlined]="true" (onClick)="onSetAllItemQc('Hold')"></p-button>
+            <p-button label="Fail All" size="small" severity="danger" [outlined]="true" (onClick)="onSetAllItemQc('Failed')"></p-button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-72 border border-slate-200 dark:border-slate-800 rounded-lg">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white dark:bg-slate-950 border-b border-slate-800 font-bold">
+                <th class="p-2 w-10">#</th>
+                <th class="p-2 w-32">SKU Code</th>
+                <th class="p-2">Product Description</th>
+                <th class="p-2 w-20 text-center">Intake Qty</th>
+                <th class="p-2 w-32">Reported Damage</th>
+                <th class="p-2 w-28">Lot Code</th>
+                <th class="p-2 w-36">QC Disposition</th>
+                <th class="p-2 w-48">Destination Zone</th>
+                <th class="p-2">Inspector Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of qcLineItems; let i = index" class="border-b border-slate-100 dark:border-slate-800">
+                <td class="p-2 text-slate-400">{{ i + 1 }}</td>
+                <td class="p-2 font-mono font-bold text-slate-900 dark:text-white">{{ item.skuCode }}</td>
+                <td class="p-2 text-slate-600 dark:text-slate-300">{{ item.description }}</td>
+                <td class="p-2 text-center font-black text-slate-900 dark:text-white">{{ item.receivedQty }}</td>
+                <td class="p-2">
+                  <div *ngIf="item.damagedQty && item.damagedQty > 0" class="text-[11px]">
+                    <strong class="text-rose-600 dark:text-rose-400">{{ item.damagedQty }} Damaged</strong>
+                    <div *ngIf="item.damageType" class="text-slate-400">{{ item.damageType }}</div>
+                    <button *ngIf="item.damageProofUrls && item.damageProofUrls.length > 0"
+                            type="button" class="text-blue-600 dark:text-blue-400 underline font-bold"
+                            (click)="openProofModal(item)">
+                      View {{ item.damageProofUrls.length }} photo(s)
+                    </button>
+                  </div>
+                  <div *ngIf="!item.damagedQty || item.damagedQty === 0" class="text-slate-400 text-[11px]">None</div>
+                </td>
+                <td class="p-2 font-mono text-slate-600 dark:text-slate-300">{{ item.lot }}</td>
+                <td class="p-2">
+                  <select [(ngModel)]="item.qcStatus" class="w-full p-1 rounded text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                    <option value="Passed">✓ Passed</option>
+                    <option value="Hold">⚠️ QC Hold</option>
+                    <option value="Failed">✕ Failed / Quarantined</option>
+                  </select>
+                </td>
+                <td class="p-2">
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                    {{ getRouteDestinationText(item) }}
+                  </span>
+                </td>
+                <td class="p-2">
+                  <input type="text" pInputText [(ngModel)]="item.qcRemarks" class="w-full text-xs py-1 px-2" placeholder="Enter line remark..." />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="relative">
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Overall Quality Inspector Notes &amp; COA Verification</label>
+            <span class="text-[11px] text-slate-400">Type <strong>&#64;username</strong> to tag &amp; notify</span>
+          </div>
+          <textarea
+            [(ngModel)]="qcRemarksInput"
+            (input)="onRemarksInput($event, 'qcRemarksInput')"
+            rows="2"
+            class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+            placeholder="Enter overall inspection notes or tag user, e.g. @root.superuser verified temperature..."></textarea>
+
+          <!-- User Mentions Autocomplete Popover -->
+          <div *ngIf="showMentionDropdown && mentionTargetField === 'qcRemarksInput'"
+               class="absolute bottom-full left-0 right-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 max-h-44 overflow-y-auto mb-1">
+            <div class="p-2 bg-slate-900 text-white dark:bg-slate-950 text-[11px] font-bold flex justify-between">
+              <span>👤 Select User to Tag</span>
+              <span>Matching Users</span>
+            </div>
+            <div *ngFor="let u of filteredMentionUsers"
+                 (click)="selectMentionUser(u)"
+                 class="p-2 flex items-center gap-2 cursor-pointer border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs">
+              <div class="w-6 h-6 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 flex items-center justify-center font-bold text-[10px]">
+                {{ u.name.charAt(0) }}
+              </div>
+              <div>
+                <div class="font-bold text-slate-900 dark:text-white">{{ u.name }} <span class="text-slate-400 font-normal">(&#64;{{ u.username }})</span></div>
+                <div class="text-[10px] text-slate-400">{{ u.role }} • {{ u.site || 'CFS Bhiwandi' }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showQcModal = false"></p-button>
+        <p-button label="✓ Confirm Line-Item QC &amp; Route to Bins" severity="primary" (onClick)="onSubmitIndividualQc()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal 4: Damage Report Modal -->
+  <p-dialog
+    [visible]="showDamageModal && !!damageModalRow"
+    (visibleChange)="showDamageModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '520px' }">
+    <ng-template pTemplate="header">
+      <div *ngIf="damageModalRow" class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 uppercase tracking-wider border border-rose-200 dark:border-rose-800">Damage Report</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Report Damage for {{ damageModalRow.skuCode }}</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="damageModalRow" class="flex flex-col gap-4 py-2">
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Damaged Quantity</label>
+          <input type="number" pInputText [(ngModel)]="damageModalQty" min="0" [max]="damageModalRow.receivedQty" class="w-full text-xs font-bold" />
+          <small class="text-[11px] text-slate-400 mt-0.5 block">Cannot exceed received quantity ({{ damageModalRow.receivedQty }}).</small>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Type of Damage</label>
+          <select [(ngModel)]="damageModalType" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+            <option value="">-- Select Damage Type --</option>
+            <option *ngFor="let dt of damageTypes" [value]="dt">{{ dt }}</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Upload Proof (Photos/Videos)</label>
+          <input type="file" (change)="onUploadDamageProof($event)" class="w-full text-xs p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" accept="image/*,video/*" />
+
+          <div *ngIf="damageModalProofs.length > 0" class="flex flex-wrap gap-2 mt-2">
+            <div *ngFor="let proof of damageModalProofs; let idx = index" class="flex items-center gap-2 p-1.5 rounded bg-slate-100 dark:bg-slate-800 text-xs font-medium border border-slate-200 dark:border-slate-700">
+              <span class="truncate max-w-xs">{{ proof }}</span>
+              <button type="button" class="text-red-500 hover:text-red-700 font-bold" (click)="removeDamageProof(idx)">×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="closeDamageModal()"></p-button>
+        <p-button label="Save Damage Report" severity="primary" (onClick)="saveDamageReport()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal 5: QC Damage Proof Viewer Modal -->
+  <p-dialog
+    [visible]="showProofModal && !!proofModalItem"
+    (visibleChange)="showProofModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '520px' }">
+    <ng-template pTemplate="header">
+      <div *ngIf="proofModalItem" class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200 uppercase tracking-wider border border-slate-300 dark:border-slate-700">Attachment Viewer</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Damage Proof for {{ proofModalItem.skuCode }}</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="proofModalItem" class="flex flex-col gap-4 py-2">
+        <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs">
+          <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Reported Damage Assessment</div>
+          <div class="text-sm font-bold text-slate-900 dark:text-white mt-1">
+            {{ proofModalItem.damagedQty }} Units <span class="text-xs text-slate-500 font-normal">— {{ proofModalItem.damageType }}</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-2">Uploaded Proof Files ({{ proofModalItem.damageProofUrls?.length || 0 }})</label>
+          <div class="flex flex-col gap-2">
+            <div *ngFor="let proof of proofModalItem.damageProofUrls" class="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+              <div class="flex items-center gap-2">
+                <i class="pi pi-image text-slate-500 text-base"></i>
+                <div>
+                  <div class="font-bold text-slate-900 dark:text-white">{{ proof }}</div>
+                  <div class="text-[10px] text-slate-400">Uploaded during Intake</div>
+                </div>
+              </div>
+              <p-button label="Download" size="small" severity="secondary" [outlined]="true"></p-button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end pt-2">
+        <p-button label="Close Viewer" severity="primary" (onClick)="closeProofModal()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal 6: GRN Summary Report & Print Modal -->
+  <p-dialog
+    [visible]="showGrnReportModal && !!submittedGrnReport"
+    (visibleChange)="showGrnReportModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    styleClass="printable-grn-dialog"
+    [style]="{ width: '92vw', maxWidth: '860px' }">
+    <ng-template pTemplate="header">
+      <div *ngIf="submittedGrnReport" class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 uppercase tracking-wider border border-emerald-200 dark:border-emerald-800">Official Goods Receipt Document</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">📄 GRN Report: {{ submittedGrnReport.grnNumber }}</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="submittedGrnReport" class="printable-grn-report flex flex-col gap-4 py-2 text-xs">
+        <!-- Header Metadata -->
+        <div class="flex justify-between items-start pb-3 border-b-2 border-dashed border-slate-300 dark:border-slate-700">
+          <div>
+            <h3 class="text-sm font-black text-slate-900 dark:text-white m-0">CFS BHIWANDI COLD CHAIN FACILITY</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5 m-0">Plot 14, Cold Logistics Zone, Bhiwandi, MH | ISO 9001:2026 Certified</p>
+            <div class="mt-1">
+              <strong>Status:</strong>
+              <p-tag [value]="submittedGrnReport.qcStatus" [severity]="getStatusSeverity(submittedGrnReport.qcStatus)" styleClass="ml-1"></p-tag>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] font-bold text-slate-400 uppercase">Receipt Date &amp; Time</div>
+            <div class="font-bold text-slate-900 dark:text-white">{{ submittedGrnReport.date }}</div>
+            <div class="text-[10px] font-mono text-slate-400 mt-1">Intake ID: {{ submittedGrnReport.id }}</div>
+          </div>
+        </div>
+
+        <!-- 2-Column Summary Grid -->
+        <div class="grid grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">Supplier &amp; Intake Info</div>
+            <div><strong>Supplier / Vendor:</strong> {{ submittedGrnReport.supplierName }}</div>
+            <div><strong>Client Account:</strong> {{ submittedGrnReport.supplierClientId }}</div>
+            <div><strong>Assigned Gate:</strong> {{ submittedGrnReport.assignedGateNumber }}</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">Logistics &amp; Transport Info</div>
+            <div><strong>Transport Company:</strong> {{ submittedGrnReport.transportCompany }}</div>
+            <div><strong>Vehicle Plate:</strong> <span class="font-mono font-bold">{{ submittedGrnReport.truckPlate }}</span></div>
+            <div><strong>Dock Location:</strong> {{ submittedGrnReport.dock }} ({{ submittedGrnReport.cargoType }})</div>
+          </div>
+        </div>
+
+        <div *ngIf="submittedGrnReport.qcRemarks" class="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+          <strong>⚠️ Intake Remarks / Discrepancies:</strong> {{ submittedGrnReport.qcRemarks }}
+        </div>
+
+        <!-- Line Items Table -->
+        <div>
+          <div class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2">Received Line Items Detail</div>
+          <div class="overflow-x-auto print:overflow-visible border border-slate-200 dark:border-slate-800 rounded-lg">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-white dark:bg-slate-950 font-bold">
+                  <th class="p-2">SKU Code</th>
+                  <th class="p-2">Description</th>
+                  <th class="p-2 text-center">Expected</th>
+                  <th class="p-2 text-center">Received</th>
+                  <th class="p-2 text-center">Damaged</th>
+                  <th class="p-2">Lot #</th>
+                  <th class="p-2">Expiry Date</th>
+                  <th class="p-2">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of submittedGrnReport.lineItems" class="border-b border-slate-100 dark:border-slate-800">
+                  <td class="p-2 font-mono font-bold">{{ item.skuCode }}</td>
+                  <td class="p-2 text-slate-600 dark:text-slate-300">{{ item.description }}</td>
+                  <td class="p-2 text-center">{{ item.expectedQty }}</td>
+                  <td class="p-2 text-center font-black">{{ item.receivedQty }}</td>
+                  <td class="p-2 text-center">
+                    <span *ngIf="item.damagedQty && item.damagedQty > 0" class="text-rose-600 font-bold">⚠️ {{ item.damagedQty }}</span>
+                    <span *ngIf="!item.damagedQty || item.damagedQty === 0" class="text-slate-400">0</span>
+                  </td>
+                  <td class="p-2 font-mono">{{ item.lot }}</td>
+                  <td class="p-2">{{ item.expiry }}</td>
+                  <td class="p-2">
+                    <p-tag [value]="item.qcStatus" [severity]="getStatusSeverity(item.qcStatus)"></p-tag>
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-100 dark:bg-slate-900 font-bold border-t-2 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                  <td colspan="2" class="p-2 text-right">Totals:</td>
+                  <td class="p-2 text-center">{{ submittedGrnReport.expectedQty }}</td>
+                  <td class="p-2 text-center text-emerald-600 dark:text-emerald-400 font-black">{{ submittedGrnReport.receivedQty }}</td>
+                  <td colspan="4" class="p-2 text-slate-500 dark:text-slate-400">
+                    Total Line SKUs: {{ submittedGrnReport.skuCount }}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pallets Table if present -->
+        <div *ngIf="submittedGrnReport.pallets && submittedGrnReport.pallets.length > 0">
+          <div class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2">
+            📦 Pallet-Level Breakdown &amp; Storage Allocations ({{ submittedGrnReport.pallets.length }} Pallets)
+          </div>
+          <div class="overflow-x-auto print:overflow-visible print:max-h-none max-h-48 border border-slate-200 dark:border-slate-800 rounded-lg">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-white dark:bg-slate-950 font-bold">
+                  <th class="p-2 text-center w-14">Pallet</th>
+                  <th class="p-2 w-32">LPN Code</th>
+                  <th class="p-2">SKU Code</th>
+                  <th class="p-2 text-center w-20">Load Qty</th>
+                  <th class="p-2 w-32">Lot #</th>
+                  <th class="p-2 w-32">Expiry</th>
+                  <th class="p-2">Target Bin</th>
+                  <th class="p-2 text-center w-20">Weight</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let p of submittedGrnReport.pallets" class="border-b border-slate-100 dark:border-slate-800">
+                  <td class="p-2 text-center font-bold">#{{ p.palletNumber }}</td>
+                  <td class="p-2 font-mono font-bold">{{ p.palletLpn }}</td>
+                  <td class="p-2 font-mono">{{ p.skuCode }}</td>
+                  <td class="p-2 text-center font-black">{{ p.qty }} {{ p.uom }}</td>
+                  <td class="p-2 font-mono">{{ p.lotNumber }}</td>
+                  <td class="p-2">{{ p.expiryDate }}</td>
+                  <td class="p-2 font-bold">{{ p.targetBin }}</td>
+                  <td class="p-2 text-center">{{ p.weightKg || '-' }} kg</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mandatory Inbound Compliance Verification -->
+        <div class="p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg">
+          <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-1.5">
+            ✓ Mandatory Inbound Compliance Verification
+          </div>
+          <div class="flex flex-wrap gap-4 text-xs text-emerald-700 dark:text-emerald-400">
+            <ng-container *ngIf="submittedGrnReport.requiredDocs && submittedGrnReport.requiredDocs.length > 0">
+              <span *ngFor="let doc of submittedGrnReport.requiredDocs">
+                ☑ {{ doc.name }} (Verified)
+              </span>
+            </ng-container>
+            <ng-container *ngIf="!submittedGrnReport.requiredDocs || submittedGrnReport.requiredDocs.length === 0">
+              <span>☑ Delivery Guide / Invoice (Verified)</span>
+              <span>☑ Cold Chain Temperature Log (Verified)</span>
+              <span>☑ Certificate of Analysis (COA) (Verified)</span>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- Official Sign-off & Signature Footer (Printable) -->
+        <div class="grid grid-cols-3 gap-6 border-t-2 border-slate-200 dark:border-slate-700 pt-6 mt-2">
+          <div class="text-center">
+            <div class="h-10 border-b border-dashed border-slate-400 dark:border-slate-600 mb-1.5"></div>
+            <div class="text-xs font-bold text-slate-900 dark:text-white">Inbound Receiving Officer</div>
+            <div class="text-[10px] text-slate-500">Signature &amp; Date</div>
+          </div>
+          <div class="text-center">
+            <div class="h-10 border-b border-dashed border-slate-400 dark:border-slate-600 mb-1.5"></div>
+            <div class="text-xs font-bold text-slate-900 dark:text-white">Quality Assurance Inspector</div>
+            <div class="text-[10px] text-slate-500">Signature &amp; Date</div>
+          </div>
+          <div class="text-center">
+            <div class="h-10 border-b border-dashed border-slate-400 dark:border-slate-600 mb-1.5"></div>
+            <div class="text-xs font-bold text-slate-900 dark:text-white">Driver / Transporter Copy</div>
+            <div class="text-[10px] text-slate-500">Signature &amp; Vehicle Verification</div>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-2 no-print">
+        <p-button label="Close" severity="secondary" [outlined]="true" (onClick)="closeGrnReportModal()"></p-button>
+        <div class="flex items-center gap-2">
+          <p-button label="Print Report" icon="pi pi-print" severity="primary" (onClick)="printGrnReport()"></p-button>
+          <p-button label="Email Supplier" icon="pi pi-envelope" severity="secondary" [outlined]="true" (onClick)="submittedGrnReport && openEmailModal(submittedGrnReport)"></p-button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal 7: Pallet Item Dimension & Unit Cost Master Modal -->
+  <p-dialog
+    [visible]="showPalletDimModal && !!selectedPalletForDim"
+    (visibleChange)="showPalletDimModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '600px' }">
+    <ng-template pTemplate="header">
+      <div *ngIf="selectedPalletForDim" class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 uppercase tracking-wider border border-indigo-200 dark:border-indigo-800">Dimension Master</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Pallet #{{ selectedPalletIndex + 1 }} — {{ selectedPalletForDim.skuCode }}</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="selectedPalletForDim" class="flex flex-col gap-4 py-2">
+        <div class="grid grid-cols-3 gap-2 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs">
+          <div><span class="text-slate-400 block text-[10px]">Pallet LPN</span> <strong class="font-mono text-slate-900 dark:text-white">{{ selectedPalletForDim.palletLpn }}</strong></div>
+          <div><span class="text-slate-400 block text-[10px]">Load Qty</span> <strong class="text-slate-900 dark:text-white">{{ selectedPalletForDim.qty }} {{ selectedPalletForDim.uom }}</strong></div>
+          <div><span class="text-slate-400 block text-[10px]">Target Bin</span> <strong class="text-slate-900 dark:text-white">{{ selectedPalletForDim.targetBin }}</strong></div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Unit Cost Price (₹ / unit) *</label>
+          <input type="number" step="0.5" pInputText [(ngModel)]="tempPalletDim.unit_cost" class="w-full text-xs font-bold" placeholder="100.00" />
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Unit Dimensions &amp; Weight</label>
+            <span class="text-[10px] font-mono text-slate-500">Auto-Vol: {{ tempPalletDim.unit_volume }} m³</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-0.5">Length (m)</label>
+              <input type="number" step="0.01" min="0" pInputText [(ngModel)]="tempPalletDim.unit_length" (ngModelChange)="onTempPalletDimChange()" class="w-full text-xs font-mono" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-0.5">Width (m)</label>
+              <input type="number" step="0.01" min="0" pInputText [(ngModel)]="tempPalletDim.unit_width" (ngModelChange)="onTempPalletDimChange()" class="w-full text-xs font-mono" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-0.5">Height (m)</label>
+              <input type="number" step="0.01" min="0" pInputText [(ngModel)]="tempPalletDim.unit_height" (ngModelChange)="onTempPalletDimChange()" class="w-full text-xs font-mono" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-0.5">Weight (kg)</label>
+              <input type="number" step="0.1" min="0" pInputText [(ngModel)]="tempPalletDim.unit_weight" class="w-full text-xs font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-slate-900 text-white dark:bg-slate-950 text-xs">
+          <div class="text-[10px] uppercase font-bold text-slate-400 mb-1">Live Calculated Totals</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>Valuation: <strong>₹{{ ((selectedPalletForDim.qty || 1) * tempPalletDim.unit_cost) | number:'1.2-2' }}</strong></div>
+            <div>Volume: <strong class="font-mono">{{ ((selectedPalletForDim.qty || 1) * tempPalletDim.unit_volume) | number:'1.3-4' }} m³</strong></div>
+            <div>Weight: <strong>{{ ((selectedPalletForDim.qty || 1) * tempPalletDim.unit_weight) | number:'1.0-1' }} kg</strong></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="applySameSkuCheck" [(ngModel)]="tempPalletDim.applyToAllSameSku" class="w-4 h-4 accent-slate-900 dark:accent-white cursor-pointer" />
+          <label for="applySameSkuCheck" class="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+            Apply these dimensions &amp; unit cost to all pallets of {{ selectedPalletForDim.skuCode }}
+          </label>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="closePalletDimModal()"></p-button>
+        <p-button label="Save &amp; Apply Changes" icon="pi pi-check" severity="primary" (onClick)="savePalletDimModal()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal 8: GRN Verified Receipt Email Dispatch Modal -->
+  <p-dialog
+    [visible]="showEmailModal && !!selectedGrnForEmail"
+    (visibleChange)="showEmailModal = $event"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '580px' }">
+    <ng-template pTemplate="header">
+      <div *ngIf="selectedGrnForEmail" class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200 uppercase tracking-wider border border-slate-300 dark:border-slate-700">Direct Email Gateway</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Dispatch GRN Receipt: {{ selectedGrnForEmail.grnNumber }}</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="selectedGrnForEmail" class="flex flex-col gap-4 py-2">
+        <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs flex flex-col gap-1">
+          <div>GRN: <strong class="font-mono text-slate-900 dark:text-white">{{ selectedGrnForEmail.grnNumber }}</strong> | Supplier: <strong class="text-slate-900 dark:text-white">{{ selectedGrnForEmail.supplierName }}</strong></div>
+          <div>Intake: <strong>{{ selectedGrnForEmail.receivedQty }} units</strong> ({{ selectedGrnForEmail.skuCount }} SKUs, {{ selectedGrnForEmail.palletCount || 0 }} Pallets)</div>
+          <div>Dock: <strong>{{ selectedGrnForEmail.dock }}</strong> | Vehicle: <strong class="font-mono">{{ selectedGrnForEmail.truckPlate }}</strong></div>
+          <div *ngIf="selectedGrnForEmail.emailSent" class="text-emerald-600 dark:text-emerald-400 font-bold mt-1">
+            ✓ Previously sent to {{ selectedGrnForEmail.supplierEmail }} at {{ selectedGrnForEmail.emailSentAt }}
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Recipient Email Address *</label>
+          <input type="email" pInputText [(ngModel)]="emailRecipient" class="w-full text-xs font-semibold" placeholder="supplier@domain.com or user@company.com" />
+          <div class="text-[11px] text-slate-400 mt-1">
+            The recipient will receive an itemized intake manifest, variance status, and QC verification document.
+          </div>
+        </div>
+
+        <div *ngIf="emailResult"
+             class="p-3 rounded-lg text-xs flex justify-between items-center"
+             [ngClass]="emailResult.success ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-800'">
+          <div>
+            <strong *ngIf="emailResult.success">✓ Success:</strong>
+            <strong *ngIf="!emailResult.success">⚠️ Error:</strong>
+            {{ emailResult.message }}
+          </div>
+          <span *ngIf="emailResult.durationMs" class="font-mono text-[11px] opacity-80">⏱ {{ emailResult.durationMs | number:'1.0-0' }}ms</span>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showEmailModal = false" [disabled]="isSendingEmail"></p-button>
+        <p-button
+          [label]="isSendingEmail ? '⏳ Delivering Email...' : '📧 Send GRN Receipt Email'"
+          severity="primary"
+          (onClick)="sendGrnEmailToSupplier()"
+          [disabled]="isSendingEmail || !emailRecipient"
+        ></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+</div>

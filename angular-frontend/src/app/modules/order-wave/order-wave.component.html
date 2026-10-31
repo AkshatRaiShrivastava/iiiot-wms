@@ -1,0 +1,2754 @@
+<div class="flex flex-col gap-5 w-full">
+  <!-- Top Header Row -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+          <app-icon name="layers" [size]="20"></app-icon>
+        </span>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          Oracle WMS Wave Planning &amp; Rules Engine
+        </h2>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+        4-Stage Outbound Fulfillment: Shipping Layer (WSE) → Wave Release Rules → Detailing Engine → Workload Packaging
+      </p>
+    </div>
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <button 
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer"
+        (click)="refreshAllData()"
+        [disabled]="isAllocating"
+      >
+        <app-icon name="refresh-cw" [size]="14"></app-icon> <span>Refresh</span>
+      </button>
+
+      <button 
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
+        (click)="onConsolidateDeliveries()"
+        [disabled]="isAllocating"
+        pTooltip="Group unreleased demand by Customer + Ship-To + Carrier into WSE Delivery blocks"
+      >
+        <app-icon name="truck" [size]="14"></app-icon> <span>Consolidate Deliveries (WSE)</span>
+      </button>
+
+      <button 
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer"
+        (click)="onValidateAllShipSets()"
+        [disabled]="validatingShipSets"
+        pTooltip="Run atomic all-or-nothing availability check across all order ship sets"
+      >
+        <app-icon name="shield" [size]="14"></app-icon> <span>Verify Ship Sets</span>
+      </button>
+
+      <button 
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-xs font-bold border border-purple-200 dark:border-purple-800 transition-all cursor-pointer"
+        (click)="openConsolidateTripsModal()"
+        [disabled]="isConsolidatingTrips"
+        pTooltip="Consolidate WSE Deliveries into Multi-Stop Trips by destination proximity and carrier"
+      >
+        <app-icon name="navigation" [size]="14"></app-icon> <span>Consolidate Trips</span>
+      </button>
+
+      <button 
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-200 dark:border-amber-800 transition-all cursor-pointer"
+        (click)="openCrossdockSimulator()"
+        pTooltip="Simulate inbound receipt crossdocking opportunity match against open shortage demand"
+      >
+        <app-icon name="zap" [size]="14"></app-icon> <span>Crossdock Evaluator</span>
+      </button>
+
+      <button 
+        type="button"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer" 
+        (click)="openBuildModal()"
+        [disabled]="isAllocating"
+      >
+        <app-icon name="plus" [size]="16"></app-icon> <span>Build Pick Wave</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Operational Feedback Banner -->
+  <div *ngIf="allocationFeedback" class="p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold transition-all"
+    [ngClass]="allocationFeedback.type === 'success' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800' : 
+               (allocationFeedback.type === 'error' ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-800' : 
+               'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border-blue-300 dark:border-blue-800')">
+    <div class="flex items-center gap-2.5">
+      <app-icon [name]="allocationFeedback.type === 'success' ? 'check-circle' : (allocationFeedback.type === 'error' ? 'alert-triangle' : 'info')" [size]="18"></app-icon>
+      <span>{{ allocationFeedback.message }}</span>
+    </div>
+    <button class="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer font-bold" (click)="allocationFeedback = null">✕</button>
+  </div>
+
+  <!-- 4-Card Single-Line KPI Metric Header -->
+  <div class="grid grid-cols-4 gap-3 sm:gap-4 w-full">
+    <!-- Card 1: Total Demand Orders -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-xs flex items-center justify-between min-w-0">
+      <div class="min-w-0 pr-2">
+        <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Demand Orders</div>
+        <div class="text-lg sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 sm:mt-1 truncate">{{ totalDemandOrdersCount }}</div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate hidden sm:block">{{ totalDemandUnits }} total units in {{ currentSite }}</div>
+      </div>
+      <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+        <app-icon name="file-text" [size]="18"></app-icon>
+      </div>
+    </div>
+
+    <!-- Card 2: WSE Deliveries (Shipping Layer) -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-xs flex items-center justify-between min-w-0">
+      <div class="min-w-0 pr-2">
+        <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">WSE Deliveries</div>
+        <div class="text-lg sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-0.5 sm:mt-1 truncate">{{ totalDeliveriesCount }} Blocks</div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate hidden sm:block">{{ totalDeliveryWeight }} kg consolidated cargo</div>
+      </div>
+      <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+        <app-icon name="truck" [size]="18"></app-icon>
+      </div>
+    </div>
+
+    <!-- Card 3: Active Waves -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-xs flex items-center justify-between min-w-0">
+      <div class="min-w-0 pr-2">
+        <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Active Waves</div>
+        <div class="text-lg sm:text-2xl font-black text-purple-600 dark:text-purple-400 mt-0.5 sm:mt-1 truncate">{{ activeWavesCount }} Waves</div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate hidden sm:block">Released on warehouse floor</div>
+      </div>
+      <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400 flex items-center justify-center flex-shrink-0">
+        <app-icon name="zap" [size]="18"></app-icon>
+      </div>
+    </div>
+
+    <!-- Card 4: SLA Pick Fulfillment -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-xs flex items-center justify-between min-w-0">
+      <div class="min-w-0 pr-2">
+        <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Pick Fulfillment</div>
+        <div class="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 sm:mt-1 truncate">{{ totalPicksProgress.pct }}%</div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate hidden sm:block">{{ totalPicksProgress.done }}/{{ totalPicksProgress.total }} tasks completed</div>
+      </div>
+      <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+        <app-icon name="check-square" [size]="18"></app-icon>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-Phase Oracle WMS Workbench Tabs Navigation -->
+  <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto w-full">
+    <button
+      type="button"
+      class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap"
+      [ngClass]="activeTab === 'demand' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'demand'"
+    >
+      <app-icon name="file-text" [size]="16"></app-icon>
+      <span>Phase 1: Demand &amp; Ship Sets</span>
+      <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full"
+            [ngClass]="activeTab === 'demand' ? 'bg-slate-800 text-slate-200 dark:bg-slate-200 dark:text-slate-800' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'">
+        {{ siteOrders.length }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap"
+      [ngClass]="activeTab === 'deliveries' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'deliveries'"
+    >
+      <app-icon name="truck" [size]="16"></app-icon>
+      <span>Phase 1.1: WSE Deliveries</span>
+      <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full"
+            [ngClass]="activeTab === 'deliveries' ? 'bg-slate-800 text-slate-200 dark:bg-slate-200 dark:text-slate-800' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'">
+        {{ siteDeliveries.length }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap"
+      [ngClass]="activeTab === 'templates' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'templates'"
+    >
+      <app-icon name="sliders" [size]="16"></app-icon>
+      <span>Phase 2: Wave Templates &amp; Rules</span>
+      <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full"
+            [ngClass]="activeTab === 'templates' ? 'bg-slate-800 text-slate-200 dark:bg-slate-200 dark:text-slate-800' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'">
+        {{ siteTemplates.length }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap"
+      [ngClass]="activeTab === 'waves' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'waves'"
+    >
+      <app-icon name="activity" [size]="16"></app-icon>
+      <span>Phase 3: Active Waves &amp; Allocation</span>
+      <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full"
+            [ngClass]="activeTab === 'waves' ? 'bg-slate-800 text-slate-200 dark:bg-slate-200 dark:text-slate-800' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'">
+        {{ siteWaves.length }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap"
+      [ngClass]="activeTab === 'pickslips' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'pickslips'"
+    >
+      <app-icon name="grid" [size]="16"></app-icon>
+      <span>Phase 4: Workload Packaging &amp; Pick Slips</span>
+      <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full"
+            [ngClass]="activeTab === 'pickslips' ? 'bg-slate-800 text-slate-200 dark:bg-slate-200 dark:text-slate-800' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'">
+        {{ sitePickSlips.length }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap"
+      [ngClass]="activeTab === 'trips' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'trips'"
+    >
+      <app-icon name="navigation" [size]="16"></app-icon>
+      <span>Phase 5: Trips &amp; Multi-Stop Consolidation</span>
+      <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full"
+            [ngClass]="activeTab === 'trips' ? 'bg-slate-800 text-slate-200 dark:bg-slate-200 dark:text-slate-800' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'">
+        {{ siteTrips.length }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap"
+      [ngClass]="activeTab === 'strategies' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'strategies'"
+    >
+      <app-icon name="compass" [size]="16"></app-icon>
+      <span>Phase 6: Picking Rules &amp; Crossdock Matrix</span>
+      <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full"
+            [ngClass]="activeTab === 'strategies' ? 'bg-slate-800 text-slate-200 dark:bg-slate-200 dark:text-slate-800' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'">
+        {{ siteStrategies.length }}
+      </span>
+    </button>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 1: DEMAND & SHIP SETS REGISTER                                        -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'demand'" class="flex flex-col gap-4">
+    <!-- Filter Toolbar -->
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-1 max-w-md">
+        <span class="text-slate-400"><app-icon name="search" [size]="16"></app-icon></span>
+        <input 
+          type="text" 
+          [(ngModel)]="searchQuery" 
+          placeholder="Filter by Order ID, Customer, Carrier, Ship-To City..."
+          class="w-full text-xs sm:text-sm bg-transparent border-0 focus:ring-0 text-slate-800 dark:text-slate-200 placeholder-slate-400 outline-none"
+        />
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <!-- Status Filter -->
+        <select 
+          [(ngModel)]="statusFilter"
+          class="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 dark:text-slate-300 outline-none"
+        >
+          <option value="ALL">All Allocation Status</option>
+          <option value="Unallocated">Unallocated Demand</option>
+          <option value="Allocated">Soft-Allocated</option>
+          <option value="Complete">Completed</option>
+        </select>
+
+        <!-- Carrier Filter -->
+        <select 
+          [(ngModel)]="carrierFilter"
+          class="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 dark:text-slate-300 outline-none"
+        >
+          <option value="ALL">All Carriers</option>
+          <option *ngFor="let c of uniqueCarriers" [value]="c">{{ c }}</option>
+        </select>
+
+        <!-- Customer Tier Filter -->
+        <select 
+          [(ngModel)]="tierFilter"
+          class="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 dark:text-slate-300 outline-none"
+        >
+          <option value="ALL">All Tiers</option>
+          <option value="VIP">VIP Enterprise Priority</option>
+          <option value="Standard">Standard</option>
+          <option value="InternalTransfer">Internal Depot Transfer</option>
+        </select>
+
+        <button 
+          type="button"
+          (click)="selectAllOrders()"
+          class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          {{ selectedOrderIdsForWave.length === filteredOrders.length ? 'Deselect All' : 'Select All (' + filteredOrders.length + ')' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider border-b border-slate-200 dark:border-slate-800 text-[11px]">
+              <th class="py-3 px-4 w-10">Select</th>
+              <th class="py-3 px-4">Order Code</th>
+              <th class="py-3 px-4">Client / Account</th>
+              <th class="py-3 px-4">Carrier &amp; Tier</th>
+              <th class="py-3 px-4">Ship Set Integrity</th>
+              <th class="py-3 px-4 text-center">Lines &amp; Units</th>
+              <th class="py-3 px-4">Allocation Status</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800/50">
+            <tr *ngFor="let order of filteredOrders" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+              <td class="py-3 px-4">
+                <input 
+                  type="checkbox" 
+                  [checked]="selectedOrderIdsForWave.includes(order.id)"
+                  (change)="toggleOrderSelectionForWave(order.id)"
+                  class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                />
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-bold text-slate-900 dark:text-white">{{ order.orderId }}</div>
+                <div class="text-[10px] text-slate-400">{{ order.destinationCity || 'Default Hub' }}</div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-medium text-slate-800 dark:text-slate-200">{{ order.clientName }}</div>
+                <div class="text-[10px] text-slate-400 font-mono">{{ order.clientId }}</div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-700 dark:text-slate-300">{{ order.carrier || 'Fleet Logistics' }}</div>
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold"
+                  [ngClass]="order.customerTier === 'VIP' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'">
+                  {{ order.customerTier || 'Standard' }}
+                </span>
+              </td>
+              <td class="py-3 px-4">
+                <div *ngIf="order.isShipSetRequired" class="flex items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black tracking-wide"
+                    [ngClass]="shipSetValidationCache[order.id] !== false ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300'">
+                    <i [class]="shipSetValidationCache[order.id] !== false ? 'pi pi-lock' : 'pi pi-ban'"></i>
+                    {{ order.shipSetCode || 'SET-01' }}
+                    <span>{{ shipSetValidationCache[order.id] !== false ? 'ATOMIC: OK' : 'HELD: SHORT' }}</span>
+                  </span>
+                </div>
+                <div *ngIf="!order.isShipSetRequired" class="text-slate-400 text-[11px]">
+                  Partial allowed
+                </div>
+              </td>
+              <td class="py-3 px-4 text-center">
+                <div class="font-bold text-slate-800 dark:text-slate-200">{{ order.lineCount }} lines</div>
+                <div class="text-[10px] text-slate-500">{{ order.totalOrderedQty || 0 }} pcs</div>
+              </td>
+              <td class="py-3 px-4">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold"
+                  [ngClass]="order.status === 'Allocated' || order.status === 'Released' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300' : 
+                             (order.status === 'In Progress' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300' : 
+                             'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300')">
+                  {{ order.status }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button 
+                    type="button"
+                    (click)="openOrderLinesDrawer(order)"
+                    class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-800 cursor-pointer"
+                    pTooltip="View SKU Line Breakdown"
+                  >
+                    <app-icon name="list" [size]="14"></app-icon>
+                  </button>
+                  <button 
+                    type="button"
+                    (click)="onPreviewCartonization(order)"
+                    class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 cursor-pointer"
+                    pTooltip="Volumetric 3D Cartonization Preview"
+                  >
+                    <app-icon name="package" [size]="14"></app-icon>
+                  </button>
+                  <button 
+                    type="button"
+                    (click)="onAllocateSingleOrder(order)"
+                    [disabled]="isAllocating || order.status === 'Allocated'"
+                    class="px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer"
+                    [ngClass]="order.status === 'Allocated' ? 'bg-slate-100 text-slate-400 dark:bg-slate-800' : 'bg-emerald-600 hover:bg-emerald-700 text-white'"
+                  >
+                    Allocate
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredOrders.length === 0">
+              <td colspan="8" class="text-center py-8 text-slate-400">
+                No outbound sales orders match the active filters for {{ currentSite }}.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 2: WSE CONSOLIDATED DELIVERIES REGISTER (SHIPPING LAYER)              -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'deliveries'" class="flex flex-col gap-4">
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between">
+      <div>
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Shipping Execution (WSE) Consolidated Delivery Blocks</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Orders automatically merged when sharing identical Customer, Ship-To Address, and Logistics Carrier</p>
+      </div>
+      <button 
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all cursor-pointer"
+        (click)="onConsolidateDeliveries()"
+      >
+        <app-icon name="refresh-cw" [size]="14"></app-icon>
+        <span>Re-calculate Consolidation Blocks</span>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div *ngFor="let delivery of siteDeliveries" class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-black text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded">
+              {{ delivery.deliveryNumber }}
+            </span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+              [ngClass]="delivery.status === 'OPEN' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300'">
+              {{ delivery.status }}
+            </span>
+          </div>
+
+          <div class="mt-3">
+            <div class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ delivery.customerName }}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
+              <app-icon name="map-pin" [size]="12"></app-icon>
+              <span class="truncate">{{ delivery.shipToAddress }}</span>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-3 gap-2 text-center text-xs">
+            <div>
+              <div class="text-slate-400 text-[10px] font-bold uppercase">Carrier</div>
+              <div class="font-semibold text-slate-700 dark:text-slate-300 truncate mt-0.5">{{ delivery.carrier }}</div>
+            </div>
+            <div>
+              <div class="text-slate-400 text-[10px] font-bold uppercase">Weight</div>
+              <div class="font-bold text-slate-800 dark:text-slate-200 mt-0.5">{{ delivery.totalWeightKg | number:'1.1-1' }} kg</div>
+            </div>
+            <div>
+              <div class="text-slate-400 text-[10px] font-bold uppercase">Volume</div>
+              <div class="font-bold text-slate-800 dark:text-slate-200 mt-0.5">{{ delivery.totalVolumeM3 | number:'1.2-2' }} m³</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <span class="text-[11px] text-slate-400">Created: {{ delivery.createdAt | slice:0:10 }}</span>
+          <button 
+            type="button"
+            (click)="openBuildModal()"
+            class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold cursor-pointer transition-colors"
+          >
+            Wave Delivery Block
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="siteDeliveries.length === 0" class="col-span-full text-center py-12 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-400">
+        <app-icon name="truck" [size]="32" class="mx-auto mb-2 opacity-50"></app-icon>
+        <p class="text-sm font-semibold">No WSE Deliveries formed yet for {{ currentSite }}.</p>
+        <p class="text-xs text-slate-500 mt-1">Click "Consolidate Deliveries (WSE)" above to group open orders by shipping parameters.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 3: WAVE TEMPLATES & AUTOMATION RULES                                  -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'templates'" class="flex flex-col gap-4">
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between">
+      <div>
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Enterprise Wave Templates &amp; Release Matrix</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Pre-configured rules for time-fencing, carrier scheduling, customer tier prioritization, and directed picking</p>
+      </div>
+      <button 
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all cursor-pointer"
+        (click)="showCreateTemplateModal = true"
+      >
+        <app-icon name="plus" [size]="14"></app-icon>
+        <span>Create Wave Template</span>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div *ngFor="let tmpl of siteTemplates" class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-black text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50 px-2.5 py-1 rounded-md">
+              {{ tmpl.templateCode }}
+            </span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200">
+              Active Rule
+            </span>
+          </div>
+
+          <div class="mt-3">
+            <div class="text-sm font-bold text-slate-900 dark:text-white">{{ tmpl.templateName }}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+              <app-icon name="clock" [size]="13"></app-icon>
+              <span>Time-Fence: Ship within next <strong>{{ tmpl.timeFenceHours }} hrs</strong></span>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Target Carrier:</span>
+              <span class="font-semibold text-slate-700 dark:text-slate-300">{{ tmpl.carrier || 'All Carriers' }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Customer Tier:</span>
+              <span class="font-semibold text-slate-700 dark:text-slate-300">{{ tmpl.customerTier || 'Standard Queue' }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Picking Style:</span>
+              <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ tmpl.pickSlipGroupingRule }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Detailing Strategy:</span>
+              <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ tmpl.allocationStrategy }}</span>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-slate-400">Enforce Ship Sets:</span>
+              <span [class]="tmpl.enforceShipSets ? 'text-emerald-600 font-bold' : 'text-slate-400'">
+                {{ tmpl.enforceShipSets ? 'Atomic (All-or-Nothing)' : 'Partial Allowed' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <button 
+            type="button"
+            (click)="onLaunchFromTemplate(tmpl)"
+            class="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <app-icon name="zap" [size]="14"></app-icon>
+            <span>Launch Wave from Template</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 4: ACTIVE WAVES & ALLOCATION CONSOLE (PHASE 3)                        -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'waves'" class="flex flex-col gap-4">
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between">
+      <div>
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Active Pick Waves Console &amp; Soft Allocations</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Directed picking execution with FEFO rotation, clean material status filters, and real-time pick confirmations</p>
+      </div>
+      <button 
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all cursor-pointer"
+        (click)="openBuildModal()"
+      >
+        <app-icon name="plus" [size]="14"></app-icon>
+        <span>Build New Wave</span>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div *ngFor="let wave of siteWaves" class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
+              {{ wave.waveCode }}
+            </span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+              [ngClass]="wave.status === 'Allocated' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' :
+                         (wave.status === 'Released' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' :
+                         (wave.status === 'In Progress' ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800'))">
+              {{ wave.status }}
+            </span>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between text-xs">
+            <div>
+              <span class="text-slate-400">Carrier:</span> <strong class="text-slate-800 dark:text-slate-200">{{ wave.carrier }}</strong>
+            </div>
+            <div>
+              <span class="text-slate-400">Cutoff:</span> <strong class="text-slate-800 dark:text-slate-200">{{ wave.cutoffTime }}</strong>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-slate-400 font-medium">Picking Progress:</span>
+              <strong class="text-slate-800 dark:text-slate-200">{{ wave.picksDone }}/{{ wave.totalPicks }} ({{ getWaveProgress(wave) }}%)</strong>
+            </div>
+            <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+              <div class="bg-indigo-600 h-full rounded-full transition-all duration-300" [style.width.%]="getWaveProgress(wave)"></div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+            <span class="text-slate-400">Workload Packaging:</span>
+            <span class="font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded">
+              {{ wave.pickSlipGroupingRule || 'ZONE_PICK' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+          <button 
+            type="button"
+            (click)="openAllocationEngineModal(wave)"
+            class="px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 bg-indigo-50/50 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+            pTooltip="Step 4: Run Inventory Detailing & Allocation Engine (FEFO, Clean Status, Soft Locks)"
+          >
+            <app-icon name="layers" [size]="13"></app-icon>
+            Detailing Engine
+          </button>
+
+          <button 
+            type="button"
+            (click)="onViewPickSlips(wave)"
+            class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+            pTooltip="Step 5: Inspect UOM Workload Packaging & Equipment Routing"
+          >
+            <app-icon name="grid" [size]="13"></app-icon>
+            Pick Slips
+          </button>
+
+          <button 
+            *ngIf="wave.status === 'Planned' || wave.status === 'Unallocated'"
+            type="button"
+            (click)="onReleaseWave(wave.id)"
+            [disabled]="isAllocating"
+            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+          >
+            Release FEFO
+          </button>
+
+          <button 
+            *ngIf="wave.status === 'Allocated'"
+            type="button"
+            (click)="onStartWave(wave.id)"
+            class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+          >
+            Start Floor Pick
+          </button>
+
+          <button 
+            *ngIf="wave.status === 'In Progress'"
+            type="button"
+            (click)="onCompleteWave(wave.id)"
+            class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold cursor-pointer"
+          >
+            Complete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 5: STEP 5 - WORKLOAD PACKAGING, UOM TASK SPLITTING & EQUIPMENT ROUTING-->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'pickslips'" class="flex flex-col gap-4">
+    <!-- Step 5 Sub-Navigation Header Bar -->
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-100 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+            Phase 3 • Step 5
+          </span>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+            UOM Task Splitting &amp; Equipment Routing
+            <span *ngIf="selectedWaveForPickSlips" class="font-mono text-xs font-black text-indigo-600 dark:text-indigo-400 ml-1">
+              ({{ selectedWaveForPickSlips.waveCode }})
+            </span>
+          </h3>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">Automated packaging-level breakdown (Pallet $\to$ Case $\to$ Piece) and dynamic machinery assignment (Forklift, Reach Truck, Pallet Jack, Cart)</p>
+      </div>
+
+      <!-- 3-Way Sub-Tabs Segmented Control -->
+      <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+        <button
+          type="button"
+          (click)="activePickSlipsSubTab = 'slips'"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5"
+          [ngClass]="activePickSlipsSubTab === 'slips' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+        >
+          <app-icon name="grid" [size]="13"></app-icon>
+          <span>Pick Slips Batches ({{ sitePickSlips.length }})</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="activePickSlipsSubTab = 'uomMatrix'"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5"
+          [ngClass]="activePickSlipsSubTab === 'uomMatrix' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+        >
+          <app-icon name="layers" [size]="13"></app-icon>
+          <span>UOM Task Decomposition</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="activePickSlipsSubTab = 'taskTypeRules'"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5"
+          [ngClass]="activePickSlipsSubTab === 'taskTypeRules' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+        >
+          <app-icon name="truck" [size]="13"></app-icon>
+          <span>Equipment &amp; Machinery Rules ({{ taskTypeRules.length }})</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- SUB-TAB 1: PICK SLIPS BATCHES & TRAVEL SEQUENCES                        -->
+    <!-- ======================================================================= -->
+    <div *ngIf="activePickSlipsSubTab === 'slips'" class="flex flex-col gap-4">
+      <!-- Repackage Grouping Mode Bar -->
+      <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 text-xs">
+          <span class="font-bold text-slate-500">Repackage Travel Batches:</span>
+          <button 
+            type="button"
+            (click)="onRegeneratePickSlips('ZONE_PICKING')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer"
+            [ngClass]="selectedWaveForPickSlips?.pickSlipGroupingRule === 'ZONE_PICKING' ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+          >
+            Zone Picking
+          </button>
+          <button 
+            type="button"
+            (click)="onRegeneratePickSlips('BULK_PICKING')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer"
+            [ngClass]="selectedWaveForPickSlips?.pickSlipGroupingRule === 'BULK_PICKING' ? 'bg-amber-600 text-white border-amber-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+          >
+            Bulk Batch
+          </button>
+          <button 
+            type="button"
+            (click)="onRegeneratePickSlips('CLUSTER_PICKING')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer"
+            [ngClass]="selectedWaveForPickSlips?.pickSlipGroupingRule === 'CLUSTER_PICKING' ? 'bg-purple-600 text-white border-purple-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+          >
+            Cluster Cart
+          </button>
+          <button 
+            type="button"
+            (click)="onRegeneratePickSlips('ORDER_PICKING')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer"
+            [ngClass]="selectedWaveForPickSlips?.pickSlipGroupingRule === 'ORDER_PICKING' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+          >
+            Order Pick
+          </button>
+        </div>
+
+        <div class="text-[11px] text-slate-500 font-medium">
+          Slips Generated: <strong class="text-slate-900 dark:text-white">{{ sitePickSlips.length }}</strong>
+        </div>
+      </div>
+
+      <!-- Pick Slips Cards Grid with Machinery Badges -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div *ngFor="let slip of sitePickSlips; let i = index" class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between hover:border-indigo-300 dark:hover:border-indigo-700 transition-all">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
+                {{ slip.pickSlipNumber }}
+              </span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                [ngClass]="slip.status === 'DISPATCHED' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200' :
+                           (slip.status === 'IN_PICKING' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200' :
+                           'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200')">
+                {{ slip.status }}
+              </span>
+            </div>
+
+            <!-- Machinery & Packaging Routing Pill -->
+            <div class="mt-2.5 flex items-center gap-1.5 flex-wrap">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black tracking-wide border uppercase"
+                [ngClass]="i % 3 === 0 ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300' :
+                           (i % 3 === 1 ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300' :
+                           'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300')">
+                <span>{{ i % 3 === 0 ? '🚜 FORKLIFT' : (i % 3 === 1 ? '🛺 PALLET JACK' : '🛒 PICK CART') }}</span>
+              </span>
+
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                {{ i % 3 === 0 ? 'Full Pallet Pick' : (i % 3 === 1 ? 'Case Pick' : 'Piece Pick') }}
+              </span>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between text-xs">
+              <span class="text-slate-400">Grouping Mode:</span>
+              <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ slip.groupingRule }}</span>
+            </div>
+
+            <div class="mt-1.5 flex items-center justify-between text-xs">
+              <span class="text-slate-400">Zone / Pick Path:</span>
+              <span class="font-semibold text-slate-800 dark:text-slate-200">{{ slip.zone || 'Cold Room A1' }} • Serpentine</span>
+            </div>
+
+            <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2 text-center text-xs">
+              <div>
+                <div class="text-slate-400 text-[10px] uppercase font-bold">Pick Tasks</div>
+                <div class="text-base font-black text-slate-900 dark:text-white mt-0.5">{{ slip.totalLines }} Lines</div>
+              </div>
+              <div>
+                <div class="text-slate-400 text-[10px] uppercase font-bold">Total Qty</div>
+                <div class="text-base font-black text-slate-900 dark:text-white mt-0.5">{{ slip.totalQty }} Units</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1.5">
+            <button
+              type="button"
+              (click)="openSlipTasksModal(slip)"
+              class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer inline-flex items-center gap-1 transition-colors"
+              pTooltip="Inspect Child Tasks & Machinery Routing"
+            >
+              <app-icon name="list" [size]="12"></app-icon>
+              <span>Tasks &amp; Equip</span>
+            </button>
+
+            <div class="flex items-center gap-1">
+              <button 
+                type="button"
+                (click)="onDispatchSlipToScanner(slip)"
+                class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition-colors"
+              >
+                Dispatch RF
+              </button>
+              <a 
+                routerLink="/picking-packing"
+                class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer inline-flex items-center justify-center"
+                pTooltip="Open RF Scanner Terminal Simulator"
+              >
+                <app-icon name="smartphone" [size]="14"></app-icon>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="sitePickSlips.length === 0" class="col-span-full text-center py-12 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-400">
+          <app-icon name="grid" [size]="32" class="mx-auto mb-2 opacity-50"></app-icon>
+          <p class="text-sm font-semibold">No Pick Slips generated yet for this wave.</p>
+          <p class="text-xs text-slate-500 mt-1">Select a wave in Phase 3 or click one of the Repackage Mode buttons above to generate physical pick batches.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- SUB-TAB 2: UOM TASK DECOMPOSITION MATRIX (STEP 5 ENGINE)                -->
+    <!-- ======================================================================= -->
+    <div *ngIf="activePickSlipsSubTab === 'uomMatrix'" class="flex flex-col gap-4">
+      <!-- Step 5 Architectural Breakdown Card -->
+      <div class="bg-linear-to-r from-indigo-50 to-blue-50 dark:from-slate-900 dark:to-slate-850 p-5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">
+                UOM
+              </span>
+              <h4 class="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                Packaging Hierarchy Task Splitting Engine
+              </h4>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-3xl leading-relaxed">
+              When order demand exceeds master pack limits, Oracle WMS splits the single order line into discrete UOM work units. Full pallet picks are routed to heavy counter-balance forklifts, intermediate case picks to electric pallet jacks in forward flow aisles, and remainder pieces to multi-tote manual carts in mezzanine bin shelves.
+            </p>
+          </div>
+
+          <!-- Formula Pill -->
+          <div class="bg-white/80 dark:bg-slate-800/90 px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-slate-700 text-xs text-right">
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Standard UOM Multiplier</span>
+            <span class="font-mono font-black text-indigo-600 dark:text-indigo-400 text-sm">
+              1 Pallet = {{ uomPalletUnits }} u • 1 Case = {{ uomCaseUnits }} u • 1 Piece = 1 u
+            </span>
+          </div>
+        </div>
+
+        <!-- 3-Tier Visual Flow Breakdown -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 mt-4 pt-4 border-t border-indigo-200/70 dark:border-slate-800">
+          <!-- Tier 1: Pallet -->
+          <div class="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-red-200/60 dark:border-red-900/40 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase tracking-wider text-red-600 dark:text-red-400">Tier 1: Pallet Pick (PLPK)</span>
+                <span class="text-base">🚜</span>
+              </div>
+              <div class="text-lg font-black text-slate-900 dark:text-white mt-1">{{ uomPalletPicks }} Full Pallet(s)</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Total: <strong>{{ uomPalletUnitsTotal }} units</strong> (Payload > 300 kg)</p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700 text-[11px] flex items-center justify-between text-slate-600 dark:text-slate-300">
+              <span>Equipment: <strong>Counterbalance Forklift</strong></span>
+              <span class="text-red-600 font-bold">Reserve Racks</span>
+            </div>
+          </div>
+
+          <!-- Tier 2: Case -->
+          <div class="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-amber-200/60 dark:border-amber-900/40 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Tier 2: Case Pick (CSPK)</span>
+                <span class="text-base">🛺</span>
+              </div>
+              <div class="text-lg font-black text-slate-900 dark:text-white mt-1">{{ uomCasePicks }} Full Case(s)</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Total: <strong>{{ uomCaseUnitsTotal }} units</strong> (20 units/case)</p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700 text-[11px] flex items-center justify-between text-slate-600 dark:text-slate-300">
+              <span>Equipment: <strong>Electric Pallet Jack</strong></span>
+              <span class="text-amber-600 font-bold">Case Flow Level 2</span>
+            </div>
+          </div>
+
+          <!-- Tier 3: Piece -->
+          <div class="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-emerald-200/60 dark:border-emerald-900/40 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Tier 3: Piece Pick (PCPK)</span>
+                <span class="text-base">🛒</span>
+              </div>
+              <div class="text-lg font-black text-slate-900 dark:text-white mt-1">{{ uomPiecePicks }} Loose Piece(s)</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Remainder piece picking (1 unit/ea)</p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700 text-[11px] flex items-center justify-between text-slate-600 dark:text-slate-300">
+              <span>Equipment: <strong>Multi-Tote Pick Cart</strong></span>
+              <span class="text-emerald-600 font-bold">Mezzanine Level 1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive UOM Splitting Sandbox -->
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2 mb-3">
+          <app-icon name="sliders" [size]="14"></app-icon>
+          <span>Interactive UOM Decomposition Sandbox</span>
+        </h4>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Total Order Demand Qty (Units)</label>
+            <input 
+              type="number" 
+              [(ngModel)]="uomOrderQty" 
+              class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold"
+              placeholder="e.g. 550"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Pallet Conversion Factor (Units/Pallet)</label>
+            <input 
+              type="number" 
+              [(ngModel)]="uomPalletUnits" 
+              class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold"
+              placeholder="e.g. 200"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Case Pack Factor (Units/Case)</label>
+            <input 
+              type="number" 
+              [(ngModel)]="uomCaseUnits" 
+              class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold"
+              placeholder="e.g. 20"
+            />
+          </div>
+        </div>
+
+        <div class="mt-4 p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-750 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-slate-700 dark:text-slate-300">Splitting Math Result:</span>
+            <span class="font-mono font-black text-indigo-600 dark:text-indigo-400">
+              {{ uomOrderQty }} Units = ({{ uomPalletPicks }} × {{ uomPalletUnits }} Pallet) + ({{ uomCasePicks }} × {{ uomCaseUnits }} Case) + ({{ uomPiecePicks }} Loose Pieces)
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">
+              🚜 Forklift: {{ uomPalletPicks }} Picks
+            </span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+              🛺 Pallet Jack: {{ uomCasePicks }} Picks
+            </span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              🛒 Cart: {{ uomPiecePicks }} Picks
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Order Lines Breakdown Table -->
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+            Active Wave Orders &bull; UOM Task Decomposition Live Register
+          </h4>
+          <span class="text-xs text-slate-500 font-semibold">Active Site Orders: {{ siteOrders.length }}</span>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left text-xs divide-y divide-slate-100 dark:divide-slate-800">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+              <tr>
+                <th class="py-2.5 px-3">Order Number</th>
+                <th class="py-2.5 px-3">Carrier / Route</th>
+                <th class="py-2.5 px-3 text-right">Demand Qty</th>
+                <th class="py-2.5 px-3 text-center">🚜 Pallet Picks (PLPK)</th>
+                <th class="py-2.5 px-3 text-center">🛺 Case Picks (CSPK)</th>
+                <th class="py-2.5 px-3 text-center">🛒 Piece Picks (PCPK)</th>
+                <th class="py-2.5 px-3 text-center">Equipment Routing</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr *ngFor="let ord of siteOrders.slice(0, 8)">
+                <td class="py-2.5 px-3 font-mono font-bold text-slate-900 dark:text-white">
+                  {{ ord.orderId }}
+                </td>
+                <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400">
+                  {{ ord.carrier }}
+                </td>
+                <td class="py-2.5 px-3 text-right font-black text-indigo-600 dark:text-indigo-400">
+                  {{ ord.totalOrderedQty || 50 }} Units
+                </td>
+                <td class="py-2.5 px-3 text-center font-bold text-red-600">
+                  {{ Math.floor((ord.totalOrderedQty || 50) / 200) }} Pallet ({{ Math.floor((ord.totalOrderedQty || 50) / 200) * 200 }} u)
+                </td>
+                <td class="py-2.5 px-3 text-center font-bold text-amber-600">
+                  {{ Math.floor(((ord.totalOrderedQty || 50) % 200) / 20) }} Cases ({{ Math.floor(((ord.totalOrderedQty || 50) % 200) / 20) * 20 }} u)
+                </td>
+                <td class="py-2.5 px-3 text-center font-bold text-emerald-600">
+                  {{ ((ord.totalOrderedQty || 50) % 200) % 20 }} Pieces
+                </td>
+                <td class="py-2.5 px-3 text-center">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                    [ngClass]="(ord.totalOrderedQty || 50) >= 200 ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300' :
+                               ((ord.totalOrderedQty || 50) >= 20 ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' :
+                               'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300')">
+                    {{ (ord.totalOrderedQty || 50) >= 200 ? '🚜 Forklift Heavy' : ((ord.totalOrderedQty || 50) >= 20 ? '🛺 Pallet Jack' : '🛒 Manual Cart') }}
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="siteOrders.length === 0">
+                <td colspan="7" class="text-center py-6 text-slate-400">No active demand orders to decompose.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- SUB-TAB 3: EQUIPMENT & TASK TYPE RULES WORKBENCH                        -->
+    <!-- ======================================================================= -->
+    <div *ngIf="activePickSlipsSubTab === 'taskTypeRules'" class="flex flex-col gap-4">
+      <!-- Task Type Rules Workbench Table -->
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <app-icon name="sliders" [size]="14"></app-icon>
+              <span>Configured Task Type &amp; Machinery Assignment Rules</span>
+            </h4>
+            <p class="text-xs text-slate-500 mt-0.5">Rules evaluating payload weight, rack levels, and packaging type to determine required vehicle and operator license</p>
+          </div>
+          <a
+            routerLink="/setup-engine"
+            class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+          >
+            <app-icon name="settings" [size]="12"></app-icon>
+            <span>Manage in Setup Engine</span>
+          </a>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left text-xs divide-y divide-slate-100 dark:divide-slate-800">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+              <tr>
+                <th class="py-2.5 px-3">Priority</th>
+                <th class="py-2.5 px-3">Rule Code &amp; Name</th>
+                <th class="py-2.5 px-3">Machinery / Task Type</th>
+                <th class="py-2.5 px-3">Packaging Level</th>
+                <th class="py-2.5 px-3">Weight Limit (kg)</th>
+                <th class="py-2.5 px-3">Rack Level</th>
+                <th class="py-2.5 px-3">Required Skill</th>
+                <th class="py-2.5 px-3 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr *ngFor="let rule of taskTypeRules">
+                <td class="py-2.5 px-3 font-mono font-bold text-slate-400">
+                  #{{ rule.priority }}
+                </td>
+                <td class="py-2.5 px-3">
+                  <div class="font-mono font-bold text-slate-900 dark:text-white">{{ rule.ruleCode }}</div>
+                  <div class="text-[11px] text-slate-500">{{ rule.ruleName }}</div>
+                </td>
+                <td class="py-2.5 px-3">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border uppercase"
+                    [ngClass]="rule.taskType === 'FORKLIFT' ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300' :
+                               (rule.taskType === 'REACH_TRUCK' ? 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300' :
+                               (rule.taskType === 'PALLET_JACK' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300' :
+                               'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300'))">
+                    <span>{{ rule.taskType === 'FORKLIFT' ? '🚜 FORKLIFT' : (rule.taskType === 'REACH_TRUCK' ? '🏗️ REACH TRUCK' : (rule.taskType === 'PALLET_JACK' ? '🛺 PALLET JACK' : '🛒 PICK CART')) }}</span>
+                  </span>
+                </td>
+                <td class="py-2.5 px-3 font-semibold text-slate-700 dark:text-slate-300">
+                  {{ rule.packagingLevel || 'Any' }}
+                </td>
+                <td class="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-400">
+                  {{ rule.minWeightKg ? (rule.minWeightKg + ' kg - ') : '0 - ' }}{{ rule.maxWeightKg ? (rule.maxWeightKg + ' kg') : 'Unlimited' }}
+                </td>
+                <td class="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-400">
+                  {{ rule.minRackLevel ? ('>= Level ' + rule.minRackLevel) : 'Any Level' }}
+                </td>
+                <td class="py-2.5 px-3 text-[11px] font-mono text-indigo-600 dark:text-indigo-400">
+                  {{ rule.requiredSkill || 'STANDARD_OPERATOR' }}
+                </td>
+                <td class="py-2.5 px-3 text-center">
+                  <button
+                    type="button"
+                    (click)="toggleTaskTypeRuleActive(rule)"
+                    class="px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors"
+                    [ngClass]="rule.isActive ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'"
+                  >
+                    {{ rule.isActive ? 'ACTIVE' : 'DISABLED' }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Interactive Equipment Routing Simulator -->
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2 mb-3">
+          <app-icon name="truck" [size]="14"></app-icon>
+          <span>Interactive Machinery Routing Simulator</span>
+        </h4>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Pick Task Weight (kg)</label>
+            <input 
+              type="number" 
+              [(ngModel)]="simWeightKg" 
+              (ngModelChange)="runEquipmentSimulation()"
+              class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold"
+              placeholder="e.g. 320"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Shelf Bin Rack Level</label>
+            <select 
+              [(ngModel)]="simRackLevel" 
+              (ngModelChange)="runEquipmentSimulation()"
+              class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold cursor-pointer"
+            >
+              <option [value]="1">Level 1 (Floor / Mezzanine - Low)</option>
+              <option [value]="2">Level 2 (Waist Height - Fast Pick)</option>
+              <option [value]="3">Level 3 (Shoulder Height)</option>
+              <option [value]="4">Level 4 (High-Bay Vertical > 4m)</option>
+              <option [value]="5">Level 5 (Top Bay > 6m)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Packaging Hierarchy Level</label>
+            <select 
+              [(ngModel)]="simPackagingLevel" 
+              (ngModelChange)="runEquipmentSimulation()"
+              class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold cursor-pointer"
+            >
+              <option value="Full_Pallet">Full Pallet (Heavy)</option>
+              <option value="Case">Case Pack (Intermediate)</option>
+              <option value="Piece">Loose Piece (Cart)</option>
+            </select>
+          </div>
+
+          <div>
+            <button
+              type="button"
+              (click)="runEquipmentSimulation()"
+              class="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <app-icon name="check-circle" [size]="14"></app-icon>
+              <span>Evaluate Routing</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Simulator Result Card -->
+        <div *ngIf="simResult" class="mt-4 p-4 rounded-xl border bg-slate-50 dark:bg-slate-850 border-slate-200 dark:border-slate-750 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs">
+              {{ simResult.machinery === 'FORKLIFT' ? '🚜' : (simResult.machinery === 'REACH_TRUCK' ? '🏗️' : (simResult.machinery === 'PALLET_JACK' ? '🛺' : '🛒')) }}
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black uppercase text-slate-900 dark:text-white">Assigned Machinery:</span>
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-black uppercase border" [ngClass]="simResult.badgeClass">
+                  {{ simResult.machinery }}
+                </span>
+                <span class="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                  ({{ simResult.matchedRule }})
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">{{ simResult.reason }}</p>
+            </div>
+          </div>
+
+          <div class="text-right">
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Operator Skill License Required</span>
+            <span class="font-mono text-xs font-black text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 inline-block mt-0.5">
+              {{ simResult.skill }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+
+  <!-- ========================================================================= -->
+  <!-- TAB 5: TRIP & MULTI-STOP DISPATCH CONSOLIDATION                           -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'trips'" class="flex flex-col gap-4">
+    <!-- Header Toolbar -->
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 font-bold text-xs">
+            P5
+          </span>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+            Multi-Stop Carrier Route Consolidation &amp; Staging
+          </h3>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">
+          Cluster WSE Deliveries by geographical destination, carrier contract, and truck volumetric capacity limits.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <button 
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all cursor-pointer shadow-sm"
+          (click)="openConsolidateTripsModal()"
+          [disabled]="isConsolidatingTrips"
+        >
+          <app-icon name="plus" [size]="14"></app-icon> <span>Consolidate Open Deliveries</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Trips Table -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+      <p-table 
+        [value]="siteTrips" 
+        dataKey="id"
+        [loading]="loadingTrips"
+        [paginator]="true"
+        [rows]="10"
+        responsiveLayout="scroll"
+        styleClass="p-datatable-sm"
+      >
+        <ng-template pTemplate="header">
+          <tr class="text-xs text-slate-500 uppercase tracking-wider bg-slate-50 dark:bg-slate-800/60">
+            <th style="width: 3rem"></th>
+            <th>Trip Number</th>
+            <th>Carrier &amp; Vehicle</th>
+            <th>Scheduled Departure</th>
+            <th>Stops / Deliveries</th>
+            <th style="min-width: 160px;">Weight Capacity</th>
+            <th style="min-width: 160px;">Volume Capacity</th>
+            <th>Staging Dock</th>
+            <th>Status</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-trip let-expanded="expanded">
+          <tr class="text-xs border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+            <td>
+              <button 
+                type="button" 
+                pButton 
+                pRipple 
+                [pRowToggler]="trip" 
+                class="p-button-text p-button-rounded p-button-plain p-button-sm cursor-pointer" 
+                [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+              ></button>
+            </td>
+            <td>
+              <div class="font-bold text-slate-900 dark:text-white font-mono">{{ trip.tripNumber }}</div>
+              <div class="text-[11px] text-slate-400 font-mono">{{ trip.site }}</div>
+            </td>
+            <td>
+              <div class="font-semibold text-slate-800 dark:text-slate-200">{{ trip.carrierName || trip.carrierCode }}</div>
+              <div class="text-[11px] text-slate-500 font-mono">{{ trip.vehicleType }}</div>
+            </td>
+            <td>
+              <div class="font-medium text-slate-700 dark:text-slate-300">{{ trip.scheduledDeparture || 'Pending Schedule' }}</div>
+            </td>
+            <td>
+              <div class="flex items-center gap-1.5 font-bold">
+                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 text-[11px]">
+                  {{ trip.totalStopsCount }} Stops
+                </span>
+                <span class="text-slate-400 text-[11px]">({{ trip.totalDeliveriesCount }} Deliv.)</span>
+              </div>
+            </td>
+            <td>
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-bold">{{ trip.weightUtilizationPct | number:'1.1-1' }}%</span>
+                  <span class="text-slate-500">{{ trip.totalWeightKg | number:'1.0-0' }}/{{ trip.maxWeightCapacityKg }} kg</span>
+                </div>
+                <div class="w-full bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                  <div 
+                    class="h-full rounded-full transition-all"
+                    [ngClass]="trip.weightUtilizationPct > 90 ? 'bg-amber-500' : 'bg-purple-600'"
+                    [style.width.%]="trip.weightUtilizationPct > 100 ? 100 : trip.weightUtilizationPct"
+                  ></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-bold">{{ trip.volumeUtilizationPct | number:'1.1-1' }}%</span>
+                  <span class="text-slate-500">{{ trip.totalVolumeM3 | number:'1.1-1' }}/{{ trip.maxVolumeCapacityM3 }} m³</span>
+                </div>
+                <div class="w-full bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                  <div 
+                    class="h-full rounded-full transition-all"
+                    [ngClass]="trip.volumeUtilizationPct > 90 ? 'bg-amber-500' : 'bg-blue-600'"
+                    [style.width.%]="trip.volumeUtilizationPct > 100 ? 100 : trip.volumeUtilizationPct"
+                  ></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono text-xs font-black px-2 py-0.5 rounded"
+                  [ngClass]="trip.dockDoor ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'">
+                  {{ trip.dockDoor || 'DOCK-OUT-01' }}
+                </span>
+                <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                  STAGE-01
+                </span>
+                <button 
+                  type="button" 
+                  class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                  (click)="openAssignDockModal(trip)"
+                  pTooltip="Assign or change staging dock door"
+                >
+                  <app-icon name="edit-2" [size]="12"></app-icon>
+                </button>
+              </div>
+            </td>
+            <td>
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                [ngClass]="trip.status === 'DISPATCHED' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200' :
+                           (trip.status === 'STAGED' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200' :
+                           (trip.status === 'LOADING' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200' :
+                           'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300'))">
+                {{ trip.status }}
+              </span>
+            </td>
+            <td class="text-right">
+              <div class="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  (click)="openBookTripAppointmentModal(trip)"
+                  class="px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors"
+                  pTooltip="Step 8: Reserve appointment slot on Dock Calendar"
+                >
+                  <app-icon name="calendar" [size]="11"></app-icon>
+                  <span>Book Dock</span>
+                </button>
+                <button 
+                  *ngIf="trip.status === 'PLANNED'"
+                  type="button" 
+                  (click)="onUpdateTripStatus(trip, 'STAGED')"
+                  class="px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold cursor-pointer transition-colors"
+                >
+                  Stage
+                </button>
+                <button 
+                  *ngIf="trip.status === 'STAGED' || trip.status === 'LOADING'"
+                  type="button" 
+                  (click)="onUpdateTripStatus(trip, 'DISPATCHED')"
+                  class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer transition-colors shadow-2xs"
+                >
+                  Dispatch
+                </button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <!-- Nested Multi-Stop Sequence Details -->
+        <ng-template pTemplate="rowexpansion" let-trip>
+          <tr>
+            <td colspan="10" class="p-3 bg-slate-50/70 dark:bg-slate-900/40">
+              <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <app-icon name="map-pin" [size]="14" class="text-purple-600"></app-icon>
+                    <span>Sequenced Route Drops for Trip {{ trip.tripNumber }}</span>
+                  </div>
+                  <span class="text-slate-400 font-mono text-[11px]">Reverse-drop loading strategy applied</span>
+                </div>
+
+                <div class="space-y-2">
+                  <div *ngFor="let stop of trip.stops" class="p-2.5 rounded-lg border border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/60 flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-3">
+                      <span class="w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold text-xs">
+                        {{ stop.stopSequence }}
+                      </span>
+                      <div>
+                        <div class="font-bold text-slate-800 dark:text-slate-200">{{ stop.customerName }} ({{ stop.destinationCity }})</div>
+                        <div class="text-[11px] text-slate-400">{{ stop.shipToAddress }} | Delivery: {{ stop.deliveryNumber }}</div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-4 text-right">
+                      <div>
+                        <div class="font-bold text-slate-700 dark:text-slate-300">{{ stop.weightKg | number:'1.0-0' }} kg</div>
+                        <div class="text-[11px] text-slate-400">{{ stop.volumeM3 | number:'1.2-2' }} m³</div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                        {{ stop.status }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="10" class="text-center py-10 text-slate-400">
+              <app-icon name="navigation" [size]="32" class="mx-auto mb-2 opacity-50"></app-icon>
+              <p class="text-sm font-semibold">No Consolidated Trips created yet.</p>
+              <p class="text-xs text-slate-500 mt-1">Click "Consolidate Open Deliveries" above to automatically group open WSE Deliveries into multi-stop vehicle trips.</p>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 6: PICKING RULES, STRATEGY MATRIX & CROSSDOCKING                      -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'strategies'" class="flex flex-col gap-6">
+    <!-- Card 1: Picking Strategy Search Order Matrix -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400 font-bold text-xs">
+              P6.1
+            </span>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              Picking Strategy Search Order Matrix
+            </h3>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            Oracle WMS evaluates allocation rules sequentially by priority integer. The first matching criteria (FEFO vs FIFO vs Full Pallet) governs pick allocation.
+          </p>
+        </div>
+        <button 
+          type="button"
+          (click)="loadStrategiesAndCrossdock()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 transition-colors cursor-pointer"
+        >
+          <app-icon name="refresh-cw" [size]="12"></app-icon> <span>Refresh Matrix</span>
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead>
+            <tr class="text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-2">
+              <th class="py-2.5">Priority</th>
+              <th>Strategy Code</th>
+              <th>Strategy Name</th>
+              <th>Allocation Rule</th>
+              <th>Customer Tier</th>
+              <th>Category</th>
+              <th>Description</th>
+              <th class="text-right">Active Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr *ngFor="let s of siteStrategies" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+              <td class="py-3">
+                <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 font-black text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs">
+                  {{ s.priority }}
+                </span>
+              </td>
+              <td class="font-bold text-slate-900 dark:text-white font-mono">{{ s.strategyCode }}</td>
+              <td class="font-medium text-slate-800 dark:text-slate-200">{{ s.strategyName }}</td>
+              <td>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                  [ngClass]="s.allocationRule === 'FEFO' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200' :
+                             (s.allocationRule === 'FULL_PALLET_FIRST' ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200' :
+                             'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200')">
+                  {{ s.allocationRule }}
+                </span>
+              </td>
+              <td>
+                <span *ngIf="s.customerTier" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200">
+                  {{ s.customerTier }}
+                </span>
+                <span *ngIf="!s.customerTier" class="text-slate-400 italic">Universal</span>
+              </td>
+              <td>
+                <span class="text-slate-600 dark:text-slate-400">{{ s.itemCategory || 'All Categories' }}</span>
+              </td>
+              <td class="text-slate-500 max-w-xs truncate">{{ s.description }}</td>
+              <td class="text-right">
+                <button 
+                  type="button" 
+                  (click)="toggleStrategyActive(s)"
+                  class="px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors"
+                  [ngClass]="s.isActive ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'"
+                >
+                  {{ s.isActive ? 'ACTIVE' : 'DISABLED' }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Card 2: Opportunity Crossdocking Rules Engine -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 font-bold text-xs">
+              P6.2
+            </span>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              Inbound Opportunity Crossdocking Engine
+            </h3>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            Incoming receipts dynamically match open sales order shortages within time fence parameters and route direct to dock staging.
+          </p>
+        </div>
+        <button 
+          type="button"
+          (click)="openCrossdockSimulator()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+        >
+          <app-icon name="play" [size]="12"></app-icon> <span>Simulate Inbound Match</span>
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead>
+            <tr class="text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-2">
+              <th class="py-2.5">Priority</th>
+              <th>Rule Code</th>
+              <th>Rule Name</th>
+              <th>Crossdock Type</th>
+              <th>Max Time Fence</th>
+              <th>Direct Staging Lane</th>
+              <th>Auto Allocate</th>
+              <th class="text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr *ngFor="let r of siteCrossdockRules" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+              <td class="py-3">
+                <span class="w-6 h-6 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-black flex items-center justify-center text-xs">
+                  {{ r.priority }}
+                </span>
+              </td>
+              <td class="font-bold text-slate-900 dark:text-white font-mono">{{ r.ruleCode }}</td>
+              <td class="font-medium text-slate-800 dark:text-slate-200">{{ r.ruleName }}</td>
+              <td>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200">
+                  {{ r.crossdockType }}
+                </span>
+              </td>
+              <td>
+                <span class="font-bold text-slate-800 dark:text-slate-200">{{ r.maxTimeFenceHours }} hours</span>
+              </td>
+              <td>
+                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                  {{ r.directToStagingLane }}
+                </span>
+              </td>
+              <td>
+                <span class="text-emerald-600 font-bold" *ngIf="r.autoAllocate">✓ Enabled</span>
+                <span class="text-slate-400" *ngIf="!r.autoAllocate">Manual Review</span>
+              </td>
+              <td class="text-right">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                  [ngClass]="r.isActive ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200' : 'bg-slate-100 text-slate-500'">
+                  {{ r.isActive ? 'ACTIVE' : 'INACTIVE' }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: INTERACTIVE MULTI-PACKAGE WAVE PLANNING WIZARD                     -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showBuildModal" 
+    [modal]="true" 
+    [draggable]="false"
+    [resizable]="false"
+    header="Oracle WMS Outbound Rules Engine &amp; Wave Planning Wizard"
+    [style]="{ width: '92vw', maxWidth: '820px' }"
+  >
+    <div class="flex flex-col gap-5 py-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+      <!-- Section 1: Template Pre-Sets -->
+      <div class="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1.5 text-xs uppercase tracking-wider">
+          Load Enterprise Wave Template Pre-Set
+        </label>
+        <select 
+          [(ngModel)]="selectedTemplateId" 
+          (ngModelChange)="onSelectTemplate($event)"
+          class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-xs text-slate-800 dark:text-slate-200 outline-none"
+        >
+          <option value="">-- Manual Custom Rule Configuration --</option>
+          <option *ngFor="let t of siteTemplates" [value]="t.id">
+            {{ t.templateCode }} - {{ t.templateName }} (Time Fence: {{ t.timeFenceHours }}h | Style: {{ t.pickSlipGroupingRule }})
+          </option>
+        </select>
+      </div>
+
+      <!-- Section 2: Phase 1 Shipping Layer Package Selection (User Explicit Request) -->
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-white dark:bg-slate-900">
+        <h4 class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <app-icon name="truck" [size]="14"></app-icon>
+          <span>Package 1: Shipping Layer &amp; Delivery Grouping (WSE)</span>
+        </h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
+          <!-- Toggle 1: Delivery Grouping -->
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-all"
+            [ngClass]="deliveryGroupingEnabled ? 'bg-indigo-50/60 dark:bg-indigo-950/30 border-indigo-300 dark:border-indigo-800' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'">
+            <input type="checkbox" [(ngModel)]="deliveryGroupingEnabled" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+            <div>
+              <strong class="text-xs font-bold block text-slate-900 dark:text-white">Enforce Delivery Grouping</strong>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                Consolidate order demand sharing identical Customer + Ship-To Address + Logistics Carrier into unified delivery manifests.
+              </span>
+            </div>
+          </label>
+
+          <!-- Toggle 2: Ship Set Integrity -->
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-all"
+            [ngClass]="enforceShipSets ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'">
+            <input type="checkbox" [(ngModel)]="enforceShipSets" class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500" />
+            <div>
+              <strong class="text-xs font-bold block text-slate-900 dark:text-white">Enforce Ship Set Integrity Gate</strong>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                Atomic all-or-nothing release: prevent partial allocation if any line in a designated ship set has inventory deficit.
+              </span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Section 3: Phase 2 Release Rules & Time Fence Matrix -->
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-white dark:bg-slate-900">
+        <h4 class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <app-icon name="sliders" [size]="14"></app-icon>
+          <span>Package 2: Wave Release Rules &amp; Time Fence Filtering</span>
+        </h4>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Time Fence Window</label>
+            <select [(ngModel)]="timeFenceHours" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs">
+              <option [ngValue]="2">Next 2 Hours (Urgent)</option>
+              <option [ngValue]="4">Next 4 Hours (Shift Window)</option>
+              <option [ngValue]="8">Next 8 Hours (Full Day)</option>
+              <option [ngValue]="24">Next 24 Hours (Next-Day SLA)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Carrier Filter</label>
+            <select [(ngModel)]="carrier" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs">
+              <option value="Apex Cold Logistics">Apex Cold Logistics</option>
+              <option value="DHL Express">DHL Express</option>
+              <option value="Blue Dart Supply Chain">Blue Dart Supply Chain</option>
+              <option value="All Carriers">All Carriers</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Customer Priority Tier</label>
+            <select [(ngModel)]="customerTier" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs">
+              <option value="All">All Priority Tiers</option>
+              <option value="VIP">VIP Enterprise First</option>
+              <option value="Standard">Standard Queue</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="autoAllocate" class="rounded text-indigo-600 focus:ring-indigo-500" />
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Auto-Allocate Directed Stock (FEFO Rotation)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="autoPickConfirm" class="rounded text-indigo-600 focus:ring-indigo-500" />
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Auto Pick-Confirm on Dispatch (Simulation)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Section 4: Phase 4 Workload Packaging Style Selection -->
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-white dark:bg-slate-900">
+        <h4 class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <app-icon name="grid" [size]="14"></app-icon>
+          <span>Package 3: Workload Packaging Style (Pick Slip Grouping Focus)</span>
+        </h4>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-2">
+          <!-- Option A: Zone Picking -->
+          <div 
+            (click)="pickSlipGroupingRule = 'ZONE_PICKING'"
+            class="p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between"
+            [ngClass]="pickSlipGroupingRule === 'ZONE_PICKING' ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 text-blue-900 dark:text-blue-200 ring-2 ring-blue-500/20' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'"
+          >
+            <div>
+              <div class="font-bold text-xs">❄️ Zone Picking</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Split Cold vs Ambient Dry subinventories for concurrent picks.</div>
+            </div>
+          </div>
+
+          <!-- Option B: Bulk Picking -->
+          <div 
+            (click)="pickSlipGroupingRule = 'BULK_PICKING'"
+            class="p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between"
+            [ngClass]="pickSlipGroupingRule === 'BULK_PICKING' ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-amber-900 dark:text-amber-200 ring-2 ring-amber-500/20' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'"
+          >
+            <div>
+              <div class="font-bold text-xs">📦 Bulk Picking</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Consolidate high-velocity SKUs across orders into 1 single trip.</div>
+            </div>
+          </div>
+
+          <!-- Option C: Cluster Picking -->
+          <div 
+            (click)="pickSlipGroupingRule = 'CLUSTER_PICKING'"
+            class="p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between"
+            [ngClass]="pickSlipGroupingRule === 'CLUSTER_PICKING' ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 text-purple-900 dark:text-purple-200 ring-2 ring-purple-500/20' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'"
+          >
+            <div>
+              <div class="font-bold text-xs">🛒 Cluster Cart</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Multi-tote cart slotting (Slot-A..H) in single walk sequence.</div>
+            </div>
+          </div>
+
+          <!-- Option D: Order Picking -->
+          <div 
+            (click)="pickSlipGroupingRule = 'ORDER_PICKING'"
+            class="p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between"
+            [ngClass]="pickSlipGroupingRule === 'ORDER_PICKING' ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'"
+          >
+            <div>
+              <div class="font-bold text-xs">🏢 Order Picking</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">1 Picker per Sales Order. Ideal for priority or high-item demand.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 5: Candidate Orders Selector -->
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-white dark:bg-slate-900">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-bold text-xs text-slate-700 dark:text-slate-300">
+            Selected Orders: <strong>{{ selectedOrderIdsForWave.length }}</strong> of {{ unallocatedOrders.length }} available
+          </span>
+          <button type="button" (click)="selectAllUnallocatedOrders()" class="text-xs text-indigo-600 font-bold hover:underline">
+            Select All Available
+          </button>
+        </div>
+        <div class="max-h-36 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+          <div *ngFor="let ord of unallocatedOrders" class="py-1.5 flex items-center justify-between">
+            <label class="flex items-center gap-2 cursor-pointer truncate">
+              <input type="checkbox" [checked]="selectedOrderIdsForWave.includes(ord.id)" (change)="toggleOrderSelectionForWave(ord.id)" class="rounded text-indigo-600" />
+              <span class="font-semibold text-slate-800 dark:text-slate-200">{{ ord.orderId }} ({{ ord.clientName }})</span>
+            </label>
+            <div class="flex items-center gap-2 text-[11px] text-slate-500">
+              <span *ngIf="ord.isShipSetRequired" class="text-emerald-600 font-bold">[{{ ord.shipSetCode || 'SET-01' }}]</span>
+              <span>{{ ord.lineCount }} lines</span>
+              <span>{{ ord.totalOrderedQty }} pcs</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-2">
+        <div class="text-xs text-slate-500">
+          Selected Style: <strong class="text-indigo-600">{{ pickSlipGroupingRule }}</strong>
+        </div>
+        <div class="flex items-center gap-2">
+          <button 
+            type="button" 
+            class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" 
+            (click)="showBuildModal = false"
+          >
+            Cancel
+          </button>
+          <button 
+            type="button" 
+            class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-sm flex items-center gap-1.5"
+            (click)="onConfirmBuildWithRules()"
+            [disabled]="isAllocating"
+          >
+            <app-icon name="zap" [size]="14"></app-icon>
+            <span>Execute Wave Release &amp; Dispatch</span>
+          </button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: CREATE WAVE TEMPLATE                                               -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showCreateTemplateModal" 
+    [modal]="true" 
+    header="Create Enterprise Wave Template"
+    [style]="{ width: '90vw', maxWidth: '580px' }"
+  >
+    <div class="flex flex-col gap-4 py-1 text-xs sm:text-sm">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Template Code</label>
+          <input type="text" [(ngModel)]="newTemplate.templateCode" class="w-full border rounded-lg p-2 dark:bg-slate-800 dark:border-slate-700 text-xs" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Template Name</label>
+          <input type="text" [(ngModel)]="newTemplate.templateName" class="w-full border rounded-lg p-2 dark:bg-slate-800 dark:border-slate-700 text-xs" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Time Fence (Hours)</label>
+          <input type="number" [(ngModel)]="newTemplate.timeFenceHours" class="w-full border rounded-lg p-2 dark:bg-slate-800 dark:border-slate-700 text-xs" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Workload Packaging Style</label>
+          <select [(ngModel)]="newTemplate.pickSlipGroupingRule" class="w-full border rounded-lg p-2 dark:bg-slate-800 dark:border-slate-700 text-xs">
+            <option value="ZONE_PICKING">Zone Picking</option>
+            <option value="BULK_PICKING">Bulk Picking</option>
+            <option value="CLUSTER_PICKING">Cluster Picking</option>
+            <option value="ORDER_PICKING">Order Picking</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" [(ngModel)]="newTemplate.enforceShipSets" class="rounded text-indigo-600" />
+          <span class="text-xs font-semibold">Enforce Ship Set Integrity Gate</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" [(ngModel)]="newTemplate.deliveryGroupingEnabled" class="rounded text-indigo-600" />
+          <span class="text-xs font-semibold">Consolidate Orders into WSE Deliveries</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" [(ngModel)]="newTemplate.autoAllocate" class="rounded text-indigo-600" />
+          <span class="text-xs font-semibold">Auto-Allocate Directed Stock (FEFO)</span>
+        </label>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" class="px-4 py-2 rounded-xl border text-xs font-semibold" (click)="showCreateTemplateModal = false">Cancel</button>
+        <button type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold" (click)="onCreateCustomTemplate()">Save Template</button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- DRAWER: ORDER SKU LINES DRILLDOWN                                         -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showLinesDrawer" 
+    [modal]="true" 
+    header="Order SKU Line Details &amp; FEFO Status"
+    [style]="{ width: '90vw', maxWidth: '750px' }"
+  >
+    <div *ngIf="selectedOrderForLines" class="flex flex-col gap-3 text-xs">
+      <div class="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl flex items-center justify-between">
+        <div>
+          <div class="font-bold text-slate-900 dark:text-white">{{ selectedOrderForLines.orderId }}</div>
+          <div class="text-[11px] text-slate-500">{{ selectedOrderForLines.clientName }} • {{ selectedOrderForLines.site }}</div>
+        </div>
+        <div class="text-right">
+          <span class="font-mono text-xs font-black text-indigo-600">{{ selectedOrderForLines.status }}</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+        <table class="w-full text-left text-xs divide-y divide-slate-100 dark:divide-slate-800">
+          <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+            <tr>
+              <th class="py-2.5 px-3">#</th>
+              <th class="py-2.5 px-3">SKU</th>
+              <th class="py-2.5 px-3">Description</th>
+              <th class="py-2.5 px-3 text-right">Ordered</th>
+              <th class="py-2.5 px-3 text-right">Allocated</th>
+              <th class="py-2.5 px-3">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr *ngFor="let line of selectedOrderForLines.lines">
+              <td class="py-2.5 px-3 text-slate-400">{{ line.lineNumber }}</td>
+              <td class="py-2.5 px-3 font-mono font-bold text-slate-800 dark:text-slate-200">{{ line.skuCode }}</td>
+              <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400">{{ line.skuDescription || 'Standard Line' }}</td>
+              <td class="py-2.5 px-3 text-right font-bold">{{ line.orderedQty }}</td>
+              <td class="py-2.5 px-3 text-right text-emerald-600 font-bold">{{ line.allocatedQty }}</td>
+              <td class="py-2.5 px-3">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                  [ngClass]="line.allocatedQty >= line.orderedQty ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'">
+                  {{ line.status }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- STEP 4 MODAL: INVENTORY DETAILING & ALLOCATION ENGINE (THE RULES ENGINE)  -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showAllocationEngineModal" 
+    [modal]="true" 
+    header="Step 4: Inventory Detailing & Allocation Engine (The Rules Engine)"
+    [style]="{ width: '94vw', maxWidth: '1050px' }"
+  >
+    <div class="flex flex-col gap-4 text-xs py-1">
+      <!-- Wave Sub-Header Banner -->
+      <div class="bg-indigo-50/70 dark:bg-indigo-950/40 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800 flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Phase 2 • Step 4 Rules Execution</span>
+          <div class="text-sm font-black text-slate-900 dark:text-white mt-0.5">
+            Wave: <span class="font-mono text-indigo-600 dark:text-indigo-400">{{ selectedWaveForDetailing?.waveCode }}</span>
+            <span class="text-slate-400 font-normal mx-2">|</span>
+            Site: <strong class="text-slate-800 dark:text-slate-200">{{ currentSite }}</strong>
+            <span class="text-slate-400 font-normal mx-2">|</span>
+            Status: <span class="font-bold uppercase text-emerald-600">{{ selectedWaveForDetailing?.status || 'Planned' }}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300">
+            Strategy: FEFO_PREFERRED
+          </span>
+          <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300">
+            Material: Clean_Available Only
+          </span>
+        </div>
+      </div>
+
+      <!-- 4-Rule Detailing Verification Pipeline Grid -->
+      <div>
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-1.5">
+          <app-icon name="check-circle" [size]="14"></app-icon>
+          <span>4-Tier Outbound Detailing Verification Pipeline</span>
+        </h4>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <!-- Check 1: Material Status -->
+          <div class="p-3 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/30 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300">1. Material Status Check</span>
+                <span class="text-xs">🛡️</span>
+              </div>
+              <div class="mt-1 font-bold text-slate-800 dark:text-slate-200 text-xs">Clean_Available Verified</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">QA Quarantine, Damaged, and Cycle Count locks excluded from pool.</p>
+            </div>
+            <div class="mt-2 text-[10px] font-black text-emerald-600 uppercase">PASS • 100% CLEAN</div>
+          </div>
+
+          <!-- Check 2: Crossdocking Interception -->
+          <div class="p-3 rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/30 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase text-blue-700 dark:text-blue-300">2. Cross-Dock Intercept</span>
+                <span class="text-xs">⚡</span>
+              </div>
+              <div class="mt-1 font-bold text-slate-800 dark:text-slate-200 text-xs">Dock Receipts Screened</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Active inbound receipts screened before pulling from static reserve racking.</p>
+            </div>
+            <div class="mt-2 text-[10px] font-black text-blue-600 uppercase">EVALUATED • 0 Reroutes</div>
+          </div>
+
+          <!-- Check 3: FEFO / FIFO Rotation -->
+          <div class="p-3 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/30 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-300">3. FEFO Expiry Sorting</span>
+                <span class="text-xs">⏱️</span>
+              </div>
+              <div class="mt-1 font-bold text-slate-800 dark:text-slate-200 text-xs">Nearest Expiry First</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Candidate inventory sorted ascending by lot expiration date.</p>
+            </div>
+            <div class="mt-2 text-[10px] font-black text-indigo-600 uppercase">FEFO ACTIVE • Lot Optimized</div>
+          </div>
+
+          <!-- Check 4: Soft Allocation Locks -->
+          <div class="p-3 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/30 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase text-amber-700 dark:text-amber-300">4. Soft Allocation Locks</span>
+                <span class="text-xs">🔒</span>
+              </div>
+              <div class="mt-1 font-bold text-slate-800 dark:text-slate-200 text-xs">WmsSoftAllocations Locked</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Exact LPNs and shelf locations locked against concurrent order collision.</p>
+            </div>
+            <div class="mt-2 text-[10px] font-black text-amber-600 uppercase">
+              {{ detailingAllocations.length > 0 ? (detailingAllocations.length + ' RESERVATIONS LOCKED') : 'READY FOR LOCK' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 1: Candidate Stock Lots & Expiry Detailing Matrix -->
+      <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+        <div class="flex items-center justify-between mb-2.5">
+          <div>
+            <h5 class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wide">
+              FEFO / FIFO Candidate Lot Detailing Matrix
+            </h5>
+            <p class="text-[11px] text-slate-500">Inventory candidate lots ranked by expiration date for wave SKUs:</p>
+          </div>
+          <span class="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 font-bold">
+            {{ candidateStockLots.length }} Candidate Lots Evaluated
+          </span>
+        </div>
+
+        <div class="max-h-56 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left text-xs divide-y divide-slate-100 dark:divide-slate-800">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+              <tr>
+                <th class="py-2 px-3">FEFO Priority</th>
+                <th class="py-2 px-3">SKU Code</th>
+                <th class="py-2 px-3">Lot Number</th>
+                <th class="py-2 px-3">Expiry Date</th>
+                <th class="py-2 px-3 text-center">Days to Expiry</th>
+                <th class="py-2 px-3">Bin Location</th>
+                <th class="py-2 px-3">LPN</th>
+                <th class="py-2 px-3">Material Status</th>
+                <th class="py-2 px-3 text-right">Available</th>
+                <th class="py-2 px-3 text-right">Allocated</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr *ngFor="let lot of candidateStockLots">
+                <td class="py-2 px-3">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    {{ lot.fefoPriority }}
+                  </span>
+                </td>
+                <td class="py-2 px-3 font-mono font-bold">{{ lot.skuCode }}</td>
+                <td class="py-2 px-3 font-mono">{{ lot.lotNumber }}</td>
+                <td class="py-2 px-3 font-mono text-slate-700 dark:text-slate-300">{{ lot.expiryDate }}</td>
+                <td class="py-2 px-3 text-center">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                    [ngClass]="lot.daysToExpire <= 30 ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300' :
+                               (lot.daysToExpire <= 90 ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' :
+                               'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300')">
+                    {{ lot.daysToExpire }} Days
+                  </span>
+                </td>
+                <td class="py-2 px-3 font-mono text-slate-800 dark:text-slate-200">{{ lot.location }}</td>
+                <td class="py-2 px-3 font-mono text-indigo-600 dark:text-indigo-400">{{ lot.lpn }}</td>
+                <td class="py-2 px-3">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {{ lot.materialStatus }}
+                  </span>
+                </td>
+                <td class="py-2 px-3 text-right font-semibold text-slate-700 dark:text-slate-300">{{ lot.availableQty }} u</td>
+                <td class="py-2 px-3 text-right font-black text-emerald-600">{{ lot.allocatedQty }} u</td>
+              </tr>
+              <tr *ngIf="candidateStockLots.length === 0">
+                <td colspan="10" class="text-center py-6 text-slate-400">No candidate lots identified. Run allocation engine to populate.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section 2: Active Soft Allocation Records in DB -->
+      <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+        <div class="flex items-center justify-between mb-2.5">
+          <div>
+            <h5 class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wide">
+              Active Soft Allocation Locks (<code class="font-mono text-indigo-600 dark:text-indigo-400">[dbo].[WmsSoftAllocations]</code>)
+            </h5>
+            <p class="text-[11px] text-slate-500">Atomic reservation records holding inventory until picking confirmation:</p>
+          </div>
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+            [ngClass]="detailingAllocations.length > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-slate-100 text-slate-500'">
+            {{ detailingAllocations.length }} Locks Active
+          </span>
+        </div>
+
+        <div class="max-h-48 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left text-xs divide-y divide-slate-100 dark:divide-slate-800">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+              <tr>
+                <th class="py-2 px-3">Order ID</th>
+                <th class="py-2 px-3">SKU Code</th>
+                <th class="py-2 px-3">Allocated FUA / LPN</th>
+                <th class="py-2 px-3">Shelf Locator</th>
+                <th class="py-2 px-3 text-right">Locked Qty</th>
+                <th class="py-2 px-3 text-center">Status</th>
+                <th class="py-2 px-3">Timestamp</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr *ngFor="let alloc of detailingAllocations">
+                <td class="py-2 px-3 font-mono font-bold">{{ alloc.orderId }}</td>
+                <td class="py-2 px-3 font-mono">{{ alloc.skuCode }}</td>
+                <td class="py-2 px-3 font-mono text-indigo-600 dark:text-indigo-400">{{ alloc.allocatedFuaId }}</td>
+                <td class="py-2 px-3 font-mono text-slate-700 dark:text-slate-300">{{ alloc.stagingLocatorId || 'ZONE-A-01-02' }}</td>
+                <td class="py-2 px-3 text-right font-black text-emerald-600">{{ alloc.allocatedQty }} u</td>
+                <td class="py-2 px-3 text-center">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200">
+                    {{ alloc.allocationStatus }}
+                  </span>
+                </td>
+                <td class="py-2 px-3 font-mono text-[10px] text-slate-400">{{ alloc.createdAt ? (alloc.createdAt | slice:0:19) : 'Just Now' }}</td>
+              </tr>
+              <tr *ngIf="detailingAllocations.length === 0">
+                <td colspan="7" class="text-center py-6 text-slate-400">
+                  No soft allocations locked yet. Click "Execute Directed Allocation (FEFO)" below to trigger the detailing engine.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div>
+          <button
+            *ngIf="detailingAllocations.length > 0"
+            type="button"
+            (click)="selectedWaveForDetailing && onRollbackAllocations(selectedWaveForDetailing.id)"
+            [disabled]="isReleasingAllocations"
+            class="px-3.5 py-2 rounded-xl border border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-700 dark:text-red-300 text-xs font-bold cursor-pointer transition-colors inline-flex items-center gap-1.5"
+          >
+            <app-icon name="trash" [size]="14"></app-icon>
+            <span>{{ isReleasingAllocations ? 'Releasing Locks...' : 'Rollback Soft Locks (Release)' }}</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="openCrossdockSimulator()"
+            class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <app-icon name="check-circle" [size]="14"></app-icon>
+            <span>Evaluate Inbound Crossdock</span>
+          </button>
+
+          <button
+            *ngIf="selectedWaveForDetailing"
+            type="button"
+            (click)="onExecuteDirectedAllocation(selectedWaveForDetailing)"
+            [disabled]="isExecutingDetailing"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer transition-colors inline-flex items-center gap-1.5"
+          >
+            <app-icon name="check-circle" [size]="14"></app-icon>
+            <span>{{ isExecutingDetailing ? 'Executing FEFO Engine...' : 'Execute Directed Allocation (FEFO)' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- STEP 5 MODAL: PICK SLIP CHILD TASKS & EQUIPMENT ROUTING                   -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showSlipTasksModal" 
+    [modal]="true" 
+    header="Step 5: Pick Slip Workload Tasks & Equipment Routing"
+    [style]="{ width: '92vw', maxWidth: '960px' }"
+  >
+    <div *ngIf="selectedSlipForTasks" class="flex flex-col gap-4 text-xs py-1">
+      <!-- Slip Top Ribbon -->
+      <div class="bg-indigo-50/70 dark:bg-indigo-950/40 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800 flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Phase 3 • Step 5 Workload Packaging</span>
+          <div class="text-sm font-black text-slate-900 dark:text-white mt-0.5">
+            Pick Slip: <span class="font-mono text-indigo-600 dark:text-indigo-400">{{ selectedSlipForTasks.pickSlipNumber }}</span>
+            <span class="text-slate-400 font-normal mx-2">|</span>
+            Zone: <strong class="text-slate-800 dark:text-slate-200">{{ selectedSlipForTasks.zone || 'General' }}</strong>
+            <span class="text-slate-400 font-normal mx-2">|</span>
+            Rule: <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ selectedSlipForTasks.groupingRule }}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200">
+            {{ selectedSlipForTasks.totalLines }} Tasks &bull; {{ selectedSlipForTasks.totalQty }} Units
+          </span>
+          <span class="px-2.5 py-1 rounded-lg text-xs font-bold uppercase"
+            [ngClass]="selectedSlipForTasks.status === 'DISPATCHED' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'">
+            {{ selectedSlipForTasks.status }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Child Tasks Table with Machinery Routing -->
+      <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+        <h5 class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wide mb-2.5">
+          Decomposed Child Pick Tasks with Machinery Assignment
+        </h5>
+
+        <div class="max-h-72 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left text-xs divide-y divide-slate-100 dark:divide-slate-800">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+              <tr>
+                <th class="py-2.5 px-3">Task ID</th>
+                <th class="py-2.5 px-3">SKU &amp; Description</th>
+                <th class="py-2.5 px-3">Packaging Level</th>
+                <th class="py-2.5 px-3">From Locator</th>
+                <th class="py-2.5 px-3">Machinery Assigned</th>
+                <th class="py-2.5 px-3">Required Skill</th>
+                <th class="py-2.5 px-3 text-right">Pick Qty</th>
+                <th class="py-2.5 px-3 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr *ngFor="let task of tasksForSelectedSlip">
+                <td class="py-2.5 px-3 font-mono font-bold text-slate-900 dark:text-white">{{ task.taskId || task.id }}</td>
+                <td class="py-2.5 px-3">
+                  <div class="font-mono font-bold">{{ task.skuCode }}</div>
+                  <div class="text-[11px] text-slate-500">{{ task.skuDescription }}</div>
+                </td>
+                <td class="py-2.5 px-3">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    {{ task.packagingLevel || 'Piece' }}
+                  </span>
+                </td>
+                <td class="py-2.5 px-3 font-mono text-slate-800 dark:text-slate-200">{{ task.fromLocation }}</td>
+                <td class="py-2.5 px-3">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-black tracking-wide border uppercase"
+                    [ngClass]="getMachineryBadge(task.equipmentCode, task.taskType, task.packagingLevel).css">
+                    <span>{{ getMachineryBadge(task.equipmentCode, task.taskType, task.packagingLevel).emoji }}</span>
+                    <span>{{ getMachineryBadge(task.equipmentCode, task.taskType, task.packagingLevel).label }}</span>
+                  </span>
+                </td>
+                <td class="py-2.5 px-3 font-mono text-[10px] text-indigo-600 dark:text-indigo-400">
+                  {{ task.requiredSkill || 'STANDARD_OPERATOR' }}
+                </td>
+                <td class="py-2.5 px-3 text-right font-black text-slate-900 dark:text-white">{{ task.qty }} u</td>
+                <td class="py-2.5 px-3 text-center">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                    [ngClass]="task.status === 'Assigned' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'">
+                    {{ task.status }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <span class="text-xs text-slate-500">
+          Guided Serpentine Path: Minimizes floor walking time for operator.
+        </span>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="onDispatchSlipToScanner(selectedSlipForTasks); showSlipTasksModal = false;"
+            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition-colors inline-flex items-center gap-1.5"
+          >
+            <app-icon name="smartphone" [size]="14"></app-icon>
+            <span>Dispatch to RF Scanner</span>
+          </button>
+          <a
+            routerLink="/picking-packing"
+            (click)="showSlipTasksModal = false;"
+            class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <span>Open RF Workbench</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: VOLUMETRIC CARTONIZATION PREVIEW                                   -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showCartonModal" 
+    [modal]="true" 
+    header="Volumetric 3D Cartonization & Multi-Carton Load Plan"
+    [style]="{ width: '90vw', maxWidth: '720px' }"
+  >
+    <div *ngIf="cartonResult" class="flex flex-col gap-4 text-xs sm:text-sm py-2">
+      <!-- Top Overview Banner -->
+      <div class="bg-indigo-50 dark:bg-indigo-950/40 p-4 rounded-xl border border-indigo-200 dark:border-indigo-800 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Recommended Master Packaging</span>
+          <div class="text-xl font-black text-slate-900 dark:text-white mt-0.5">{{ cartonResult.suggestedBoxCode }}</div>
+          <div class="text-xs text-indigo-700 dark:text-indigo-300 font-semibold mt-0.5">
+            Total Containers Required: <strong>{{ cartonResult.totalCartonsRequired || 1 }} carton(s)</strong>
+          </div>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+          <app-icon name="package" [size]="24"></app-icon>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40">
+          <div class="text-slate-400 font-bold uppercase text-[10px]">Total Order Volume</div>
+          <div class="text-base font-bold text-slate-800 dark:text-slate-200 mt-0.5">{{ cartonResult.totalCalculatedVolumeM3 | number:'1.3-3' }} m³</div>
+        </div>
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40">
+          <div class="text-slate-400 font-bold uppercase text-[10px]">Total Order Weight</div>
+          <div class="text-base font-bold text-slate-800 dark:text-slate-200 mt-0.5">{{ cartonResult.totalCalculatedWeightKg | number:'1.2-2' }} kg</div>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-500 italic">{{ cartonResult.description }}</p>
+
+      <!-- Multi-Carton Detailed Package Breakdown -->
+      <div *ngIf="cartonResult.packages && cartonResult.packages.length > 0" class="flex flex-col gap-3 mt-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center justify-between border-t border-slate-200 dark:border-slate-700 pt-3">
+          <span>Multi-Carton Container Load Breakdown ({{ cartonResult.packages.length }} Packages)</span>
+          <span class="text-[11px] text-emerald-600 font-bold">Best-Fit Decreasing 3D Cubing</span>
+        </div>
+
+        <div class="space-y-3 max-h-72 overflow-y-auto pr-1">
+          <div *ngFor="let pkg of cartonResult.packages" class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-md bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-black text-xs">
+                  #{{ pkg.packageNumber }}
+                </span>
+                <span class="font-bold text-slate-800 dark:text-slate-100 font-mono">{{ pkg.boxTypeCode }}</span>
+                <span class="text-[11px] text-slate-400">({{ pkg.description }})</span>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">{{ pkg.calculatedWeightKg | number:'1.2-2' }} / {{ pkg.maxWeightKg }} kg</span>
+              </div>
+            </div>
+
+            <!-- Volume Fill Progress Bar -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <span>Volume Fill Rate: <strong>{{ pkg.volumeUtilizationPct | number:'1.1-1' }}%</strong></span>
+                <span>{{ pkg.calculatedVolumeM3 | number:'1.3-3' }} / {{ pkg.maxVolumeM3 | number:'1.3-3' }} m³</span>
+              </div>
+              <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                <div 
+                  class="h-full rounded-full transition-all"
+                  [ngClass]="pkg.volumeUtilizationPct > 90 ? 'bg-amber-500' : 'bg-indigo-600'"
+                  [style.width.%]="pkg.volumeUtilizationPct > 100 ? 100 : pkg.volumeUtilizationPct"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Item Contents inside this carton -->
+            <div *ngIf="pkg.items && pkg.items.length > 0" class="mt-1 pt-2 border-t border-slate-100 dark:divide-slate-700 flex flex-wrap gap-2">
+              <div *ngFor="let itm of pkg.items" class="px-2 py-1 rounded bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-[11px] flex items-center gap-1.5 font-mono">
+                <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ itm.skuCode }}</span>
+                <span class="text-slate-700 dark:text-slate-300 font-bold">x{{ itm.qty }}</span>
+                <span class="text-slate-400">({{ itm.weightKg | number:'1.1-1' }}kg)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: CONSOLIDATE DELIVERIES INTO TRIPS                                  -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showConsolidateTripsModal" 
+    [modal]="true" 
+    [draggable]="false"
+    [resizable]="false"
+    header="Consolidate Deliveries into Multi-Stop Carrier Trip"
+    [style]="{ width: '92vw', maxWidth: '640px' }"
+  >
+    <div class="flex flex-col gap-4 py-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+      <p class="text-xs text-slate-500">
+        Group open WSE Deliveries into an optimized multi-stop route under a dedicated carrier contract with reverse-drop loading.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1 text-xs">Carrier Code</label>
+          <select 
+            [(ngModel)]="selectedTripCarrier"
+            class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-xs text-slate-800 dark:text-slate-200 outline-none"
+          >
+            <option value="Apex Cold Logistics">Apex Cold Logistics</option>
+            <option value="BlueDart Express">BlueDart Express</option>
+            <option value="Delhivery Freight">Delhivery Freight</option>
+            <option value="DHL Supply Chain">DHL Supply Chain</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1 text-xs">Vehicle Type &amp; Limits</label>
+          <select 
+            [(ngModel)]="selectedTripVehicleType"
+            class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-xs text-slate-800 dark:text-slate-200 outline-none"
+          >
+            <option value="REEFER_24FT">Reefer 24ft (Cap: 8,500 kg | 35 m³)</option>
+            <option value="DRY_VAN_32FT">Dry Van 32ft (Cap: 15,000 kg | 60 m³)</option>
+            <option value="FLATBED_40FT">Flatbed 40ft (Cap: 25,000 kg | 90 m³)</option>
+            <option value="SPRINTER_VAN">Sprinter Van (Cap: 2,500 kg | 12 m³)</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1 text-xs">Scheduled Departure</label>
+        <input 
+          type="text" 
+          [(ngModel)]="selectedTripDeparture"
+          placeholder="YYYY-MM-DD HH:mm:ss"
+          class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-xs text-slate-800 dark:text-slate-200 outline-none font-mono"
+        />
+      </div>
+
+      <!-- Deliveries Selection Checklist -->
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-800/40">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-bold text-xs uppercase text-slate-600 dark:text-slate-400">Select Deliveries to Consolidate</span>
+          <button 
+            type="button" 
+            (click)="selectAllDeliveriesForTrip()" 
+            class="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer"
+          >
+            Select / Deselect All
+          </button>
+        </div>
+
+        <div class="max-h-48 overflow-y-auto space-y-2 pr-1">
+          <div 
+            *ngFor="let d of siteDeliveries" 
+            class="p-2 rounded-lg border bg-white dark:bg-slate-900 flex items-center justify-between text-xs cursor-pointer transition-all"
+            [ngClass]="selectedDeliveryIdsForTrip.includes(d.id) ? 'border-purple-500 bg-purple-50/30 dark:bg-purple-950/20' : 'border-slate-200 dark:border-slate-700'"
+            (click)="toggleDeliverySelectionForTrip(d.id)"
+          >
+            <div class="flex items-center gap-2">
+              <input 
+                type="checkbox" 
+                [checked]="selectedDeliveryIdsForTrip.includes(d.id)" 
+                class="rounded text-purple-600 focus:ring-purple-500 cursor-pointer"
+                (click)="$event.stopPropagation(); toggleDeliverySelectionForTrip(d.id)"
+              />
+              <div>
+                <span class="font-bold text-slate-800 dark:text-slate-200 font-mono">{{ d.deliveryNumber }}</span>
+                <span class="text-slate-500 ml-1.5">{{ d.customerName }}</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="font-bold text-slate-700 dark:text-slate-300">{{ d.totalWeightKg | number:'1.0-0' }} kg</span>
+              <span class="text-slate-400 text-[11px] ml-1">({{ d.totalVolumeM3 | number:'1.2-2' }} m³)</span>
+            </div>
+          </div>
+          <div *ngIf="siteDeliveries.length === 0" class="text-center py-4 text-slate-400 text-xs italic">
+            No deliveries registered at {{ currentSite }}. Consolidate demand orders first.
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-700">
+        <button 
+          type="button" 
+          (click)="showConsolidateTripsModal = false"
+          class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+        >
+          Cancel
+        </button>
+        <button 
+          type="button" 
+          (click)="onConsolidateTrips()"
+          [disabled]="isConsolidatingTrips"
+          class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
+        >
+          <span *ngIf="isConsolidatingTrips" class="animate-spin text-xs">⏳</span>
+          <span>Generate Multi-Stop Trip</span>
+        </button>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: ASSIGN TRIP DOCK DOOR                                              -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showAssignDockModal" 
+    [modal]="true" 
+    [draggable]="false"
+    [resizable]="false"
+    header="Assign Staging Dock Door"
+    [style]="{ width: '92vw', maxWidth: '420px' }"
+  >
+    <div class="flex flex-col gap-4 py-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm" *ngIf="selectedTripForDock">
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+        <div class="text-xs text-slate-400">Target Vehicle Trip:</div>
+        <div class="font-mono text-base font-bold text-slate-900 dark:text-white mt-0.5">{{ selectedTripForDock.tripNumber }}</div>
+        <div class="text-xs text-slate-500 mt-1">Carrier: {{ selectedTripForDock.carrierName }} | Vehicle: {{ selectedTripForDock.vehicleType }}</div>
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1 text-xs">Outbound Dock Door</label>
+        <select 
+          [(ngModel)]="selectedDockDoor"
+          class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-xs text-slate-800 dark:text-slate-200 outline-none font-mono"
+        >
+          <option value="DOCK-OUT-01">DOCK-OUT-01 (General Outbound)</option>
+          <option value="DOCK-OUT-02">DOCK-OUT-02 (High-Capacity Van)</option>
+          <option value="DOCK-OUT-03">DOCK-OUT-03 (Express Parcel Drop)</option>
+          <option value="DOCK-REEFER-01">DOCK-REEFER-01 (Cold Chain Temperature Controlled)</option>
+          <option value="STAGE-XDOCK-01">STAGE-XDOCK-01 (Direct Crossdock Staging)</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-700">
+        <button 
+          type="button" 
+          (click)="showAssignDockModal = false"
+          class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button 
+          type="button" 
+          (click)="saveAssignDock()"
+          [disabled]="isAssigningDock"
+          class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer"
+        >
+          Assign Door
+        </button>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: BOOK TRIP DOCK APPOINTMENT (STEP 8 OUTBOUND STAGING & DOCK)       -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showBookTripAppointmentModal" 
+    [modal]="true" 
+    [draggable]="false"
+    [resizable]="false"
+    header="Book Dock Appointment for Outbound Trip"
+    [style]="{ width: '92vw', maxWidth: '480px' }"
+  >
+    <div *ngIf="selectedTripForAppointment" class="flex flex-col gap-4 py-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+      <div class="p-3 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-xl">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-indigo-900 dark:text-indigo-200 text-sm">Trip: {{ selectedTripForAppointment.tripNumber }}</span>
+          <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-200 dark:bg-indigo-800 text-indigo-900 dark:text-indigo-100">
+            {{ selectedTripForAppointment.dockDoor || 'DOCK-OUT-01' }}
+          </span>
+        </div>
+        <div class="mt-2 text-xs text-indigo-700 dark:text-indigo-300 flex items-center gap-3">
+          <span><strong>Carrier:</strong> {{ selectedTripForAppointment.carrierName || selectedTripForAppointment.carrierCode }}</span>
+          <span>•</span>
+          <span><strong>Staging:</strong> {{ selectedTripForAppointment.stagingLane || 'STAGE-01' }}</span>
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1 text-xs">Dock Appointment Time Slot</label>
+        <input 
+          type="text" 
+          [(ngModel)]="tripAppointmentTime" 
+          placeholder="YYYY-MM-DD HH:MM (e.g., 2026-10-31 08:30)"
+          class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-xs text-slate-800 dark:text-slate-200 outline-none font-mono"
+        />
+        <p class="text-[11px] text-slate-500 mt-1">
+          Synchronizes carrier slot reservation with the visual Dock & Appointment Calendar (/calendar-dock).
+        </p>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-700">
+        <button 
+          type="button" 
+          (click)="showBookTripAppointmentModal = false"
+          class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button 
+          type="button" 
+          (click)="saveBookTripAppointment()"
+          [disabled]="isBookingTripAppointment"
+          class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-2"
+        >
+          <span *ngIf="isBookingTripAppointment" class="animate-spin">⏳</span>
+          <span>Confirm Dock Reservation</span>
+        </button>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: INBOUND CROSSDOCKING OPPORTUNITY EVALUATOR                         -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showCrossdockEvalModal" 
+    [modal]="true" 
+    [draggable]="false"
+    [resizable]="false"
+    header="Inbound Crossdocking Opportunity Intercept Simulator"
+    [style]="{ width: '92vw', maxWidth: '580px' }"
+  >
+    <div class="flex flex-col gap-4 py-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+      <p class="text-xs text-slate-500">
+        Simulate an incoming ASN / GRN receipt to evaluate whether Oracle WMS Crossdocking rules will automatically intercept the cargo and route it directly to outbound staging.
+      </p>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1 text-xs">Receipt / LPN ID</label>
+          <input 
+            type="text" 
+            [(ngModel)]="crossdockEvalReq.inboundReceiptId"
+            class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-mono"
+          />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1 text-xs">Item SKU Code</label>
+          <input 
+            type="text" 
+            [(ngModel)]="crossdockEvalReq.skuCode"
+            class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-mono"
+          />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1 text-xs">Received Quantity</label>
+          <input 
+            type="number" 
+            [(ngModel)]="crossdockEvalReq.receivedQty"
+            class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-mono"
+          />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1 text-xs">Lot Number</label>
+          <input 
+            type="text" 
+            [(ngModel)]="crossdockEvalReq.lotNumber"
+            class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-mono"
+          />
+        </div>
+      </div>
+
+      <button 
+        type="button" 
+        (click)="runCrossdockEvaluation()"
+        [disabled]="isEvaluatingCrossdock"
+        class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
+      >
+        <span *ngIf="isEvaluatingCrossdock" class="animate-spin">⏳</span>
+        <span>Run Stored Procedure Evaluation [Wms_sp_Evaluate_Crossdock_Opportunity]</span>
+      </button>
+
+      <!-- Evaluation Result Display -->
+      <div *ngIf="crossdockEvalResult" class="p-3.5 rounded-xl border flex flex-col gap-2 transition-all"
+        [ngClass]="crossdockEvalResult.isCrossdockMatched ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100' : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'">
+        <div class="flex items-center gap-2">
+          <app-icon [name]="crossdockEvalResult.isCrossdockMatched ? 'check-circle' : 'info'" [size]="18"
+            [class]="crossdockEvalResult.isCrossdockMatched ? 'text-emerald-600' : 'text-slate-400'"></app-icon>
+          <span class="font-bold text-xs uppercase tracking-wide">
+            {{ crossdockEvalResult.isCrossdockMatched ? 'CROSSDOCK OPPORTUNITY INTERCEPTED!' : 'STANDARD RESERVE PUTAWAY' }}
+          </span>
+        </div>
+        <p class="text-xs leading-relaxed">{{ crossdockEvalResult.message }}</p>
+
+        <div *ngIf="crossdockEvalResult.isCrossdockMatched" class="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-emerald-200 dark:border-emerald-800 text-xs font-mono">
+          <div>
+            <span class="text-emerald-700 dark:text-emerald-400 font-bold">Allocated Qty:</span> {{ crossdockEvalResult.allocatedQty }} units
+          </div>
+          <div>
+            <span class="text-emerald-700 dark:text-emerald-400 font-bold">Staging Lane:</span> {{ crossdockEvalResult.stagingLane }}
+          </div>
+          <div>
+            <span class="text-emerald-700 dark:text-emerald-400 font-bold">Matched Order:</span> {{ crossdockEvalResult.matchedOrderId }}
+          </div>
+          <div>
+            <span class="text-emerald-700 dark:text-emerald-400 font-bold">Crossdock Task:</span> {{ crossdockEvalResult.crossdockTaskId }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+</div>
+

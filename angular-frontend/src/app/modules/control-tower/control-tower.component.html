@@ -1,0 +1,223 @@
+<div class="control-tower-wrapper flex flex-col gap-5 w-full">
+  <!-- 1. Hero Banner -->
+  <div class="hero-card card bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-xl p-5 md:p-6 shadow-md border border-slate-700/60">
+    <div class="hero-content flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <span class="badge badge-green hero-badge inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 mb-2">Live System Operational</span>
+        <h2 class="hero-title text-xl md:text-2xl font-black text-white tracking-tight">{{ currentSite }} Command Center</h2>
+        <p class="hero-desc text-xs md:text-sm text-slate-400 mt-1">Real-time cold-chain telematics, gate queue, wave allocation &amp; SLA breach management</p>
+      </div>
+      <div class="hero-stats flex items-center gap-6 text-right self-start md:self-auto">
+        <div class="stat-box text-right">
+          <div class="stat-value text-2xl md:text-3xl font-black text-sky-400">99.85%</div>
+          <div class="stat-label text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Chamber Temp Compliance</div>
+        </div>
+        <div class="stat-box text-right border-l border-slate-700/60 pl-6">
+          <div class="stat-value text-2xl md:text-3xl font-black text-emerald-400">4 Docks</div>
+          <div class="stat-label text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Active Receiving Bays</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. KPI Cards Grid (In One Line) -->
+  <div class="kpi-grid grid grid-cols-4 gap-4">
+    <div class="card kpi-card bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-all flex flex-col gap-2">
+      <div class="kpi-header flex items-center justify-between">
+        <span class="kpi-title text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active Inbound Docks</span>
+        <div class="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/30">
+          <app-icon name="truck" [size]="20" color="#3B82F6"></app-icon>
+        </div>
+      </div>
+      <div class="kpi-value text-2xl font-extrabold text-slate-800 dark:text-slate-100">{{ siteGrns.length }} Vehicles</div>
+      <div class="kpi-subtext text-xs text-slate-500 dark:text-slate-400">3 Vehicles In Gate Queue</div>
+    </div>
+
+    <div class="card kpi-card bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-all flex flex-col gap-2">
+      <div class="kpi-header flex items-center justify-between">
+        <span class="kpi-title text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cold Storage Utilization</span>
+        <div class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
+          <app-icon name="boxes" [size]="20" color="#10B981"></app-icon>
+        </div>
+      </div>
+      <div class="kpi-value text-2xl font-extrabold text-slate-800 dark:text-slate-100">84.2%</div>
+      <div class="kpi-subtext text-xs text-slate-500 dark:text-slate-400">1,240 / 1,480 Pallet Slots Occupied</div>
+    </div>
+
+    <div class="card kpi-card bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-all flex flex-col gap-2">
+      <div class="kpi-header flex items-center justify-between">
+        <span class="kpi-title text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Wave Picks Today</span>
+        <div class="p-2 rounded-lg bg-purple-50 dark:bg-purple-900/30">
+          <app-icon name="layers" [size]="20" color="#8B5CF6"></app-icon>
+        </div>
+      </div>
+      <div class="kpi-value text-2xl font-extrabold text-slate-800 dark:text-slate-100">{{ siteWaves.length }} Waves</div>
+      <div class="kpi-subtext text-xs text-slate-500 dark:text-slate-400">89.4% FEFO Pick Accuracy</div>
+    </div>
+
+    <div class="card kpi-card bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-all flex flex-col gap-2">
+      <div class="kpi-header flex items-center justify-between">
+        <span class="kpi-title text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Live SLA Breach Alerts</span>
+        <div class="p-2 rounded-lg bg-red-50 dark:bg-red-900/30">
+          <app-icon name="alert-triangle" [size]="20" color="#EF4444"></app-icon>
+        </div>
+      </div>
+      <div class="kpi-value red-text text-2xl font-extrabold text-rose-600 dark:text-rose-400">{{ siteAlerts.length }} Active</div>
+      <div class="kpi-subtext red-text text-xs text-rose-600 dark:text-rose-400 font-medium">1 P1 Temperature Breach</div>
+    </div>
+  </div>
+
+  <!-- 3. Tables & Telemetry Row -->
+  <div class="table-grid grid grid-cols-1 xl:grid-cols-2 gap-5">
+    <!-- Inbound Pipeline -->
+    <div class="card bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="section-heading text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+          <app-icon name="truck" [size]="18" color="#3B82F6"></app-icon>
+          Inbound Receiving Pipeline
+        </h3>
+        <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold">{{ siteGrns.length }} Inbound</span>
+      </div>
+      <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+        <table class="wms-table w-full text-left text-xs">
+          <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+            <tr>
+              <th class="py-3 px-3">GRN Code</th>
+              <th class="py-3 px-3">Supplier</th>
+              <th class="py-3 px-3">Dock</th>
+              <th class="py-3 px-3">Doc Check</th>
+              <th class="py-3 px-3">QC Status</th>
+              <th class="py-3 px-3">Overall Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+            <tr *ngFor="let g of siteGrns" class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors">
+              <td class="py-2.5 px-3 font-bold navy-text text-indigo-950 dark:text-indigo-300">{{ g.grnNumber }}</td>
+              <td class="py-2.5 px-3 text-slate-700 dark:text-slate-200 font-medium">{{ g.supplierName }}</td>
+              <td class="py-2.5 px-3"><span class="badge badge-gray inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200">{{ g.dock }}</span></td>
+              <td class="py-2.5 px-3"><span class="badge badge-green inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">{{ g.docStatus }}</span></td>
+              <td class="py-2.5 px-3">
+                <span [class]="'badge inline-block px-2 py-0.5 rounded text-[11px] font-semibold ' + (g.qcStatus === 'Passed' ? 'badge-green bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'badge-amber bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300')">
+                  {{ g.qcStatus }}
+                </span>
+              </td>
+              <td class="py-2.5 px-3">
+                <span [class]="'badge inline-block px-2 py-0.5 rounded text-[11px] font-semibold ' + (g.overallStatus === 'Putaway Done' ? 'badge-green bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : g.overallStatus === 'In Progress' ? 'badge-blue bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300' : 'badge-amber bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300')">
+                  {{ g.overallStatus }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Active Waves Progress -->
+    <div class="card bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="section-heading text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+          <app-icon name="layers" [size]="18" color="#8B5CF6"></app-icon>
+          Active Outbound Wave Progress
+        </h3>
+        <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold">{{ siteWaves.length }} Waves</span>
+      </div>
+      <div class="wave-list flex flex-col gap-3">
+        <div *ngFor="let w of siteWaves" class="wave-item p-3.5 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-700/60 flex flex-col gap-2">
+          <div class="wave-header flex items-center justify-between text-xs">
+            <div>
+              <strong class="navy-text font-bold text-slate-900 dark:text-slate-100">{{ w.waveCode }}</strong> - <span class="text-slate-600 dark:text-slate-300">{{ w.carrier }}</span>
+            </div>
+            <span [class]="'badge inline-block px-2 py-0.5 rounded text-[11px] font-semibold ' + (w.status === 'Complete' ? 'badge-green bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : w.status === 'In Progress' ? 'badge-blue bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300' : 'badge-amber bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300')">
+              {{ w.status }}
+            </span>
+          </div>
+          <div class="progress-bar-bg h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div class="progress-bar-fill h-full bg-indigo-600 rounded-full transition-all duration-300" [style.width.%]="(w.picksDone / w.totalPicks) * 100"></div>
+          </div>
+          <div class="wave-footer flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            <span>Progress: {{ w.picksDone }} / {{ w.totalPicks }} Picks</span>
+            <span>Cutoff: {{ w.cutoffTime }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Sensors & Alerts Row -->
+  <div class="sensor-grid grid grid-cols-1 xl:grid-cols-2 gap-5">
+    <!-- Cold Chain Chamber Sensors -->
+    <div class="card bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="section-heading text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+          <app-icon name="thermometer" [size]="18" color="#10B981"></app-icon>
+          Cold Chain Chamber Telemetry
+        </h3>
+        <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold">{{ siteSensors.length }} Sensors</span>
+      </div>
+      <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+        <table class="wms-table w-full text-left text-xs">
+          <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+            <tr>
+              <th class="py-3 px-3">Chamber Sensor</th>
+              <th class="py-3 px-3">Zone</th>
+              <th class="py-3 px-3">Current Reading</th>
+              <th class="py-3 px-3">Setpoint Range</th>
+              <th class="py-3 px-3">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+            <tr *ngFor="let s of siteSensors" class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors">
+              <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100">{{ s.name }}</td>
+              <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">{{ s.zone }}</td>
+              <td class="py-2.5 px-3">
+                <strong [style.color]="s.status === 'Breach' ? '#EF4444' : '#047857'" class="font-bold">
+                  {{ s.currentReading }} {{ s.unit }}
+                </strong>
+              </td>
+              <td class="py-2.5 px-3 text-slate-500 dark:text-slate-400">{{ s.minThreshold }} to {{ s.maxThreshold }} {{ s.unit }}</td>
+              <td class="py-2.5 px-3">
+                <span [class]="'badge inline-block px-2 py-0.5 rounded text-[11px] font-semibold ' + (s.status === 'Normal' ? 'badge-green bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'badge-red bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300')">
+                  {{ s.status }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SLA Alert Queue -->
+    <div class="card bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="section-heading text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+          <app-icon name="alert-triangle" [size]="18" color="#EF4444"></app-icon>
+          Live SLA Alert Queue
+        </h3>
+        <span class="text-xs px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300 font-semibold">{{ siteAlerts.length }} Alerts</span>
+      </div>
+      <div class="alert-list flex flex-col gap-3">
+        <div *ngFor="let a of siteAlerts" class="alert-item p-3.5 border-l-4 border-rose-500 bg-slate-50 dark:bg-slate-900/50 rounded-r-xl border-y border-r border-slate-200/60 dark:border-slate-700/60 flex flex-col gap-2">
+          <div class="alert-header flex items-center justify-between">
+            <span [class]="'badge inline-block px-2 py-0.5 rounded text-[11px] font-semibold ' + (a.priority === 'P1' ? 'badge-red bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300' : 'badge-amber bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300')">
+              {{ a.priority }} - {{ a.type }}
+            </span>
+            <span class="subtext text-xs text-slate-500 dark:text-slate-400">{{ a.raisedAt }}</span>
+          </div>
+          <p class="alert-desc text-xs font-semibold text-slate-800 dark:text-slate-100 m-0">{{ a.description }}</p>
+          <div class="alert-footer flex items-center justify-between pt-1">
+            <span class="subtext text-xs text-slate-500 dark:text-slate-400">Assigned: {{ a.assignedRole }}</span>
+            <button
+              *ngIf="a.status === 'Open'"
+              class="btn btn-primary btn-sm px-3 py-1 rounded text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors"
+              (click)="onAcknowledgeAlert(a.id)"
+            >
+              Acknowledge
+            </button>
+            <span *ngIf="a.status !== 'Open'" class="badge badge-green inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">{{ a.status }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

@@ -1,0 +1,277 @@
+<div class="control-board-wrapper flex flex-col gap-5 w-full">
+  <!-- Header -->
+  <div class="header-row flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h2 class="page-title text-xl md:text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tight">Desktop Warehouse Control Board</h2>
+      <p class="page-desc text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Unified real-time task control board monitoring workloads across Pending, Queued, Dispatched, Loaded, &amp; Completed states for {{ currentSite }}</p>
+    </div>
+    <div class="active-counter-pills flex items-center gap-2 flex-wrap">
+      <div class="pill pill-blue inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm border-l-4 border-l-blue-500 text-xs font-bold text-slate-700 dark:text-slate-200">
+        <app-icon name="clock" [size]="16" color="#3B82F6"></app-icon>
+        <span>Dispatched / Active: {{ dispatchedCount }}</span>
+      </div>
+      <div class="pill pill-green inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm border-l-4 border-l-emerald-500 text-xs font-bold text-slate-700 dark:text-slate-200">
+        <app-icon name="check-circle" [size]="16" color="#10B981"></app-icon>
+        <span>Completed: {{ completedCount }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workload State KPI Cards (One Line) -->
+  <div class="kpi-grid-4 grid grid-cols-4 gap-3.5 w-full" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.875rem; width: 100%;">
+    <div class="card kpi-card border-gray bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-all cursor-pointer border-l-4 border-l-slate-500 flex flex-col gap-1" (click)="setTaskState('Pending')">
+      <div class="kpi-tag text-gray text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Pending Tasks</div>
+      <div class="kpi-val text-dark text-2xl font-black text-slate-800 dark:text-slate-100">{{ pendingCount }}</div>
+      <div class="kpi-sub text-[11px] text-slate-400">Unallocated picking &amp; dock slots</div>
+    </div>
+
+    <div class="card kpi-card border-amber bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-all cursor-pointer border-l-4 border-l-amber-500 flex flex-col gap-1" (click)="setTaskState('Queued')">
+      <div class="kpi-tag text-amber text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">2. Queued Tasks</div>
+      <div class="kpi-val text-amber text-2xl font-black text-amber-600 dark:text-amber-400">{{ queuedCount }}</div>
+      <div class="kpi-sub text-[11px] text-slate-400">Waiting for operator sign-on</div>
+    </div>
+
+    <div class="card kpi-card border-blue bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-all cursor-pointer border-l-4 border-l-blue-500 flex flex-col gap-1" (click)="setTaskState('Dispatched')">
+      <div class="kpi-tag text-blue text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">3. Dispatched / Loaded</div>
+      <div class="kpi-val text-blue text-2xl font-black text-blue-600 dark:text-blue-400">{{ dispatchedCount }}</div>
+      <div class="kpi-sub text-[11px] text-slate-400">Active on mobile Telnet terminals</div>
+    </div>
+
+    <div class="card kpi-card border-green bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-all cursor-pointer border-l-4 border-l-emerald-500 flex flex-col gap-1" (click)="setTaskState('Completed')">
+      <div class="kpi-tag text-green text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">4. Completed Tasks</div>
+      <div class="kpi-val text-green text-2xl font-black text-emerald-600 dark:text-emerald-400">{{ completedCount }}</div>
+      <div class="kpi-sub text-[11px] text-slate-400">Verified &amp; balance incremented</div>
+    </div>
+  </div>
+
+  <!-- Standardized Filter Toolbar & Search Bar (Same as RBAC) -->
+  <div class="filter-card bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div class="search-input-wrap relative flex-1 min-w-[280px]">
+      <span class="search-icon absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+      <input
+        type="text"
+        class="form-control w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
+        [(ngModel)]="searchQuery"
+        placeholder="Search tasks by task code, category, SKU, location, resource, or status..."
+      />
+    </div>
+
+    <div class="filter-actions-group flex items-center gap-2.5 flex-wrap">
+      <span class="badge badge-gray inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+        Total Tasks: {{ filteredTasks.length }} / {{ unifiedTasks.length }}
+      </span>
+
+      <!-- Filter Popover Component -->
+      <div class="filter-popover-container relative">
+        <button
+          type="button"
+          class="filter-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-slate-50"
+          [class.btn-active-filter]="activeFilterCount > 0"
+          (click)="toggleFilterPopover()"
+          title="Filter Control Board Tasks"
+        >
+          <app-icon name="sliders" [size]="14"></app-icon>
+          <span>Filter</span>
+          <span *ngIf="activeFilterCount > 0" class="filter-badge bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">{{ activeFilterCount }}</span>
+        </button>
+
+        <!-- Filter Popover Panel -->
+        <div *ngIf="filterOpen" class="filter-popover-panel absolute right-0 top-[calc(100%+0.5rem)] w-[360px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 flex flex-col">
+          <div class="filter-popover-header flex justify-between items-center px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-t-xl">
+            <span class="filter-popover-title text-xs font-bold text-slate-800 dark:text-slate-100">Filter Control Board Tasks</span>
+            <button type="button" class="filter-reset-link text-[11px] font-semibold text-slate-500 hover:text-rose-500 underline bg-transparent border-0 cursor-pointer" (click)="clearFilters()">Reset All</button>
+          </div>
+
+          <div class="filter-popover-body p-3.5 flex flex-col gap-3.5 max-h-[420px] overflow-y-auto">
+            <!-- Execution State Section -->
+            <div class="filter-section flex flex-col gap-1.5">
+              <label class="filter-section-label text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Execution State</label>
+              <div class="filter-chips-grid flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="taskStateFilter === 'All'"
+                  (click)="setTaskState('All')"
+                >
+                  All ({{ unifiedTasks.length }})
+                </button>
+                <button
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="taskStateFilter === 'Pending'"
+                  (click)="setTaskState('Pending')"
+                >
+                  Pending ({{ pendingCount }})
+                </button>
+                <button
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="taskStateFilter === 'Queued'"
+                  (click)="setTaskState('Queued')"
+                >
+                  Queued ({{ queuedCount }})
+                </button>
+                <button
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="taskStateFilter === 'Dispatched'"
+                  (click)="setTaskState('Dispatched')"
+                >
+                  Dispatched ({{ dispatchedCount }})
+                </button>
+                <button
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="taskStateFilter === 'Completed'"
+                  (click)="setTaskState('Completed')"
+                >
+                  Completed ({{ completedCount }})
+                </button>
+              </div>
+            </div>
+
+            <!-- Task Category Section -->
+            <div class="filter-section flex flex-col gap-1.5">
+              <label class="filter-section-label text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Task Category</label>
+              <div class="filter-chips-grid flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="taskCategoryFilter === 'All'"
+                  (click)="setCategory('All')"
+                >
+                  All Categories
+                </button>
+                <button
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="taskCategoryFilter === 'Putaway'"
+                  (click)="setCategory('Putaway')"
+                >
+                  Putaway
+                </button>
+                <button
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="taskCategoryFilter === 'Picking'"
+                  (click)="setCategory('Picking')"
+                >
+                  Picking
+                </button>
+                <button
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="taskCategoryFilter === 'Dock'"
+                  (click)="setCategory('Dock')"
+                >
+                  Dock Appointments
+                </button>
+              </div>
+            </div>
+
+            <!-- Assigned Resource / Equipment Section -->
+            <div class="filter-section flex flex-col gap-1.5">
+              <label class="filter-section-label text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Assigned Resource / Equipment</label>
+              <div class="filter-chips-grid flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="resourceFilter === 'ALL'"
+                  (click)="setResource('ALL')"
+                >
+                  All Resources ({{ resources.length - 1 }})
+                </button>
+                <button
+                  *ngFor="let r of resources.slice(1)"
+                  type="button"
+                  class="popover-chip px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  [class.active]="resourceFilter === r"
+                  (click)="setResource(r)"
+                >
+                  {{ r }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-popover-footer px-4 py-2.5 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-b-xl flex gap-2">
+            <button type="button" class="btn btn-primary w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white border-0 transition-all cursor-pointer" (click)="filterOpen = false">
+              Apply Filters
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Task Control Grid Table -->
+  <div class="table-card bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+    <div class="table-responsive-wrapper table-scroll-container overflow-x-auto">
+      <table class="wms-table w-full text-left text-xs">
+        <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 select-none">
+          <tr>
+            <th class="sortable-th py-3 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" style="width: 170px; text-align: left;" (click)="toggleSort('code')">
+              Task Code <span class="sort-icon text-[11px] text-slate-400">{{ getSortIcon('code') }}</span>
+            </th>
+            <th class="sortable-th py-3 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" style="width: 140px; text-align: left;" (click)="toggleSort('type')">
+              Category <span class="sort-icon text-[11px] text-slate-400">{{ getSortIcon('type') }}</span>
+            </th>
+            <th class="sortable-th py-3 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" style="text-align: left;" (click)="toggleSort('skuOrDesc')">
+              SKU / Details <span class="sort-icon text-[11px] text-slate-400">{{ getSortIcon('skuOrDesc') }}</span>
+            </th>
+            <th class="sortable-th py-3 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" style="width: 190px; text-align: left;" (click)="toggleSort('location')">
+              Location Bin / Dock <span class="sort-icon text-[11px] text-slate-400">{{ getSortIcon('location') }}</span>
+            </th>
+            <th class="sortable-th py-3 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" style="width: 130px; text-align: left;" (click)="toggleSort('qty')">
+              Quantity / Window <span class="sort-icon text-[11px] text-slate-400">{{ getSortIcon('qty') }}</span>
+            </th>
+            <th class="sortable-th py-3 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" style="width: 210px; text-align: left;" (click)="toggleSort('assignedTo')">
+              Assigned Resource / Equipment <span class="sort-icon text-[11px] text-slate-400">{{ getSortIcon('assignedTo') }}</span>
+            </th>
+            <th class="sortable-th py-3 px-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors" style="width: 130px; text-align: center;" (click)="toggleSort('status')">
+              Execution State <span class="sort-icon text-[11px] text-slate-400">{{ getSortIcon('status') }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+          <tr *ngFor="let t of filteredTasks" class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors">
+            <td class="task-code py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100" style="text-align: left;">{{ t.code }}</td>
+            <td class="py-2.5 px-3" style="text-align: left;">
+              <span [class]="'badge inline-block px-2 py-0.5 rounded text-[11px] font-semibold ' + (t.type.includes('Putaway') ? 'badge-blue bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300' : t.type.includes('Picking') ? 'badge-amber bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'badge-gray bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200')">
+                {{ t.type }}
+              </span>
+            </td>
+            <td class="sku-desc py-2.5 px-3 text-slate-700 dark:text-slate-200 font-medium" style="text-align: left;">{{ t.skuOrDesc }}</td>
+            <td class="py-2.5 px-3" style="text-align: left;">
+              <strong class="font-bold text-slate-800 dark:text-slate-100">{{ t.location }}</strong>
+            </td>
+            <td class="py-2.5 px-3 font-semibold text-slate-700 dark:text-slate-200" style="text-align: left;"><strong>{{ t.qty }}</strong></td>
+            <td class="py-2.5 px-3" style="text-align: left;">
+              <div class="resource-cell flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                <app-icon name="user" [size]="13" color="#64748B"></app-icon>
+                <span>{{ t.assignedTo }}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-3" style="text-align: center;">
+              <span [class]="'badge inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold ' + (t.status === 'Completed' ? 'badge-green bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : t.status === 'Dispatched' ? 'badge-blue bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300' : t.status === 'Queued' ? 'badge-amber bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'badge-gray bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200')">
+                {{ t.status }}
+              </span>
+            </td>
+          </tr>
+
+          <tr *ngIf="filteredTasks.length === 0">
+            <td colspan="7" class="empty-state-cell py-12 text-center text-slate-400">
+              <div class="empty-state-box flex flex-col items-center justify-center gap-2">
+                <app-icon name="clipboard" [size]="32" class="empty-icon text-slate-300 dark:text-slate-600"></app-icon>
+                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-200 m-0">No Tasks Found</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 m-0">No operational tasks match the selected state, category, resource, and search query.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+

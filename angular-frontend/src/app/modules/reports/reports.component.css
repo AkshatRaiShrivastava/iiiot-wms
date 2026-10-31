@@ -1,0 +1,72 @@
+.reports-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.page-desc {
+  font-size: 13px;
+  color: #64748B;
+  margin: 0;
+}
+
+.table-card {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.report-name {
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.pdf-modal-card {
+  max-width: 620px !important;
+}
+
+.fssai-cert-box {
+  border: 2px solid var(--brand-navy);
+  border-radius: 8px;
+  padding: 20px;
+  background-color: #FFFFFF;
+}
+
+.cert-header {
+  text-align: center;
+  border-bottom: 2px solid var(--brand-red);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.cert-header h3 {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--brand-red);
+  margin: 0 0 4px 0;
+}
+
+.cert-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.cert-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.cert-body {
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #0F172A;
+}

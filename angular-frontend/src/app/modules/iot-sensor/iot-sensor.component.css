@@ -1,0 +1,23 @@
+.iot-sensor-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.page-desc {
+  font-size: 13px;
+  color: #64748B;
+  margin: 0;
+}
+
+.sensor-name {
+  font-weight: 700;
+  color: var(--brand-navy);
+}

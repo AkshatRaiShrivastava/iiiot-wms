@@ -1,0 +1,76 @@
+<div class="system-config-wrapper">
+  <!-- Header -->
+  <div>
+    <h2 class="page-title">System Configuration & Regulatory Rules</h2>
+    <p class="page-desc">GST State Code region registry, mandatory reception document checklists & cargo transport classifications</p>
+  </div>
+
+  <div class="grid-3col">
+    <!-- GST Regions -->
+    <div class="card table-card">
+      <div class="card-header-row">
+        <app-icon name="map-pin" [size]="16" color="var(--brand-red)"></app-icon> GST Regions
+      </div>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>Region</th>
+            <th>GST Code</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of regions">
+            <td class="region-name">{{ r.regionName }}</td>
+            <td class="code-font">Code {{ r.gstStateCode }}</td>
+            <td><span class="badge badge-green">{{ r.status }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Reception Documents -->
+    <div class="card table-card">
+      <div class="card-header-row">
+        <app-icon name="file-text" [size]="16" color="#3B82F6"></app-icon> Reception Documents
+      </div>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>Document Type</th>
+            <th>Mandatory Rule</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let rd of receptionDocs">
+            <td class="doc-type">{{ rd.docType }}</td>
+            <td>
+              <span [class]="'badge ' + (rd.mandatory === 'Yes' ? 'badge-red' : 'badge-amber')">{{ rd.mandatory }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Cargo Transport Types -->
+    <div class="card table-card">
+      <div class="card-header-row">
+        <app-icon name="truck" [size]="16" color="#10B981"></app-icon> Cargo Transport Types
+      </div>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>Cargo Mode</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let ct of cargoTypes">
+            <td class="cargo-name">{{ ct.name }}</td>
+            <td><span class="badge badge-green">{{ ct.status }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,619 @@
+<div class="flex flex-col gap-5 w-full p-4 lg:p-6 bg-slate-50 dark:bg-slate-900 min-h-screen">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div>
+      <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Client Companies Master Data</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Multi-tenant client company accounts &amp; logistics providers with GSTIN verification</p>
+    </div>
+    <button class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="onOpenAdd()">
+      <app-icon name="plus" [size]="16"></app-icon> Add Company
+    </button>
+  </div>
+
+  <!-- KPI Metrics Grid (Strictly One Line) -->
+  <div class="grid grid-cols-4 gap-3.5 w-full">
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-indigo-600 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="resetFilters()">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase truncate">Total Companies</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">Directory</span>
+      </div>
+      <div class="text-2xl font-black text-slate-900 dark:text-slate-100 mt-0.5">{{ clients.length }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Registered Enterprise Accounts</span>
+    </div>
+
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-emerald-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="setStatusFilter('Active')">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase truncate">Active Accounts</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">Operational</span>
+      </div>
+      <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">{{ activeCount }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Verified &amp; Active</span>
+    </div>
+
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-amber-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="setRoleFilter('provider')">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-amber-600 dark:text-amber-400 uppercase truncate">Logistics Providers</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">3PL / Carriers</span>
+      </div>
+      <div class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5">{{ providerRoleCount }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Freight &amp; Cold Fleet</span>
+    </div>
+
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="setStatusFilter('Inactive')">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase truncate">Inactive Accounts</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">Deactivated</span>
+      </div>
+      <div class="text-2xl font-black text-slate-500 dark:text-slate-400 mt-0.5">{{ inactiveCount }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Suspended or Dormant</span>
+    </div>
+  </div>
+
+  <!-- Standardized Filter Toolbar & Search Bar (Pure Tailwind CSS) -->
+  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm p-3 flex flex-col gap-2.5">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap">
+      <div class="relative flex-1 min-w-[240px]">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+        <input
+          type="text"
+          class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
+          [(ngModel)]="searchTerm"
+          placeholder="Search by Company ID, Client Code, Company Name, GSTIN, Role, Status..."
+        />
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+          Total: {{ filteredClients.length }} / {{ clients.length }}
+        </span>
+
+        <!-- Filter Popover Component -->
+        <div class="filter-popover-container relative">
+          <button
+            type="button"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700/60"
+            [ngClass]="activeFiltersCount > 0 ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+            (click)="toggleFilterPopover()"
+            title="Filter Client Companies"
+          >
+            <app-icon name="sliders" [size]="14"></app-icon>
+            <span>Filter</span>
+            <span *ngIf="activeFiltersCount > 0" class="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">{{ activeFiltersCount }}</span>
+          </button>
+
+          <!-- Filter Popover Panel -->
+          <div *ngIf="showFilterPopover" class="absolute right-0 top-[calc(100%+0.5rem)] w-[320px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 flex flex-col">
+            <div class="flex justify-between items-center px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-t-xl">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Filter Client Companies</span>
+              <button type="button" class="text-[11px] font-semibold text-slate-500 hover:text-rose-500 underline bg-transparent border-0 cursor-pointer" (click)="resetFilters()">Reset All</button>
+            </div>
+
+            <div class="p-3.5 flex flex-col gap-3.5 max-h-[420px] overflow-y-auto">
+              <!-- Account Status Section -->
+              <div class="flex flex-col gap-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Account Status</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="statusFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setStatusFilter('ALL')"
+                  >
+                    All ({{ clients.length }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="statusFilter === 'Active' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setStatusFilter('Active')"
+                  >
+                    Active ({{ activeCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="statusFilter === 'Inactive' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setStatusFilter('Inactive')"
+                  >
+                    Inactive ({{ inactiveCount }})
+                  </button>
+                </div>
+              </div>
+
+              <!-- Functional Role Section -->
+              <div class="flex flex-col gap-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Functional Role</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="roleFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setRoleFilter('ALL')"
+                  >
+                    All ({{ clients.length }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="roleFilter === 'client' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setRoleFilter('client')"
+                  >
+                    Clients ({{ clientRoleCount }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="roleFilter === 'provider' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setRoleFilter('provider')"
+                  >
+                    Providers ({{ providerRoleCount }})
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 rounded-b-xl flex justify-end">
+              <button
+                type="button"
+                class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
+                (click)="showFilterPopover = false"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Filter Chips Bar -->
+    <div *ngIf="activeFiltersCount > 0" class="flex items-center flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-700/60">
+      <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-1">Active Filters:</span>
+      <span *ngIf="statusFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+        Status: {{ statusFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold cursor-pointer" (click)="statusFilter = 'ALL'">✕</button>
+      </span>
+      <span *ngIf="roleFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+        Role: {{ roleFilter === 'client' ? 'Clients' : 'Providers' }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold cursor-pointer" (click)="roleFilter = 'ALL'">✕</button>
+      </span>
+      <button type="button" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline ml-2 cursor-pointer" (click)="resetFilters()">Clear All</button>
+    </div>
+  </div>
+
+  <!-- Companies Table Card (Pure Tailwind CSS) -->
+  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('id')">
+              Client ID <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('id') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('name')">
+              Company Name <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('name') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('gstin')">
+              GSTIN <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('gstin') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('pan')">
+              PAN <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('pan') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('state')">
+              State <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('state') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('address')">
+              Registered Address <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('address') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('pincode')">
+              Pincode <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('pincode') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('isClient')">
+              Is_Client <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('isClient') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('isProvider')">
+              Is_Provider <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('isProvider') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('businessType')">
+              Business Type <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('businessType') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('contactPerson')">
+              Contact Person <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('contactPerson') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('email')">
+              Email <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('email') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('phone')">
+              Mobile <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('phone') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('billingModel')">
+              Billing Model <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('billingModel') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('status')">
+              Status <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('status') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center whitespace-nowrap">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+          <tr *ngFor="let c of filteredClients" class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-600">{{ c.id }}</span>
+              <div *ngIf="c.clientCode" class="text-[10px] font-mono text-slate-400 mt-0.5">{{ c.clientCode }}</div>
+            </td>
+            <td class="py-2.5 px-3.5 text-xs font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">{{ c.name }}</td>
+            <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ c.gstin }}</td>
+            <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ c.pan || '—' }}</td>
+            <td class="py-2.5 px-3.5 text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ c.state || '—' }}</td>
+            <td class="py-2.5 px-3.5 max-w-xs">
+              <div class="text-xs text-slate-700 dark:text-slate-300 truncate" [title]="c.address || ''">{{ c.address || '—' }}</div>
+              <div *ngIf="c.district" class="text-[11px] text-slate-400 mt-0.5">📍 {{ c.district }}</div>
+            </td>
+            <td class="py-2.5 px-3.5 text-center font-mono text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ c.pincode || '—' }}</td>
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span *ngIf="c.isClient" class="inline-block px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">Yes</span>
+              <span *ngIf="!c.isClient" class="inline-block px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">No</span>
+            </td>
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span *ngIf="c.isProvider" class="inline-block px-2 py-0.5 text-xs font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">Yes</span>
+              <span *ngIf="!c.isProvider" class="inline-block px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">No</span>
+            </td>
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">{{ c.businessType || 'General Cargo' }}</span>
+            </td>
+            <td class="py-2.5 px-3.5 text-xs text-slate-800 dark:text-slate-200 whitespace-nowrap">👤 {{ c.contactPerson || '—' }}</td>
+            <td class="py-2.5 px-3.5 text-xs whitespace-nowrap">
+              <span *ngIf="c.email" class="text-indigo-600 dark:text-indigo-400 hover:underline">✉ {{ c.email }}</span>
+              <span *ngIf="!c.email" class="text-slate-400">—</span>
+            </td>
+            <td class="py-2.5 px-3.5 text-xs whitespace-nowrap">
+              <span *ngIf="c.phone" class="text-slate-700 dark:text-slate-300">📞 {{ c.phone }}</span>
+              <span *ngIf="!c.phone" class="text-slate-400">—</span>
+            </td>
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800">{{ c.billingModel || 'Per Pallet / Day' }}</span>
+            </td>
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span
+                class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                [ngClass]="c.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'"
+              >
+                {{ c.status }}
+              </span>
+            </td>
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="onOpenEdit(c)">Edit</button>
+            </td>
+          </tr>
+          <tr *ngIf="filteredClients.length === 0">
+            <td colspan="16" class="text-center py-10">
+              <div class="flex flex-col items-center justify-center gap-1 text-slate-400">
+                <app-icon name="building" [size]="32" class="text-slate-300 dark:text-slate-600 mb-1"></app-icon>
+                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-200">No Client Companies Found</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400">No companies match the selected filters or search query.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add Company Modal (Pure Tailwind CSS) -->
+  <div *ngIf="showAddModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="showAddModal = false">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col" (click)="$event.stopPropagation()">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
+        <div>
+          <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Master Data</span>
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">Add Client / Vendor Company</h3>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer" (click)="showAddModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Company Name *</label>
+            <input
+              type="text"
+              [(ngModel)]="newClient.name"
+              (ngModelChange)="onNameChange()"
+              class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. Annapurna Frozen Foods"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+              Client Code *
+              <span class="text-slate-400 font-normal lowercase">(auto-suggested)</span>
+            </label>
+            <input
+              type="text"
+              [(ngModel)]="newClient.clientCode"
+              (input)="onClientCodeInput()"
+              class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. CLI-ANNAPURNA"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">GSTIN Number *</label>
+            <input type="text" [(ngModel)]="newClient.gstin" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. 27AAAAA9999A1Z5" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">PAN Number *</label>
+            <input type="text" [(ngModel)]="newClient.pan" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. AAAAA1111A" maxlength="10" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Business Type *</label>
+            <select [(ngModel)]="newClient.businessType" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Dairy & FMCG">Dairy & FMCG</option>
+              <option value="E-Commerce & Retail">E-Commerce & Retail</option>
+              <option value="Cold Chain 3PL">Cold Chain 3PL</option>
+              <option value="Pharmaceuticals">Pharmaceuticals</option>
+              <option value="Manufacturing & Industrial">Manufacturing & Industrial</option>
+              <option value="General Cargo">General Cargo</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Billing Model *</label>
+            <select [(ngModel)]="newClient.billingModel" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Per Pallet / Day">Per Pallet / Day</option>
+              <option value="Per Unit Picked">Per Unit Picked</option>
+              <option value="CBM / Monthly">CBM / Monthly</option>
+              <option value="Fixed Leased Area">Fixed Leased Area</option>
+              <option value="Transaction Fee (%)">Transaction Fee (%)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Contact Person (SPOC)</label>
+            <input type="text" [(ngModel)]="newClient.contactPerson" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Ramesh Patel" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Contact Email Address</label>
+            <input type="email" [(ngModel)]="newClient.email" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. orders@company.com" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Mobile / Phone Number</label>
+            <input type="text" [(ngModel)]="newClient.phone" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. +91 98765 43210" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Full Registered Address (Building, Street, Industrial Area)</label>
+          <input
+            type="text"
+            [(ngModel)]="newClient.address"
+            class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="e.g. Plot 42, Cold Chain Logistics Zone, Mankoli Bypass"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Postal Pincode *</label>
+            <input
+              type="text"
+              [(ngModel)]="newClient.pincode"
+              class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. 421302"
+              maxlength="10"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">District / City *</label>
+            <input
+              type="text"
+              [(ngModel)]="newClient.district"
+              class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. Thane"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">State *</label>
+            <input
+              type="text"
+              [(ngModel)]="newClient.state"
+              class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. Maharashtra"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Country</label>
+            <input
+              type="text"
+              [(ngModel)]="newClient.country"
+              class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. India"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-6 pt-2">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="newClient.isClient" class="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500 h-4 w-4" /> Is_Client (Tenant Client)
+          </label>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="newClient.isProvider" class="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500 h-4 w-4" /> Is_Provider (3PL / Carrier)
+          </label>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex justify-end items-center gap-2">
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="showAddModal = false">Cancel</button>
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="onAdd()">Save Company</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Company Modal (Pure Tailwind CSS) -->
+  <div *ngIf="editingClient" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="editingClient = null">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col" (click)="$event.stopPropagation()">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
+        <div>
+          <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Master Data</span>
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">Edit Client / Vendor — {{ editingClient.name }}</h3>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer" (click)="editingClient = null">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Client_ID</label>
+            <input type="text" [value]="editingClient.id" readonly class="w-full h-10 px-3 bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-600 dark:text-slate-400 font-mono cursor-not-allowed" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Client Code</label>
+            <input type="text" [(ngModel)]="editClientData.clientCode" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. CLI-XYZ" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Company Name *</label>
+            <input type="text" [(ngModel)]="editClientData.name" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">GSTIN Number *</label>
+            <input type="text" [(ngModel)]="editClientData.gstin" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">PAN Number</label>
+            <input type="text" [(ngModel)]="editClientData.pan" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. AAAAA1111A" maxlength="10" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Business Type</label>
+            <select [(ngModel)]="editClientData.businessType" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Dairy & FMCG">Dairy & FMCG</option>
+              <option value="E-Commerce & Retail">E-Commerce & Retail</option>
+              <option value="Cold Chain 3PL">Cold Chain 3PL</option>
+              <option value="Pharmaceuticals">Pharmaceuticals</option>
+              <option value="Manufacturing & Industrial">Manufacturing & Industrial</option>
+              <option value="General Cargo">General Cargo</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Contact Person (SPOC)</label>
+            <input type="text" [(ngModel)]="editClientData.contactPerson" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Ramesh Patel" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Contact Email</label>
+            <input type="email" [(ngModel)]="editClientData.email" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. orders@company.com" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Mobile Number</label>
+            <input type="text" [(ngModel)]="editClientData.phone" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. +91 98765 43210" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Billing Model</label>
+            <select [(ngModel)]="editClientData.billingModel" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Per Pallet / Day">Per Pallet / Day</option>
+              <option value="Per Unit Picked">Per Unit Picked</option>
+              <option value="CBM / Monthly">CBM / Monthly</option>
+              <option value="Fixed Leased Area">Fixed Leased Area</option>
+              <option value="Transaction Fee (%)">Transaction Fee (%)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Account Status</label>
+            <select [(ngModel)]="editClientData.status" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Full Registered Address</label>
+          <input
+            type="text"
+            [(ngModel)]="editClientData.address"
+            class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="e.g. Plot 42, Cold Chain Logistics Zone, Mankoli Bypass"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Postal Pincode</label>
+            <input
+              type="text"
+              [(ngModel)]="editClientData.pincode"
+              class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. 421302"
+              maxlength="10"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">District / City</label>
+            <input
+              type="text"
+              [(ngModel)]="editClientData.district"
+              class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. Thane"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">State</label>
+            <input
+              type="text"
+              [(ngModel)]="editClientData.state"
+              class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. Maharashtra"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Country</label>
+            <input
+              type="text"
+              [(ngModel)]="editClientData.country"
+              class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. India"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-6 pt-2">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="editClientData.isClient" class="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500 h-4 w-4" /> Is_Client (Tenant Client)
+          </label>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="editClientData.isProvider" class="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500 h-4 w-4" /> Is_Provider (3PL / Carrier)
+          </label>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex justify-between items-center">
+        <button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer" (click)="onDelete(editingClient.id)">
+          <app-icon name="trash" [size]="14"></app-icon> Delete Company
+        </button>
+        <div class="flex items-center gap-2">
+          <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="editingClient = null">Cancel</button>
+          <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="onSaveEdit()">Update Company</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

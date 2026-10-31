@@ -1,0 +1,17 @@
+<div class="analytics-ai-wrapper">
+  <div>
+    <h2 class="page-title">Analytics & AI Predictive Insights</h2>
+    <p class="page-desc">Machine learning predictions for stock-outs, compressor wear & weekend surge</p>
+  </div>
+
+  <div class="insight-list">
+    <div *ngFor="let pi of insights" class="card insight-card">
+      <div class="insight-header">
+        <span class="badge badge-red">{{ pi.category }}</span>
+        <span class="insight-meta">Confidence: <strong>{{ pi.confidencePct }}%</strong> | Generated: {{ pi.createdAt }}</span>
+      </div>
+      <h3 class="insight-title">{{ pi.title }}</h3>
+      <p class="insight-desc">{{ pi.description }}</p>
+    </div>
+  </div>
+</div>

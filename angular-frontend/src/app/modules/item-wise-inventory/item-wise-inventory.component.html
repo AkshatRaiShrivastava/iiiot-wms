@@ -1,0 +1,548 @@
+<div class="flex flex-col gap-5 w-full p-4 lg:p-6 bg-slate-50 min-h-screen">
+  <!-- Header Row -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div>
+      <div class="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-md bg-indigo-50 text-indigo-700 uppercase tracking-wider mb-1">
+        <span>INVENTORY MANAGEMENT</span>
+      </div>
+      <h1 class="text-xl font-bold tracking-tight text-slate-900">Item-Wise Inventory & Stock Availability</h1>
+      <p class="text-sm text-slate-500 mt-0.5">
+        Real-time SKU stock levels, QC pass availability, lot breakdowns, and storage bin allocation for <strong>{{ currentSite }}</strong>
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm" (click)="loadInventoryData()">
+        <span>🔄</span> Refresh Live Stock
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary KPI Cards in One Line -->
+  <div class="kpi-cards-row flex flex-row flex-nowrap gap-4 w-full overflow-x-auto pb-1">
+    <div class="kpi-card flex-1 min-w-0 bg-white border-l-4 border-indigo-600 border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow transition-shadow">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 uppercase truncate">Total SKUs</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-700 whitespace-nowrap shrink-0">{{ totalPalletsCount }} Pallets</span>
+      </div>
+      <div class="text-2xl font-black text-slate-900 mt-1 truncate">{{ totalSkusCount }}</div>
+      <div class="text-xs text-slate-500 mt-1 truncate">Active Catalog Items</div>
+    </div>
+
+    <div class="kpi-card flex-1 min-w-0 bg-white border-l-4 border-slate-500 border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow transition-shadow">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 uppercase truncate">Total On-Hand Units</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-700 whitespace-nowrap shrink-0">Total Stock</span>
+      </div>
+      <div class="text-2xl font-black text-slate-900 mt-1 truncate">{{ totalOnHandVolume | number }}</div>
+      <div class="text-xs text-slate-500 mt-1 truncate">Across All Storage Chambers</div>
+    </div>
+
+    <div class="kpi-card flex-1 min-w-0 bg-white border-l-4 border-emerald-500 border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow transition-shadow">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 uppercase truncate">QC Passed & Available</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">Pickable</span>
+      </div>
+      <div class="text-2xl font-black text-emerald-600 mt-1 truncate">{{ totalAvailableVolume | number }}</div>
+      <div class="text-xs text-slate-500 mt-1 truncate">Ready for Wave Orders & Dispatch</div>
+    </div>
+
+    <div class="kpi-card flex-1 min-w-0 bg-white border-l-4 border-amber-500 border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow transition-shadow" *ngIf="totalQcHoldVolume > 0">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 uppercase truncate">QC Hold Units</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap shrink-0">Locked</span>
+      </div>
+      <div class="text-2xl font-black text-amber-600 mt-1 truncate">{{ totalQcHoldVolume | number }}</div>
+      <div class="text-xs text-slate-500 mt-1 truncate">Pending QC Disposition Release</div>
+    </div>
+
+    <div class="kpi-card flex-1 min-w-0 bg-white border-l-4 border-rose-500 border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow transition-shadow" *ngIf="totalQuarantineVolume > 0">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 uppercase truncate">Quarantined Units</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap shrink-0">Isolated</span>
+      </div>
+      <div class="text-2xl font-black text-rose-600 mt-1 truncate">{{ totalQuarantineVolume | number }}</div>
+      <div class="text-xs text-slate-500 mt-1 truncate">Isolated for RTV or Scrap</div>
+    </div>
+  </div>
+
+  <!-- Search & Filter Controls -->
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col gap-3">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div class="relative flex-1 max-w-lg">
+        <span class="absolute left-3.5 top-2.5 text-slate-400 text-sm">🔍</span>
+        <input
+          type="text"
+          class="w-full h-10 pl-9 pr-4 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+          [(ngModel)]="searchQuery"
+          (input)="applyFilter()"
+          placeholder="Search by SKU Code, Item Description, Category..."
+        />
+      </div>
+
+      <!-- Single Filter Popover Button -->
+      <div class="relative">
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors"
+          [ngClass]="activeFiltersCount > 0 ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'"
+          (click)="toggleFilterPopover()"
+          title="Filter Stock Items"
+        >
+          <app-icon name="sliders" [size]="14"></app-icon>
+          <span>Filter</span>
+          <span *ngIf="activeFiltersCount > 0" class="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-indigo-600 text-white">{{ activeFiltersCount }}</span>
+        </button>
+
+        <!-- Filter Dropdown Popover Panel -->
+        <div *ngIf="showFilterPopover" class="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-4 space-y-4">
+          <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Filter Stock Items</span>
+            <button type="button" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold" (click)="resetFilters()">Reset All</button>
+          </div>
+
+          <div class="space-y-3">
+            <!-- Stock Status Section -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Stock Status</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                  [ngClass]="statusFilter === 'ALL' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setStatusFilter('ALL')"
+                >
+                  All ({{ itemInventoryList.length }})
+                </button>
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                  [ngClass]="statusFilter === 'IN_STOCK' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setStatusFilter('IN_STOCK')"
+                >
+                  In Stock ({{ inStockCount }})
+                </button>
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                  [ngClass]="statusFilter === 'LOW_STOCK' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setStatusFilter('LOW_STOCK')"
+                >
+                  Low Stock ({{ lowStockCount }})
+                </button>
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                  [ngClass]="statusFilter === 'OUT_OF_STOCK' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setStatusFilter('OUT_OF_STOCK')"
+                >
+                  Out of Stock ({{ outOfStockCount }})
+                </button>
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                  [ngClass]="statusFilter === 'HAS_HOLD' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setStatusFilter('HAS_HOLD')"
+                >
+                  QC Hold ({{ holdCount }})
+                </button>
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                  [ngClass]="statusFilter === 'HAS_QUARANTINE' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setStatusFilter('HAS_QUARANTINE')"
+                >
+                  Quarantined ({{ quarantineCount }})
+                </button>
+              </div>
+            </div>
+
+            <!-- Category Filter Section -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Item Category</label>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  *ngFor="let cat of categories"
+                  type="button"
+                  class="px-2.5 py-1 text-xs font-medium rounded-md border transition-colors"
+                  [ngClass]="categoryFilter === cat ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setCategoryFilter(cat)"
+                >
+                  {{ cat === 'ALL' ? 'All Categories' : cat }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100">
+            <button type="button" class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm" (click)="showFilterPopover = false">
+              Apply Filters
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Filter Tags Bar for Main Inventory -->
+    <div *ngIf="activeFiltersCount > 0" class="flex items-center flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+      <span class="text-xs font-bold text-slate-500 mr-1">Active Filters:</span>
+      <span *ngIf="statusFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+        Status: {{ statusFilter.replace('_', ' ') }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 font-bold" (click)="setStatusFilter('ALL')">✕</button>
+      </span>
+      <span *ngIf="categoryFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+        Category: {{ categoryFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 font-bold" (click)="setCategoryFilter('ALL')">✕</button>
+      </span>
+      <button type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-800 ml-2" (click)="resetFilters()">Clear All</button>
+    </div>
+  </div>
+
+  <!-- Main Item-Wise Inventory Table -->
+  <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <p-table [value]="filteredItems" [responsiveLayout]="'scroll'" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleSort('skuCode')">
+            SKU Code <span class="text-slate-400">{{ getSortIcon('skuCode') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleSort('skuName')">
+            Item Description <span class="text-slate-400">{{ getSortIcon('skuName') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleSort('category')">
+            Category <span class="text-slate-400">{{ getSortIcon('category') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleSort('uom')">
+            UOM <span class="text-slate-400">{{ getSortIcon('uom') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 text-right cursor-pointer" (click)="toggleSort('totalOnHandQty')">
+            Total On-Hand <span class="text-slate-400">{{ getSortIcon('totalOnHandQty') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 text-right cursor-pointer" (click)="toggleSort('availableQty')">
+            Available (QC Passed) <span class="text-slate-400">{{ getSortIcon('availableQty') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 text-right cursor-pointer" (click)="toggleSort('qcHoldQty')">
+            QC Hold <span class="text-slate-400">{{ getSortIcon('qcHoldQty') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 text-right cursor-pointer" (click)="toggleSort('quarantinedQty')">
+            Quarantined <span class="text-slate-400">{{ getSortIcon('quarantinedQty') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 text-center cursor-pointer" (click)="toggleSort('palletCount')">
+            Pallets / Lots <span class="text-slate-400">{{ getSortIcon('palletCount') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 text-center cursor-pointer" (click)="toggleSort('stockStatus')">
+            Stock Status <span class="text-slate-400">{{ getSortIcon('stockStatus') }}</span>
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 text-center">Action</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-item>
+        <tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100">
+          <td class="py-3 px-4 font-mono font-bold text-xs text-slate-900">{{ item.skuCode }}</td>
+          <td class="py-3 px-4 text-xs font-bold text-slate-900">{{ item.skuName }}</td>
+          <td class="py-3 px-4"><span class="inline-block px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 border border-slate-200">{{ item.category }}</span></td>
+          <td class="py-3 px-4 text-xs text-slate-700">{{ item.uom }}</td>
+          <td class="py-3 px-4 text-right font-bold text-xs text-slate-900">{{ item.totalOnHandQty | number }}</td>
+          <td class="py-3 px-4 text-right">
+            <span class="inline-flex items-center px-2 py-0.5 text-xs font-bold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200" *ngIf="item.availableQty > 0">
+              ✓ {{ item.availableQty | number }}
+            </span>
+            <span class="text-slate-400 text-xs" *ngIf="item.availableQty === 0">0</span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            <span class="inline-flex items-center px-2 py-0.5 text-xs font-bold rounded-md bg-amber-50 text-amber-700 border border-amber-200" *ngIf="item.qcHoldQty > 0">
+              ⚠ {{ item.qcHoldQty | number }}
+            </span>
+            <span class="text-slate-400 text-xs" *ngIf="item.qcHoldQty === 0">0</span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            <span class="inline-flex items-center px-2 py-0.5 text-xs font-bold rounded-md bg-rose-50 text-rose-700 border border-rose-200" *ngIf="item.quarantinedQty > 0">
+              ⛔ {{ item.quarantinedQty | number }}
+            </span>
+            <span class="text-slate-400 text-xs" *ngIf="item.quarantinedQty === 0">0</span>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+              🏷️ {{ item.palletCount }} Pallet{{ item.palletCount !== 1 ? 's' : '' }} ({{ item.lots.length }} Lots)
+            </span>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <p-tag *ngIf="item.stockStatus === 'In Stock'" value="In Stock" severity="success" styleClass="text-xs font-semibold px-2 py-0.5 rounded-full"></p-tag>
+            <p-tag *ngIf="item.stockStatus === 'Low Stock'" value="Low Stock" severity="warning" styleClass="text-xs font-semibold px-2 py-0.5 rounded-full"></p-tag>
+            <p-tag *ngIf="item.stockStatus === 'Out of Stock'" value="Out of Stock" severity="secondary" styleClass="text-xs font-semibold px-2 py-0.5 rounded-full"></p-tag>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm" (click)="openDetails(item)">
+              🔍 View Lots & Bins
+            </button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="11" class="text-center py-10">
+            <div *ngIf="!isLoading" class="flex flex-col items-center justify-center">
+              <span class="text-3xl mb-2">📦</span>
+              <h4 class="text-sm font-bold text-slate-800">No Inventory Records Found</h4>
+              <p class="text-xs text-slate-500 mt-0.5">No inventory items match your search filter in {{ currentSite }}.</p>
+            </div>
+            <div *ngIf="isLoading" class="text-xs font-semibold text-indigo-600">
+              Fetching live inventory data from database...
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Drill-Down Lot & Bin Details Modal (PrimeNG Dialog) -->
+  <p-dialog
+    [(visible)]="showDetailsModal"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '95vw', maxWidth: '1000px' }"
+    [closable]="false"
+    styleClass="custom-wms-dialog"
+  >
+    <ng-template pTemplate="header" *ngIf="selectedItemForDetails">
+      <div class="flex items-center justify-between w-full">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Lot-Level & Storage Location Breakdown</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            SKU: <strong class="text-slate-800 font-mono">{{ selectedItemForDetails.skuCode }}</strong> — {{ selectedItemForDetails.skuName }}
+          </p>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 text-lg font-bold" (click)="closeDetails()">✕</button>
+      </div>
+    </ng-template>
+
+    <div *ngIf="selectedItemForDetails" class="space-y-4 pt-1">
+      <!-- Dynamic Scorable Metrics Pills -->
+      <div class="flex items-center flex-wrap gap-2 text-xs">
+        <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">
+          <span class="text-slate-500 mr-1">Total On-Hand:</span>
+          <span class="font-bold text-slate-900">{{ modalFilteredTotalQty | number }} {{ selectedItemForDetails.uom }}</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200">
+          <span class="text-emerald-700 mr-1 font-medium">Available:</span>
+          <span class="font-bold text-emerald-800">{{ modalFilteredAvailableQty | number }} {{ selectedItemForDetails.uom }}</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200" *ngIf="modalFilteredQcHoldQty > 0">
+          <span class="text-amber-700 mr-1 font-medium">QC Hold:</span>
+          <span class="font-bold text-amber-800">{{ modalFilteredQcHoldQty | number }} {{ selectedItemForDetails.uom }}</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200" *ngIf="modalFilteredQuarantineQty > 0">
+          <span class="text-rose-700 mr-1 font-medium">Quarantined:</span>
+          <span class="font-bold text-rose-800">{{ modalFilteredQuarantineQty | number }} {{ selectedItemForDetails.uom }}</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200">
+          <span class="text-indigo-700 mr-1 font-medium">Matching Pallets:</span>
+          <span class="font-bold text-indigo-800">{{ modalFilteredPalletsCount }} of {{ selectedItemForDetails.lots.length }}</span>
+        </div>
+      </div>
+
+      <!-- Modal Search & Filters Toolbar -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="relative flex-1">
+          <span class="absolute left-3 top-2.5 text-slate-400 text-xs">🔍</span>
+          <input
+            type="text"
+            class="w-full h-9 pl-8 pr-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            [(ngModel)]="modalSearchQuery"
+            placeholder="Search Pallet LPN, Lot#, Storage Bin, Zone, Client, Expiry..."
+          />
+        </div>
+
+        <!-- Single Modal Filter Popover Button -->
+        <div class="relative">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors"
+            [ngClass]="modalActiveFiltersCount > 0 ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'"
+            (click)="toggleModalFilterPopover()"
+            title="Filter Pallet Lots"
+          >
+            <app-icon name="sliders" [size]="14"></app-icon>
+            <span>Filter</span>
+            <span *ngIf="modalActiveFiltersCount > 0" class="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-indigo-600 text-white">{{ modalActiveFiltersCount }}</span>
+          </button>
+
+          <!-- Modal Filter Dropdown Popover Panel -->
+          <div *ngIf="showModalFilterPopover" class="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-4 space-y-4">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+              <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Filter Pallet Lots</span>
+              <button type="button" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold" (click)="resetModalFilters()">Reset All</button>
+            </div>
+
+            <div class="space-y-3">
+              <!-- Status Filter Chips -->
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">Pallet Status</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                    [ngClass]="modalStatusFilter === 'ALL' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setModalStatusFilter('ALL')"
+                  >
+                    All ({{ selectedItemForDetails?.lots?.length || 0 }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                    [ngClass]="modalStatusFilter === 'Available' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setModalStatusFilter('Available')"
+                  >
+                    Available ({{ getModalStatusCount('Available') }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                    [ngClass]="modalStatusFilter === 'QC Hold' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setModalStatusFilter('QC Hold')"
+                  >
+                    QC Hold ({{ getModalStatusCount('QC Hold') }})
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors"
+                    [ngClass]="modalStatusFilter === 'Quarantined' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setModalStatusFilter('Quarantined')"
+                  >
+                    Quarantined ({{ getModalStatusCount('Quarantined') }})
+                  </button>
+                </div>
+              </div>
+
+              <!-- Zone Filter Section -->
+              <div *ngIf="modalZones.length > 1">
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">Chamber Zone</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    *ngFor="let z of modalZones"
+                    type="button"
+                    class="px-2.5 py-1 text-xs font-medium rounded-md border transition-colors"
+                    [ngClass]="modalZoneFilter === z ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setModalZoneFilter(z)"
+                  >
+                    {{ z === 'ALL' ? 'All Zones' : z }} ({{ getModalZoneCount(z) }})
+                  </button>
+                </div>
+              </div>
+
+              <!-- Client / Supplier Filter Section -->
+              <div *ngIf="modalClients.length > 1">
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">Client / Supplier</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    *ngFor="let c of modalClients"
+                    type="button"
+                    class="px-2.5 py-1 text-xs font-medium rounded-md border transition-colors"
+                    [ngClass]="modalClientFilter === c ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                    (click)="setModalClientFilter(c)"
+                  >
+                    {{ c === 'ALL' ? 'All Clients' : c }} ({{ getModalClientCount(c) }})
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <button type="button" class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm" (click)="showModalFilterPopover = false">
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Filter Tags Bar for Modal -->
+      <div *ngIf="modalActiveFiltersCount > 0" class="flex items-center flex-wrap gap-1.5">
+        <span class="text-xs font-bold text-slate-500 mr-1">Active Filters:</span>
+        <span *ngIf="modalStatusFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+          Status: {{ modalStatusFilter }}
+          <button type="button" class="text-slate-400 hover:text-slate-600 font-bold" (click)="setModalStatusFilter('ALL')">✕</button>
+        </span>
+        <span *ngIf="modalZoneFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+          Zone: {{ modalZoneFilter }}
+          <button type="button" class="text-slate-400 hover:text-slate-600 font-bold" (click)="setModalZoneFilter('ALL')">✕</button>
+        </span>
+        <span *ngIf="modalClientFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+          Client: {{ modalClientFilter }}
+          <button type="button" class="text-slate-400 hover:text-slate-600 font-bold" (click)="setModalClientFilter('ALL')">✕</button>
+        </span>
+        <button type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-800 ml-2" (click)="resetModalFilters()">Clear All</button>
+      </div>
+
+      <div class="border border-slate-200 rounded-xl overflow-hidden">
+        <p-table [value]="filteredModalLots" [responsiveLayout]="'scroll'" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th class="py-2.5 px-3 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleModalSort('fuaCode')">
+                Pallet LPN Code <span class="text-slate-400">{{ getModalSortIcon('fuaCode') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleModalSort('lot')">
+                Lot / Batch # <span class="text-slate-400">{{ getModalSortIcon('lot') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleModalSort('expiry')">
+                Expiry Date <span class="text-slate-400">{{ getModalSortIcon('expiry') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 text-right cursor-pointer" (click)="toggleModalSort('qty')">
+                Quantity <span class="text-slate-400">{{ getModalSortIcon('qty') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleModalSort('binLocation')">
+                Storage Bin <span class="text-slate-400">{{ getModalSortIcon('binLocation') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleModalSort('zone')">
+                Chamber Zone <span class="text-slate-400">{{ getModalSortIcon('zone') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleModalSort('tempReading')">
+                Temp <span class="text-slate-400">{{ getModalSortIcon('tempReading') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleModalSort('status')">
+                Status <span class="text-slate-400">{{ getModalSortIcon('status') }}</span>
+              </th>
+              <th class="py-2.5 px-3 text-xs font-semibold text-slate-600 uppercase tracking-wider bg-slate-50 cursor-pointer" (click)="toggleModalSort('clientName')">
+                Client / Supplier <span class="text-slate-400">{{ getModalSortIcon('clientName') }}</span>
+              </th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-lot>
+            <tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100">
+              <td class="py-2.5 px-3 font-mono font-bold text-xs text-slate-900">{{ lot.fuaCode }}</td>
+              <td class="py-2.5 px-3 text-xs font-semibold text-slate-900">{{ lot.lot }}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-700">{{ lot.expiry }}</td>
+              <td class="py-2.5 px-3 text-right font-bold text-xs text-slate-900">{{ lot.qty | number }}</td>
+              <td class="py-2.5 px-3"><span class="inline-block px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-slate-100 text-slate-800 border border-slate-200">{{ lot.binLocation }}</span></td>
+              <td class="py-2.5 px-3 text-xs text-slate-700">{{ lot.zone }}</td>
+              <td class="py-2.5 px-3"><span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-md bg-blue-50 text-blue-700 border border-blue-200">🌡️ {{ lot.tempReading }}°C</span></td>
+              <td class="py-2.5 px-3">
+                <p-tag
+                  [value]="lot.status"
+                  [severity]="lot.status === 'Available' ? 'success' : lot.status === 'QC Hold' ? 'warning' : 'danger'"
+                  styleClass="text-xs font-semibold px-2 py-0.5 rounded-full"
+                ></p-tag>
+              </td>
+              <td class="py-2.5 px-3 text-xs text-slate-700">{{ lot.clientName }}</td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="9" class="text-center py-6 text-xs text-slate-500">
+                <div class="text-xl mb-1">🔍</div>
+                <strong class="text-slate-800">No Pallet Lots Found</strong>
+                <div class="text-slate-400 mt-0.5">No records match your search or filter inside this SKU.</div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end items-center w-full">
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm" (click)="closeDetails()">Close</button>
+      </div>
+    </ng-template>
+  </p-dialog>
+</div>

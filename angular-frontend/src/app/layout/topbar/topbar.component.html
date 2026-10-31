@@ -1,0 +1,349 @@
+<header class="topbar">
+  <!-- Left: Active Module Header -->
+  <div class="header-info">
+    <!-- Dynamic Warehouse Selector -->
+    <div class="site-badge" *ngIf="warehouses.length > 0" title="Active Warehouse Facility">
+      <app-icon name="map-pin" [size]="14" color="var(--brand-navy)"></app-icon>
+      <select class="site-select-input" [ngModel]="currentSite" (ngModelChange)="onSiteChange($event)" style="background: transparent; border: none; font-weight: 700; font-size: 12px; color: var(--brand-navy); cursor: pointer; outline: none;">
+        <option *ngFor="let wh of warehouses" [value]="wh.name || wh.code">
+          {{ wh.name || wh.code }} ({{ wh.code }})
+        </option>
+      </select>
+    </div>
+
+    <!-- Fallback if no warehouses loaded yet -->
+    <div class="site-badge" *ngIf="warehouses.length === 0" title="Facility Warehouse Scope">
+      <app-icon name="map-pin" [size]="14" color="var(--brand-navy)"></app-icon>
+      <span class="site-name">{{ currentSite || 'New Child Warehouse Facility' }}</span>
+    </div>
+  </div>
+
+  <!-- Right: Telemetry Simulation & Alerts Header -->
+  <div class="action-group">
+    <!-- Live Telemetry Toggle -->
+    <button
+      [class.active]="simulationActive"
+      class="sim-btn"
+      (click)="toggleSimulation()"
+    >
+      <span [class.active]="simulationActive" class="sim-pulse"></span>
+      <span>MQTT Live Telemetry Stream: <strong>{{ simulationActive ? 'ACTIVE' : 'PAUSED' }}</strong></span>
+    </button>
+
+    <!-- Real-time In-App Notification Center & Alert Bell -->
+    <div class="notification-wrapper">
+      <button class="alert-btn" (click)="openNotificationModal($event)" title="Open In-App Notification Center">
+        <app-icon name="bell" [size]="20" color="#64748B"></app-icon>
+        <span *ngIf="unreadNotificationCount > 0" class="alert-badge">{{ unreadNotificationCount }}</span>
+      </button>
+    </div>
+
+    <!-- Settings Button -->
+    <button class="settings-btn" (click)="openSettingsModal()" title="System Customizer Settings">
+      <app-icon name="settings" [size]="20" color="#64748B"></app-icon>
+    </button>
+
+
+    <!-- User Profile Icon & Dropdown (Top Right) -->
+    <div class="user-profile-wrapper" *ngIf="currentUser">
+      <button class="user-profile-btn" (click)="toggleUserDropdown($event)" title="User Profile & Account Settings">
+        <div class="user-avatar-badge">
+          <img *ngIf="currentUser.avatar" [src]="currentUser.avatar" [alt]="currentUser.name" class="avatar-img" />
+          <span *ngIf="!currentUser.avatar" class="avatar-initial">{{ currentUser.name.charAt(0) }}</span>
+        </div>
+        <div class="user-profile-meta">
+          <span class="user-display-name">{{ currentUser.name }}</span>
+          <span class="user-display-role">{{ currentUser.role }}</span>
+        </div>
+        <span class="dropdown-chevron">▼</span>
+      </button>
+
+      <!-- User Profile Dropdown Menu -->
+      <div *ngIf="showUserDropdown" class="user-dropdown-menu" (click)="$event.stopPropagation()">
+        <div class="dropdown-header-card">
+          <div class="dropdown-avatar-box">
+            <img *ngIf="currentUser.avatar" [src]="currentUser.avatar" [alt]="currentUser.name" class="dropdown-avatar-img" />
+            <span *ngIf="!currentUser.avatar" class="dropdown-avatar-initial">{{ currentUser.name.charAt(0) }}</span>
+          </div>
+          <div class="dropdown-header-meta">
+            <div class="dropdown-user-name">{{ currentUser.name }}</div>
+            <div class="dropdown-user-username">&#64;{{ currentUser.username }}</div>
+            <div class="dropdown-user-designation" *ngIf="currentUser.designation">💼 {{ currentUser.designation }}</div>
+            <span class="dropdown-role-badge">🛡️ {{ currentUser.role }}</span>
+          </div>
+        </div>
+
+        <div class="dropdown-divider"></div>
+
+        <div class="dropdown-items">
+          <button class="dropdown-item" (click)="navigateToRbac()">
+            <app-icon name="users" [size]="16" color="#475569"></app-icon>
+            <span>Users & Role Access (RBAC)</span>
+          </button>
+          <button class="dropdown-item" (click)="openSettingsModal()">
+            <app-icon name="settings" [size]="16" color="#475569"></app-icon>
+            <span>Theme & Color Settings</span>
+          </button>
+        </div>
+
+        <div class="dropdown-divider"></div>
+
+        <button class="dropdown-item logout-item" (click)="onLogout()">
+          <app-icon name="log-out" [size]="16" color="#EF4444"></app-icon>
+          <span>Sign Out Account</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ========================================================================= -->
+<!-- IN-APP NOTIFICATION CENTER MODAL DIALOG                                   -->
+<!-- ========================================================================= -->
+<div class="notif-modal-backdrop" *ngIf="showNotificationModal" (click)="closeNotificationModal()">
+  <div class="notif-modal-container" (click)="$event.stopPropagation()">
+    
+    <!-- Modal Header -->
+    <div class="notif-modal-header">
+      <div class="notif-modal-title-box">
+        <div class="notif-modal-icon-badge">
+          <app-icon name="bell" [size]="20" color="#0F172A"></app-icon>
+        </div>
+        <div>
+          <h2 class="notif-modal-title">In-App Notification Center</h2>
+        </div>
+      </div>
+
+      <div class="notif-modal-header-actions">
+        <button class="notif-action-btn primary" (click)="toggleBroadcastForm()" title="Compose & broadcast manual alert">
+          <app-icon name="plus" [size]="14" color="#FFFFFF"></app-icon>
+          <span>{{ showBroadcastForm ? 'Close Dispatcher' : 'Manual Dispatch' }}</span>
+        </button>
+
+        <button *ngIf="unreadNotificationCount > 0" class="notif-action-btn secondary" (click)="markAllAsRead($event)" title="Mark all notifications as read">
+          <app-icon name="check" [size]="14" color="#2563EB"></app-icon>
+          <span>Mark All Read ({{ unreadNotificationCount }})</span>
+        </button>
+
+        <button class="notif-close-btn" (click)="closeNotificationModal()" title="Close notification modal">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- Success Feedback Banner -->
+    <div class="notif-success-banner" *ngIf="broadcastSuccessMsg">
+      <span>✅ {{ broadcastSuccessMsg }}</span>
+      <button class="notif-banner-close" (click)="broadcastSuccessMsg = ''">✕</button>
+    </div>
+
+    <!-- Manual Notification Broadcast Form Drawer (Collapsible) -->
+    <div class="notif-broadcast-drawer" *ngIf="showBroadcastForm">
+      <div class="broadcast-drawer-header">
+        <div class="broadcast-title">
+          <span>📢 Instant Operational Broadcast Dispatcher</span>
+        </div>
+        <span class="broadcast-tag">Site Scope: {{ currentSite }}</span>
+      </div>
+
+      <div class="broadcast-form-grid">
+        <div class="form-group span-2">
+          <label class="form-label">Notification Title *</label>
+          <input
+            type="text"
+            class="form-input"
+            [(ngModel)]="broadcastData.title"
+            placeholder="e.g. Urgent Gate 02 Delay / Chiller Temperature Alert"
+          />
+        </div>
+
+        <div class="form-group span-2">
+          <label class="form-label">Message Details *</label>
+          <textarea
+            class="form-textarea"
+            rows="2"
+            [(ngModel)]="broadcastData.message"
+            placeholder="Describe the inbound event, vehicle delay, or operational requirement..."
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-select" [(ngModel)]="broadcastData.category">
+            <option value="Inbound">📦 Inbound (PO / ASN / GRN)</option>
+            <option value="Quality">🛡️ Quality & QC</option>
+            <option value="Inventory">📊 Inventory</option>
+            <option value="System">⚙️ System Alert</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Priority Level</label>
+          <select class="form-select" [(ngModel)]="broadcastData.priority">
+            <option value="Normal">Normal</option>
+            <option value="High">⚠️ High</option>
+            <option value="Critical">🚨 Critical</option>
+            <option value="Info">ℹ️ Info</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Target Role Scope</label>
+          <select class="form-select" [(ngModel)]="broadcastData.targetRole">
+            <option value="All Roles">All Roles (Everyone at Site)</option>
+            <option value="Warehouse Manager">Warehouse Manager</option>
+            <option value="Warehouse Supervisor">Warehouse Supervisor</option>
+            <option value="Receptionist">Receptionist / Inbound Gate</option>
+            <option value="Safety Officer">Safety & QC Officer</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Reference ID (Optional)</label>
+          <input
+            type="text"
+            class="form-input"
+            [(ngModel)]="broadcastData.entityId"
+            placeholder="e.g. PO-8821, ASN-4010, GRN-8870"
+          />
+        </div>
+      </div>
+
+      <div class="broadcast-actions">
+        <button class="btn-cancel" (click)="toggleBroadcastForm()">Cancel</button>
+        <button
+          class="btn-submit"
+          [disabled]="isBroadcasting || !broadcastData.title.trim() || !broadcastData.message.trim()"
+          (click)="submitBroadcastNotification()"
+        >
+          <span *ngIf="isBroadcasting">Dispatching...</span>
+          <span *ngIf="!isBroadcasting">🚀 Publish & Broadcast to {{ currentSite }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search & Filter Controls Bar -->
+    <div class="notif-controls-bar">
+      <!-- Unread Indicator Label -->
+      <div class="notif-unread-status">
+        <span class="unread-status-dot"></span>
+        <span class="unread-status-text">Active Unread Alerts ({{ unreadNotificationCount }})</span>
+      </div>
+
+      <!-- Search Input Box -->
+      <div class="notif-search-box">
+        <app-icon name="search" [size]="14" color="#94A3B8"></app-icon>
+        <input
+          type="text"
+          class="notif-search-input"
+          placeholder="Search unread notifications by PO, ASN, GRN, or message..."
+          [(ngModel)]="notificationSearchQuery"
+        />
+        <button *ngIf="notificationSearchQuery" class="search-clear-btn" (click)="notificationSearchQuery = ''">✕</button>
+      </div>
+    </div>
+
+    <!-- Notifications List Body -->
+    <div class="notif-modal-body">
+      <!-- Empty State -->
+      <div *ngIf="filteredNotifications.length === 0" class="notif-modal-empty">
+        <div class="empty-icon">🔔</div>
+        <h3 class="empty-heading">No notifications found</h3>
+        <p class="empty-subtext" *ngIf="notificationSearchQuery">
+          No results matching "{{ notificationSearchQuery }}".
+        </p>
+      </div>
+
+      <!-- Notification Cards -->
+      <div
+        *ngFor="let notif of filteredNotifications"
+        class="notif-card"
+        [class.unread]="!notif.isRead"
+        [class.critical]="notif.priority === 'Critical'"
+      >
+        <!-- Icon Badge -->
+        <div class="notif-card-icon-col">
+          <div class="notif-avatar" [ngClass]="(notif.category || 'Inbound').toLowerCase()">
+            <ng-container [ngSwitch]="notif.category">
+              <span *ngSwitchCase="'Inbound'">📦</span>
+              <span *ngSwitchCase="'Quality'">🛡️</span>
+              <span *ngSwitchCase="'Inventory'">📊</span>
+              <span *ngSwitchCase="'Mentions'">👤</span>
+              <span *ngSwitchDefault>ℹ️</span>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="notif-card-content" (click)="onNotificationClick(notif)">
+          <div class="notif-card-header-row">
+            <div class="notif-card-title-wrap">
+              <span class="notif-card-title">{{ notif.title }}</span>
+              <span class="notif-card-unread-dot" *ngIf="!notif.isRead"></span>
+            </div>
+            
+            <div class="notif-card-badges">
+              <span class="notif-priority-pill" [ngClass]="(notif.priority || 'Normal').toLowerCase()">
+                {{ notif.priority || 'Normal' }}
+              </span>
+              <span class="notif-card-time">{{ notif.createdDate || notif.createdAt || 'Just now' }}</span>
+            </div>
+          </div>
+
+          <p class="notif-card-message">{{ notif.message }}</p>
+
+          <div class="notif-card-footer-row">
+            <div class="notif-card-tags">
+              <span class="notif-chip mention" *ngIf="notif.notificationType === 'USER_MENTION'" style="background-color: #000000; color: #FFFFFF; font-weight: 800; border: 1px solid #000000;">
+                &#64; Mention
+              </span>
+              <span class="notif-chip entity" *ngIf="notif.entityId">
+                🏷️ {{ notif.entityId }}
+              </span>
+              <span class="notif-chip site" *ngIf="notif.targetSite">
+                📍 {{ notif.targetSite }}
+              </span>
+              <span class="notif-chip role" *ngIf="notif.targetRole">
+                🛡️ {{ notif.targetRole }}
+              </span>
+              <span class="notif-chip category">
+                {{ notif.category || 'Inbound' }}
+              </span>
+            </div>
+
+            <div class="notif-card-actions" (click)="$event.stopPropagation()">
+              <button
+                class="btn-card-action primary"
+                (click)="onNotificationClick(notif)"
+                title="Open related screen in WMS"
+              >
+                <span>Open Screen ➔</span>
+              </button>
+              
+              <button
+                *ngIf="!notif.isRead"
+                class="btn-card-action secondary"
+                (click)="markAsRead(notif, $event)"
+                title="Mark as read"
+              >
+                <app-icon name="check" [size]="12" color="#64748B"></app-icon>
+                <span>Mark Read</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="notif-modal-footer">
+      <div class="footer-right">
+        <button class="btn-footer-close" (click)="closeNotificationModal()">
+          Close
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+

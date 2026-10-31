@@ -1,0 +1,229 @@
+<div class="integration-hub-wrapper">
+  <!-- Header -->
+  <div>
+    <h2 class="page-title">Integration Hub & Platform Adapters</h2>
+    <p class="page-desc">Bi-directional connectors to IIoT sensor platform, Video Analytics, MES, ERP, GST E-Way Bill & FSSAI portals</p>
+  </div>
+
+  <div class="grid-2col">
+    <!-- IIoT Product Suite Connectors -->
+    <div class="card table-card">
+      <div class="card-header-row">
+        <app-icon name="activity" [size]="18" color="var(--brand-red)"></app-icon> IIoT Product Suite Connectors
+      </div>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>System</th>
+            <th>Direction</th>
+            <th>Protocol</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of iiotList">
+            <td>
+              <div class="system-name">{{ i.systemName }}</div>
+              <div class="sub-text">{{ i.description }}</div>
+            </td>
+            <td><span class="badge badge-blue">{{ i.direction }}</span></td>
+            <td class="protocol-code">{{ i.protocol }}</td>
+            <td>
+              <span [class]="'badge ' + (i.status === 'Connected' ? 'badge-green' : 'badge-amber')">{{ i.status }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Enterprise & Regulatory Portals -->
+    <div class="card table-card">
+      <div class="card-header-row">
+        <app-icon name="layers" [size]="18" color="#3B82F6"></app-icon> Enterprise & Regulatory Portals
+      </div>
+      <table class="wms-table">
+        <thead>
+          <tr>
+            <th>System</th>
+            <th>Direction</th>
+            <th>Protocol</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of enterpriseList">
+            <td>
+              <div class="system-name">{{ i.systemName }}</div>
+              <div class="sub-text">{{ i.description }}</div>
+            </td>
+            <td><span class="badge badge-blue">{{ i.direction }}</span></td>
+            <td class="protocol-code">{{ i.protocol }}</td>
+            <td>
+              <span [class]="'badge ' + (i.status === 'Connected' ? 'badge-green' : i.status === 'Planned' ? 'badge-gray' : 'badge-amber')">
+                {{ i.status }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- STEP 10: OUTBOUND ERP CALLBACKS & EDI 856 ASN MONITOR                     -->
+  <!-- ========================================================================= -->
+  <div class="card table-card bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col gap-4 mt-5">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700 gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+            <app-icon name="send" [size]="16"></app-icon>
+          </span>
+          <h3 class="text-sm md:text-base font-bold text-slate-900 dark:text-white">
+            Step 10: Outbound ERP Callbacks &amp; EDI 856 Advanced Shipping Notice (ASN) Monitor
+          </h3>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Automated webhooks and EDI 856 transactions dispatched to host ERPs (SAP S/4HANA, NetSuite OMS, Shopify) upon dock gate-out clearance with carrier tracking &amp; GST E-Way Bill numbers.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button 
+          type="button" 
+          (click)="loadOutboundCallbacks()"
+          [disabled]="isLoadingCallbacks"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
+        >
+          <span *ngIf="isLoadingCallbacks" class="animate-spin">⏳</span>
+          <app-icon *ngIf="!isLoadingCallbacks" name="refresh-cw" [size]="13"></app-icon>
+          <span>Refresh Feeds</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Callbacks Table -->
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold text-[11px] border-b border-slate-200 dark:border-slate-700">
+          <tr>
+            <th class="py-2.5 px-3">Transmission ID</th>
+            <th class="py-2.5 px-3">Target Host ERP</th>
+            <th class="py-2.5 px-3">Doc Type</th>
+            <th class="py-2.5 px-3">Dispatch Code</th>
+            <th class="py-2.5 px-3">Carrier / Tracking</th>
+            <th class="py-2.5 px-3">Units Shipped</th>
+            <th class="py-2.5 px-3 text-center">Status</th>
+            <th class="py-2.5 px-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tr *ngFor="let cb of outboundCallbacks" class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors">
+            <td class="py-2.5 px-3 font-mono font-bold text-indigo-600 dark:text-indigo-400">
+              {{ cb.transmissionId }}
+              <div class="text-[10px] text-slate-400 font-sans font-normal">{{ cb.sentAt || cb.createdAt }}</div>
+            </td>
+            <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>{{ cb.targetHostErp }}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                {{ cb.documentType }}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 font-mono font-bold text-slate-700 dark:text-slate-300">
+              {{ cb.dispatchCode }}
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="font-medium text-slate-800 dark:text-slate-200">{{ cb.carrierCode || 'Apex Cold Logistics' }}</div>
+              <div class="text-[10px] font-mono text-slate-500">
+                {{ cb.trackingNumber || 'TRK-9842109' }}
+                <span *ngIf="cb.ewayBillNumber" class="text-emerald-600 font-bold ml-1">• {{ cb.ewayBillNumber }}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-3 font-mono font-bold text-slate-800 dark:text-slate-100">
+              {{ cb.totalUnitsShipped }} units
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span>{{ cb.status === 'SENT' ? 'DELIVERED' : cb.status }}</span>
+                <span *ngIf="cb.httpStatusCode" class="text-[9px] opacity-80">({{ cb.httpStatusCode }} OK)</span>
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-right">
+              <div class="flex items-center justify-end gap-1.5">
+                <button 
+                  type="button"
+                  (click)="inspectPayload(cb)"
+                  class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] hover:bg-indigo-100 transition-colors cursor-pointer"
+                >
+                  🔍 Inspect Payload
+                </button>
+                <button 
+                  type="button"
+                  (click)="resendCallback(cb)"
+                  class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-100 cursor-pointer"
+                >
+                  <span *ngIf="resendSuccessId === cb.id" class="text-emerald-600 font-bold">✓ Sent!</span>
+                  <span *ngIf="resendSuccessId !== cb.id">Resend</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="outboundCallbacks.length === 0">
+            <td colspan="8" class="text-center py-8 text-slate-400">
+              No outbound ERP callbacks recorded yet. Dispatch an outbound shipment in /dispatch-yard to generate EDI 856 ASN transactions.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: INSPECT RAW EDI 856 ASN / HOST ERP PAYLOAD                         -->
+  <!-- ========================================================================= -->
+  <p-dialog 
+    [(visible)]="showPayloadModal" 
+    [modal]="true" 
+    [draggable]="false"
+    [resizable]="false"
+    header="Host ERP Callback Payload Inspection (EDI 856 ASN / JSON)"
+    [style]="{ width: '92vw', maxWidth: '680px' }"
+  >
+    <div *ngIf="selectedCallbackForInspect" class="flex flex-col gap-3.5 py-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+      <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 font-mono text-xs">
+        <div>
+          <span class="text-slate-400 block text-[10px]">TRANSMISSION</span>
+          <span class="font-bold text-slate-900 dark:text-white">{{ selectedCallbackForInspect.transmissionId }}</span>
+        </div>
+        <div>
+          <span class="text-slate-400 block text-[10px]">TARGET ERP</span>
+          <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ selectedCallbackForInspect.targetHostErp }}</span>
+        </div>
+        <div>
+          <span class="text-slate-400 block text-[10px]">HTTP RESPONSE</span>
+          <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ selectedCallbackForInspect.httpStatusCode || 200 }} OK</span>
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1.5 text-xs">Transmitted JSON / EDI 856 Structure</label>
+        <pre class="w-full bg-slate-900 text-emerald-400 p-3.5 rounded-xl font-mono text-[11px] overflow-x-auto max-h-72 border border-slate-800 leading-relaxed">{{ parsedPayloadJson }}</pre>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+        <button 
+          type="button" 
+          (click)="showPayloadModal = false"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+        >
+          Close Inspector
+        </button>
+      </div>
+    </div>
+  </p-dialog>
+</div>

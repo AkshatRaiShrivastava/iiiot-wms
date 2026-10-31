@@ -1,0 +1,14 @@
+{
+  "url": "http://localhost:8082/api/v1/auth/",
+  "urlMaster": "http://localhost:8082/api/v1/setupMasterRecords/",
+  "urlGateManagement": "http://localhost:8082/api/v1/gateLogs/",
+  "urlMaterialApi": "http://localhost:8082/api/v1/fuas/",
+  "urlWIPTracking": "http://localhost:8082/api/v1/inbound/",
+  "urlDashboard": "http://localhost:8082/api/v1/dashboard/",
+  "urlAlerts": "http://localhost:8082/api/v1/alerts/",
+  "urlSuperuser": "http://localhost:8082/api/v1/superuser/",
+  "baseUrl": "http://localhost:8082/",
+  "hubUrl": "http://localhost:8082/wmsHub",
+  "encodeKey": "123456$#@$^@1ERF",
+  "googleCaptchKey": "6LcVHB8aAAAAAMgVLsPmdkIjYlypCyCwdc-NmBwv"
+}

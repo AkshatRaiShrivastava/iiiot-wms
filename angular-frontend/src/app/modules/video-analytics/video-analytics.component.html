@@ -1,0 +1,60 @@
+<div class="video-analytics-wrapper">
+  <div>
+    <h2 class="page-title">Video Analytics & ANPR Vehicle Watch</h2>
+    <p class="page-desc">License plate recognition (ANPR) logs & chamber safety PPE detection</p>
+  </div>
+
+  <!-- Cameras Table -->
+  <div class="card">
+    <h3 class="section-title">AI Camera Feeds</h3>
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Camera Name</th>
+          <th>Location</th>
+          <th>Active Analytics Model</th>
+          <th>Violations Today</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of cameras">
+          <td class="camera-name">{{ c.name }}</td>
+          <td>{{ c.location }}</td>
+          <td><span class="badge badge-blue">{{ c.activeAnalytics }}</span></td>
+          <td><span [class]="'badge ' + (c.violationsToday > 0 ? 'badge-red' : 'badge-green')">{{ c.violationsToday }}</span></td>
+          <td>
+            <span [class]="'badge ' + (c.status === 'Online' ? 'badge-green' : 'badge-amber')">
+              {{ c.status }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ANPR Event Logs Table -->
+  <div class="card">
+    <h3 class="section-title">ANPR Plate Detection Logs</h3>
+    <table class="wms-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Plate Number</th>
+          <th>Direction</th>
+          <th>Driver Name</th>
+          <th>ASN Match Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of anprLogs">
+          <td>{{ a.timestamp }}</td>
+          <td class="plate-number">{{ a.plate }}</td>
+          <td><span [class]="'badge ' + (a.direction === 'Entry' ? 'badge-blue' : 'badge-green')">{{ a.direction }}</span></td>
+          <td>{{ a.driverName }}</td>
+          <td><span class="badge badge-green">{{ a.matchStatus }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

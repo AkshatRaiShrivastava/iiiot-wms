@@ -1,0 +1,774 @@
+<div class="flex flex-col gap-5 w-full p-4 lg:p-6 bg-slate-50 dark:bg-slate-900 min-h-screen">
+  <!-- Header Row -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div>
+      <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Superuser &amp; Parent Company Governance</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+        Enterprise multi-tenant legal parent entities, child warehouse provisioning &amp; singleton superuser apex governance
+      </p>
+    </div>
+    <div class="flex items-center flex-wrap gap-2">
+      <button class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="resetToDayZero()" title="Reset to fresh Day-0 onboarding starting state">
+        🔄 Reset to Day 0 (Fresh Start)
+      </button>
+      <button class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="loadDemoData()" title="Load sample enterprise demo data">
+        🧪 Load Demo Data
+      </button>
+      <button *ngIf="activeTab === 'companies'" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="openCreateCompanyModal()">
+        <app-icon name="plus" [size]="16"></app-icon> Add Parent Company
+      </button>
+      <button *ngIf="activeTab === 'warehouses'" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="openCreateWarehouseModal()">
+        <app-icon name="plus" [size]="16"></app-icon> Add Child Warehouse
+      </button>
+    </div>
+  </div>
+
+  <!-- PROGRESSIVE ENTERPRISE SETUP PIPELINE STEPPER -->
+  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+    <div class="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-700 mb-4">
+      <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+        <app-icon name="sliders" [size]="16"></app-icon>
+        <strong>Enterprise Onboarding Lifecycle Pipeline</strong>
+      </div>
+      <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-bold rounded-full"
+        [ngClass]="isStep3Complete ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'">
+        {{ isStep3Complete ? '✅ Pipeline Completed & Operational' : '⚡ Step ' + currentSetupStage + ' of 3 in Progress' }}
+      </span>
+    </div>
+
+    <div class="flex items-center justify-between relative px-4">
+      <!-- Step 1: Parent Company -->
+      <div class="flex flex-col items-center gap-1.5 cursor-pointer z-10" (click)="activeTab = 'companies'">
+        <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow-sm transition-all"
+          [ngClass]="isStep1Complete ? 'bg-emerald-600 text-white' : currentSetupStage === 1 ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-900' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'">
+          <span *ngIf="isStep1Complete">✓</span>
+          <span *ngIf="!isStep1Complete">1</span>
+        </div>
+        <div class="text-center">
+          <div class="text-xs font-bold text-slate-900 dark:text-slate-100">1. Parent Company</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ isStep1Complete ? parentCompanies.length + ' Registered' : 'Action Required' }}</div>
+        </div>
+      </div>
+
+      <div class="flex-1 h-0.5 mx-2 bg-slate-200 dark:bg-slate-700" [ngClass]="{'!bg-emerald-500': isStep1Complete}"></div>
+
+      <!-- Step 2: Child Warehouses -->
+      <div class="flex flex-col items-center gap-1.5 z-10" [style.cursor]="isStep1Complete ? 'pointer' : 'not-allowed'" (click)="isStep1Complete && (activeTab = 'warehouses')">
+        <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow-sm transition-all"
+          [ngClass]="isStep2Complete ? 'bg-emerald-600 text-white' : currentSetupStage === 2 ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-900' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'">
+          <span *ngIf="isStep2Complete">✓</span>
+          <span *ngIf="!isStep2Complete">{{ isStep1Complete ? '2' : '🔒' }}</span>
+        </div>
+        <div class="text-center">
+          <div class="text-xs font-bold text-slate-900 dark:text-slate-100">2. Child Warehouses</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ isStep2Complete ? warehouses.length + ' Facilities' : (isStep1Complete ? 'Ready to Provision' : 'Locked') }}</div>
+        </div>
+      </div>
+
+      <div class="flex-1 h-0.5 mx-2 bg-slate-200 dark:bg-slate-700" [ngClass]="{'!bg-emerald-500': isStep2Complete}"></div>
+
+      <!-- Step 3: Network Tree & Master Setup -->
+      <div class="flex flex-col items-center gap-1.5 z-10" [style.cursor]="isStep2Complete ? 'pointer' : 'not-allowed'" (click)="isStep2Complete && (activeTab = 'treeMap')">
+        <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow-sm transition-all"
+          [ngClass]="isStep3Complete ? 'bg-emerald-600 text-white' : currentSetupStage === 3 ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-900' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'">
+          <span *ngIf="isStep3Complete">✓</span>
+          <span *ngIf="!isStep3Complete">{{ isStep2Complete ? '3' : '🔒' }}</span>
+        </div>
+        <div class="text-center">
+          <div class="text-xs font-bold text-slate-900 dark:text-slate-100">3. Network Tree &amp; Master Setup</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ isStep3Complete ? 'Suite Unlocked' : 'Locked' }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Domain Category Tabs -->
+  <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 pb-2 flex-wrap">
+    <button 
+      class="flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+      [ngClass]="activeTab === 'companies' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'companies'">
+      <app-icon name="building-2" [size]="16"></app-icon>
+      <span>1. Parent Companies ({{ parentCompanies.length }})</span>
+    </button>
+    <button 
+      class="flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+      [ngClass]="activeTab === 'warehouses' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'warehouses'">
+      <app-icon name="truck" [size]="16"></app-icon>
+      <span>2. Child Warehouses ({{ warehouses.length }})</span>
+      <span *ngIf="!isStep1Complete" class="text-xs">🔒</span>
+    </button>
+    <button 
+      class="flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+      [ngClass]="activeTab === 'treeMap' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'treeMap'">
+      <app-icon name="network" [size]="16"></app-icon>
+      <span>3. Network Tree Map &amp; Master Setup</span>
+      <span *ngIf="!isStep2Complete" class="text-xs">🔒</span>
+    </button>
+  </div>
+
+  <!-- KPI Summary Bar (Strictly One Line) -->
+  <div class="grid grid-cols-4 gap-3.5 w-full">
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-indigo-600 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="openEditRootSuperuserModal()">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase truncate">Root Superuser</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 shrink-0">Singleton</span>
+      </div>
+      <div class="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5 truncate">{{ rootSuperuser.fullName }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate font-mono"><code>{{ rootSuperuser.username }}</code> &bull; Apex Root</span>
+    </div>
+
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-blue-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="activeTab = 'companies'">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-blue-600 dark:text-blue-400 uppercase truncate">Parent Companies</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">Step 1</span>
+      </div>
+      <div class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-0.5">{{ parentCompanies.length }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">{{ isStep1Complete ? 'Holding Entities Established' : 'Action Required' }}</span>
+    </div>
+
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-emerald-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" [style.cursor]="isStep1Complete ? 'pointer' : 'not-allowed'" (click)="isStep1Complete && (activeTab = 'warehouses')">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase truncate">Child Warehouses</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">Step 2</span>
+      </div>
+      <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">{{ warehouses.length }}</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">{{ isStep2Complete ? 'Facilities Provisioned' : (isStep1Complete ? 'Ready to Provision' : 'Locked') }}</span>
+    </div>
+
+    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-amber-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" [style.cursor]="isStep2Complete ? 'pointer' : 'not-allowed'" (click)="isStep2Complete && (activeTab = 'treeMap')">
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-amber-600 dark:text-amber-400 uppercase truncate">Master Setup &amp; RBAC</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">Step 3</span>
+      </div>
+      <div class="text-base font-bold text-amber-600 dark:text-amber-400 mt-0.5 truncate">User RBAC #20</div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">{{ isStep3Complete ? 'Master Setup Suite Ready' : 'Pending Step Completion' }}</span>
+    </div>
+  </div>
+
+  <!-- Standardized Filter Toolbar & Search Bar (Pure Tailwind CSS) -->
+  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm p-3 flex flex-col gap-2.5">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap">
+      <div class="relative flex-1 min-w-[240px]">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+        <input
+          type="text"
+          class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
+          [(ngModel)]="searchQuery"
+          placeholder="Filter records by Code, Name, GSTIN, Industry, Location, Type..."
+        />
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span *ngIf="activeTab === 'companies'" class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+          Total: {{ filteredParentCompanies.length }} / {{ parentCompanies.length }}
+        </span>
+        <span *ngIf="activeTab === 'warehouses'" class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+          Total: {{ filteredWarehouses.length }} / {{ warehouses.length }}
+        </span>
+        <span *ngIf="activeTab === 'treeMap'" class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+          Total: {{ parentCompanies.length }} Companies &bull; {{ warehouses.length }} WHs
+        </span>
+
+        <!-- Filter Popover Component -->
+        <div class="filter-popover-container relative">
+          <button
+            type="button"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700/60"
+            [ngClass]="activeFiltersCount > 0 ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+            (click)="toggleFilterPopover()"
+            title="Filter Governance Entities"
+          >
+            <app-icon name="sliders" [size]="14"></app-icon>
+            <span>Filter</span>
+            <span *ngIf="activeFiltersCount > 0" class="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">{{ activeFiltersCount }}</span>
+          </button>
+
+          <!-- Filter Popover Panel -->
+          <div *ngIf="showFilterPopover" class="absolute right-0 top-[calc(100%+0.5rem)] w-[320px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 flex flex-col">
+            <div class="flex justify-between items-center px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-t-xl">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Filter Governance Entities</span>
+              <button type="button" class="text-[11px] font-semibold text-slate-500 hover:text-rose-500 underline bg-transparent border-0 cursor-pointer" (click)="resetFilters()">Reset All</button>
+            </div>
+
+            <div class="p-3.5 flex flex-col gap-3.5 max-h-[420px] overflow-y-auto">
+              <!-- Operational Status Section -->
+              <div class="flex flex-col gap-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Entity Status</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="statusFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setStatusFilter('ALL')"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="statusFilter === 'Active' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setStatusFilter('Active')"
+                  >
+                    Active
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="statusFilter === 'Inactive' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setStatusFilter('Inactive')"
+                  >
+                    Inactive
+                  </button>
+                </div>
+              </div>
+
+              <!-- Industry Segment Section (Applicable to Parent Companies) -->
+              <div *ngIf="activeTab === 'companies' || activeTab === 'treeMap'" class="flex flex-col gap-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Industry Segment</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    *ngFor="let ind of uniqueIndustries"
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="industryFilter === ind ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setIndustryFilter(ind)"
+                  >
+                    {{ ind === 'ALL' ? 'All Industries' : ind }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Facility Type Section (Applicable to Child Warehouses) -->
+              <div *ngIf="activeTab === 'warehouses' || activeTab === 'treeMap'" class="flex flex-col gap-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Facility Type</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    *ngFor="let type of uniqueFacilityTypes"
+                    type="button"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                    [ngClass]="facilityTypeFilter === type ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
+                    (click)="setFacilityTypeFilter(type)"
+                  >
+                    {{ type === 'ALL' ? 'All Types' : type }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 rounded-b-xl flex justify-end">
+              <button
+                type="button"
+                class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
+                (click)="showFilterPopover = false"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Filter Chips Bar -->
+    <div *ngIf="activeFiltersCount > 0" class="flex items-center flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-700/60">
+      <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-1">Active Filters:</span>
+      <span *ngIf="statusFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+        Status: {{ statusFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold cursor-pointer" (click)="statusFilter = 'ALL'">✕</button>
+      </span>
+      <span *ngIf="industryFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+        Industry: {{ industryFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold cursor-pointer" (click)="industryFilter = 'ALL'">✕</button>
+      </span>
+      <span *ngIf="facilityTypeFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+        Type: {{ facilityTypeFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold cursor-pointer" (click)="facilityTypeFilter = 'ALL'">✕</button>
+      </span>
+      <button type="button" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline ml-2 cursor-pointer" (click)="resetFilters()">Clear All</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: PARENT COMPANIES -->
+  <div *ngIf="activeTab === 'companies'" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+      <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+        <app-icon name="building-2" [size]="18"></app-icon>
+        <span>Step 1: Parent Legal Holding Companies</span>
+      </div>
+      <button class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="openCreateCompanyModal()">
+        + Register Parent Company
+      </button>
+    </div>
+
+    <!-- Empty Start Guided State -->
+    <div *ngIf="parentCompanies.length === 0" class="p-10 text-center">
+      <div class="text-4xl mb-2">🏢</div>
+      <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Step 1 of 3: Establish Your Parent Holding Company</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1 mb-4">Welcome! You are operating as the <strong>Singleton Root Superuser</strong>. To begin building your enterprise supply chain, register your first legal parent holding entity.</p>
+      <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="openCreateCompanyModal()">
+        + Register First Parent Company ➔
+      </button>
+    </div>
+
+    <!-- Step 1 Success Next Action Banner -->
+    <div *ngIf="parentCompanies.length > 0" class="p-3 bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-medium">
+      <div>
+        <strong>✅ Step 1 Complete:</strong> {{ parentCompanies.length }} Parent Company registered. Proceed to provision child warehouses.
+      </div>
+      <button class="px-3 py-1 text-xs font-semibold rounded-md bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="activeTab = 'warehouses'; openCreateWarehouseModal()">
+        ➔ Proceed to Step 2: Add Child Warehouse
+      </button>
+    </div>
+
+    <!-- Parent Companies Table (Pure Tailwind CSS) -->
+    <div *ngIf="parentCompanies.length > 0" class="overflow-x-auto">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('code')">
+              Company Code <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('code') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('name')">
+              Legal Name &amp; Brand <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('name') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('taxId')">
+              Tax ID / GSTIN <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('taxId') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('industry')">
+              Industry <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('industry') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('headquarters')">
+              Headquarters <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('headquarters') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('contactEmail')">
+              Contact Email <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('contactEmail') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('status')">
+              Status <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('status') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-right whitespace-nowrap">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+          <tr *ngFor="let comp of filteredParentCompanies" class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
+            <td class="py-2.5 px-3.5 font-mono font-bold text-xs text-slate-900 dark:text-slate-100 whitespace-nowrap">{{ comp.code }}</td>
+            <td class="py-2.5 px-3.5">
+              <div class="text-xs font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">{{ comp.name }}</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ comp.legalName }}</div>
+            </td>
+            <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ comp.taxId || 'N/A' }}</td>
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">{{ comp.industry }}</span>
+            </td>
+            <td class="py-2.5 px-3.5 text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ comp.headquarters }}, {{ comp.country }}</td>
+            <td class="py-2.5 px-3.5 text-xs whitespace-nowrap">
+              <a href="mailto:{{ comp.contactEmail }}" class="text-indigo-600 dark:text-indigo-400 hover:underline">{{ comp.contactEmail }}</a>
+            </td>
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span
+                class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                [ngClass]="comp.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'"
+              >
+                {{ comp.status }}
+              </span>
+            </td>
+            <td class="py-2.5 px-3.5 text-right whitespace-nowrap">
+              <div class="flex items-center justify-end gap-1.5">
+                <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="openEditCompanyModal(comp)">Edit</button>
+                <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors shadow-sm cursor-pointer" (click)="deleteCompany(comp.id)">Delete</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="filteredParentCompanies.length === 0">
+            <td colspan="8" class="text-center py-10">
+              <div class="flex flex-col items-center justify-center gap-1 text-slate-400">
+                <app-icon name="building-2" [size]="32" class="text-slate-300 dark:text-slate-600 mb-1"></app-icon>
+                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-200">No Parent Companies Found</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400">No holding entities match your search or filter criteria.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: CHILD WAREHOUSES -->
+  <div *ngIf="activeTab === 'warehouses'" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+    <!-- Prerequisite Gating Lock if Step 1 not complete -->
+    <div *ngIf="!isStep1Complete" class="p-10 text-center">
+      <div class="text-4xl mb-2">🔒</div>
+      <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Step 2 Locked: Create Parent Company First</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1 mb-4">You must establish at least one legal Parent Holding Company before child warehouse facilities can be created and linked.</p>
+      <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="activeTab = 'companies'; openCreateCompanyModal()">
+        + Go to Step 1: Create Parent Company
+      </button>
+    </div>
+
+    <!-- Active Content when Step 1 is complete -->
+    <ng-container *ngIf="isStep1Complete">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+        <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+          <app-icon name="truck" [size]="18"></app-icon>
+          <span>Step 2: Operating Child Warehouse Facilities</span>
+        </div>
+        <button class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="openCreateWarehouseModal()">
+          + Add Child Warehouse
+        </button>
+      </div>
+
+      <!-- Empty Start Guided State for Warehouses -->
+      <div *ngIf="warehouses.length === 0" class="p-10 text-center">
+        <div class="text-4xl mb-2">🏭</div>
+        <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Step 2 of 3: Provision Operating Child Warehouses</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1 mb-4">Parent company established! Now provision your physical cold storage hubs or fulfillment warehouse facilities linked to your parent company.</p>
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="openCreateWarehouseModal()">
+          + Provision First Child Warehouse ➔
+        </button>
+      </div>
+
+      <!-- Step 2 Success Next Action Banner -->
+      <div *ngIf="warehouses.length > 0" class="p-3 bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-medium">
+        <div>
+          <strong>✅ Step 2 Complete:</strong> {{ warehouses.length }} Child Warehouse facilities provisioned. Master Setup Engine &amp; Network Tree unlocked.
+        </div>
+        <button class="px-3 py-1 text-xs font-semibold rounded-md bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="activeTab = 'treeMap'">
+          ➔ Proceed to Step 3: Network Tree &amp; Master Setup
+        </button>
+      </div>
+
+      <!-- Child Warehouses Table (Pure Tailwind CSS) -->
+      <div *ngIf="warehouses.length > 0" class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
+              <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('code')">
+                WH Code <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('code') }}</span>
+              </th>
+              <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('name')">
+                Warehouse Name <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('name') }}</span>
+              </th>
+              <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('companyId')">
+                Parent Holding Company <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('companyId') }}</span>
+              </th>
+              <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('type')">
+                Facility Type <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('type') }}</span>
+              </th>
+              <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('locatorControl')">
+                Locator Control <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('locatorControl') }}</span>
+              </th>
+              <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('lpnPrefix')">
+                LPN Prefix <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('lpnPrefix') }}</span>
+              </th>
+              <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('status')">
+                Status <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('status') }}</span>
+              </th>
+              <th class="py-3 px-3.5 text-right whitespace-nowrap">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+            <tr *ngFor="let wh of filteredWarehouses" class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
+              <td class="py-2.5 px-3.5 font-mono font-bold text-xs text-slate-900 dark:text-slate-100 whitespace-nowrap">{{ wh.code }}</td>
+              <td class="py-2.5 px-3.5">
+                <div class="text-xs font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">{{ wh.name }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Short: {{ wh.shortName || wh.code }}</div>
+              </td>
+              <td class="py-2.5 px-3.5 whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-md bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800">{{ getCompanyName(wh.companyId) }}</span>
+              </td>
+              <td class="py-2.5 px-3.5 whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">{{ wh.type || 'Cold Storage' }}</span>
+              </td>
+              <td class="py-2.5 px-3.5 whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">{{ wh.locatorControl || 'Prespecified' }}</span>
+              </td>
+              <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap"><code>{{ wh.lpnPrefix || 'LPN' }}</code></td>
+              <td class="py-2.5 px-3.5 whitespace-nowrap">
+                <span
+                  class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                  [ngClass]="(wh.status || 'Active') === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'"
+                >
+                  {{ wh.status || 'Active' }}
+                </span>
+              </td>
+              <td class="py-2.5 px-3.5 text-right whitespace-nowrap">
+                <div class="flex items-center justify-end gap-1.5">
+                  <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="openEditWarehouseModal(wh)">Edit</button>
+                  <button class="px-2.5 py-1 text-xs font-semibold rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors shadow-sm cursor-pointer" (click)="deleteWarehouse(wh.id)">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredWarehouses.length === 0">
+              <td colspan="8" class="text-center py-10">
+                <div class="flex flex-col items-center justify-center gap-1 text-slate-400">
+                  <app-icon name="truck" [size]="32" class="text-slate-300 dark:text-slate-600 mb-1"></app-icon>
+                  <h4 class="text-sm font-bold text-slate-700 dark:text-slate-200">No Child Warehouses Found</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">No facilities match your search or filter criteria.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- TAB 3: MULTI-TENANT TREE MAP & MASTER SETUP SUITE -->
+  <div *ngIf="activeTab === 'treeMap'" class="space-y-4">
+    <!-- Step 3 Unlock Master Setup Suite Banner -->
+    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div class="flex items-start gap-3">
+        <div class="text-3xl">⚙️</div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Step 3: Warehouse Master Setup &amp; User RBAC</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-xl">
+            {{ isStep3Complete 
+              ? 'Parent companies and child warehouses are configured. User management is governed via User Directory & RBAC (Module #20). The 24-screen Oracle WMS Master Setup Engine is fully unlocked.' 
+              : 'Complete Steps 1-2 to fully unlock the 24-screen Master Setup Engine for your warehouse facilities.' }}
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center flex-wrap gap-2">
+        <button class="px-3 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-sm cursor-pointer" (click)="navigateToMasterSetup()" [disabled]="!isStep2Complete">
+          <span>⚙️ Open Warehouse Master Setup Engine (Module #23)</span>
+        </button>
+        <button class="px-3 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors shadow-sm cursor-pointer" (click)="navigateToUserRbac()" [disabled]="!isStep2Complete">
+          <span>👤 Open User Directory &amp; RBAC (Module #20)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Superuser Apex -->
+    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <app-icon name="users" [size]="20"></app-icon>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">{{ rootSuperuser.fullName }} &mdash; Root Global Superuser</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">{{ rootSuperuser.email }} &bull; Singleton Root Governance (All Parent Companies &amp; Warehouses)</p>
+        </div>
+      </div>
+      <span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Root Apex (1 of 1)</span>
+    </div>
+
+    <!-- Parent Companies Tree -->
+    <div *ngFor="let comp of parentCompanies" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
+        <div class="flex items-center gap-3">
+          <app-icon name="building-2" [size]="18"></app-icon>
+          <div>
+            <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100">{{ comp.name }} ({{ comp.code }})</h4>
+            <span class="text-xs text-slate-500 dark:text-slate-400">GSTIN: {{ comp.taxId || 'N/A' }} &bull; HQ: {{ comp.headquarters }}, {{ comp.country }}</span>
+          </div>
+        </div>
+        <span class="inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">Parent Company</span>
+      </div>
+
+      <!-- Child Warehouses Subgrid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div *ngFor="let wh of getWarehousesForCompany(comp.id)" class="bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg p-3 space-y-2">
+          <div class="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100">
+            <app-icon name="truck" [size]="16"></app-icon>
+            <strong>{{ wh.name }}</strong>
+          </div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
+            <div>Code: {{ wh.code }} &bull; Type: {{ wh.type || 'Cold Storage' }}</div>
+            <div>LPN Prefix: <code>{{ wh.lpnPrefix || 'LPN' }}</code></div>
+          </div>
+          <div class="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">User Governance:</span>
+            <button class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-sm cursor-pointer" (click)="navigateToUserRbac()">
+              👤 Manage in User Directory &amp; RBAC (#20)
+            </button>
+          </div>
+        </div>
+        <div *ngIf="getWarehousesForCompany(comp.id).length === 0" class="col-span-full py-4 text-center text-xs text-slate-400">
+          No child facilities provisioned under this parent company.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROOT SUPERUSER EDIT MODAL (Pure Tailwind CSS) -->
+  <div *ngIf="showRootSuperuserModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="showRootSuperuserModal = false">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col" (click)="$event.stopPropagation()">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
+        <div>
+          <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Singleton Governance</span>
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">Edit Root Superuser Profile</h3>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer" (click)="showRootSuperuserModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3 text-xs max-h-[75vh] overflow-y-auto">
+        <div class="p-3 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-300 rounded-lg text-xs">
+          <strong>Singleton Protection:</strong> Only 1 Superuser exists in the system. You may modify contact details here.
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Full Name *</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="rootSuperuserForm.fullName" placeholder="Vikram Sharma" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Username (Read-Only)</label>
+          <input type="text" class="w-full h-10 px-3 bg-slate-100 dark:bg-slate-900/70 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-600 dark:text-slate-400 cursor-not-allowed font-mono" [(ngModel)]="rootSuperuserForm.username" readonly />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Email Address *</label>
+          <input type="email" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="rootSuperuserForm.email" placeholder="superuser@cfslogistics.com" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Phone Number</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="rootSuperuserForm.phone" placeholder="+91 98200 88990" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Security Token ID (System-Generated)</label>
+          <input type="text" class="w-full h-10 px-3 bg-slate-100 dark:bg-slate-900/70 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-600 dark:text-slate-400 cursor-not-allowed font-mono" [(ngModel)]="rootSuperuserForm.securityTokenId" readonly />
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex justify-end items-center gap-2">
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="showRootSuperuserModal = false">Cancel</button>
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="saveRootSuperuser()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARENT COMPANY MODAL (Pure Tailwind CSS) -->
+  <div *ngIf="showCompanyModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="showCompanyModal = false">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col" (click)="$event.stopPropagation()">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
+        <div>
+          <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Step 1: Holding Entity</span>
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">{{ editingCompany ? 'Edit Parent Company' : 'Add Parent Company' }}</h3>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer" (click)="showCompanyModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3 text-xs max-h-[75vh] overflow-y-auto">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Company Code *</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="companyForm.code" placeholder="e.g. CFS-GLOBAL-CORP" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Brand / Display Name *</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="companyForm.name" placeholder="e.g. CFS Global Logistics" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Legal Registered Entity Name</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="companyForm.legalName" placeholder="e.g. CFS International Logistics Pvt Ltd" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Tax ID / GSTIN Number</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="companyForm.taxId" placeholder="e.g. 27AAACC1234H1Z5" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Industry Segment</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="companyForm.industry" placeholder="e.g. Cold Chain Logistics" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Headquarters Location</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="companyForm.headquarters" placeholder="e.g. BKC Financial Hub, Mumbai" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Contact Email</label>
+          <input type="email" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="companyForm.contactEmail" placeholder="corporate@cfslogistics.com" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Contact Phone</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="companyForm.contactPhone" placeholder="+91 22 6789 0000" />
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex justify-end items-center gap-2">
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="showCompanyModal = false">Cancel</button>
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="saveCompany()">Save Parent Company</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHILD WAREHOUSE MODAL (Pure Tailwind CSS) -->
+  <div *ngIf="showWarehouseModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="showWarehouseModal = false">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col" (click)="$event.stopPropagation()">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
+        <div>
+          <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Step 2: Facility Provisioning</span>
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">{{ editingWarehouse ? 'Edit Child Warehouse' : 'Add Child Warehouse' }}</h3>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer" (click)="showWarehouseModal = false">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3 text-xs max-h-[75vh] overflow-y-auto">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Warehouse Code *</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="warehouseForm.code" placeholder="e.g. CFS-BHIWANDI" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Warehouse Name *</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="warehouseForm.name" placeholder="e.g. CFS Bhiwandi Cold Hub" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Parent Holding Company *</label>
+          <select class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="warehouseForm.companyId">
+            <option *ngFor="let c of parentCompanies" [value]="c.id">{{ c.name }} ({{ c.code }})</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Facility Type</label>
+          <select class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="warehouseForm.type">
+            <option value="Cold Storage">Cold Storage Facility</option>
+            <option value="Distribution Center">Distribution Center (DC)</option>
+            <option value="Cross-Dock Hub">Cross-Dock Hub</option>
+            <option value="FMCG Fulfillment">FMCG Fulfillment Center</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Locator Control</label>
+          <select class="w-full h-10 px-3 bg-white border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="warehouseForm.locatorControl">
+            <option value="Prespecified">Prespecified Locators</option>
+            <option value="Dynamic">Dynamic Allocation</option>
+            <option value="None">None</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">LPN Prefix</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="warehouseForm.lpnPrefix" placeholder="e.g. LPN-BHI" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Description / Address</label>
+          <input type="text" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" [(ngModel)]="warehouseForm.description" placeholder="e.g. Bhiwandi Logistics Park, Zone 4" />
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex justify-end items-center gap-2">
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="showWarehouseModal = false">Cancel</button>
+        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="saveWarehouse()">Save Warehouse</button>
+      </div>
+    </div>
+  </div>
+</div>

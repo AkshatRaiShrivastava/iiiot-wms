@@ -34,3 +34,8 @@ appsettings.Development.json
 *.ps1
 *.sql
 frontend
+.agents
+database_er_diagram.md
+workflow_diagram.md
+rolewise_workflow_diagram.md
+database_backups

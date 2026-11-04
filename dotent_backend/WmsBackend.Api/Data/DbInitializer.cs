@@ -1550,6 +1550,57 @@ public static class DbInitializer
                     changed = true;
                 }
 
+                if (!context.NavigationMenuItems.Any(m => m.Id == "cat-outbound"))
+                {
+                    context.NavigationMenuItems.Add(new() { Id = "cat-outbound", Label = "Outbound Fulfillment Pipeline", OrderIndex = 2, AllowedRoles = allRoles });
+
+                    // Stage 1
+                    context.NavigationMenuItems.Add(new() { Id = "menu-out-s1", Label = "Stage 1: Order Ingestion & Demand", Icon = "pi pi-fw pi-shopping-cart", ParentId = "cat-outbound", OrderIndex = 1, ModuleId = 32, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s1-1", Label = "Sales Order Creation & Entry", Icon = "pi pi-fw pi-plus-circle", RouterLink = "/order-creation", ParentId = "menu-out-s1", OrderIndex = 1, ModuleId = 32, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s1-2", Label = "Order Demand Pool & Backlog", Icon = "pi pi-fw pi-inbox", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"demand"}", ParentId = "menu-out-s1", OrderIndex = 2, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+
+                    // Stage 2
+                    context.NavigationMenuItems.Add(new() { Id = "menu-out-s2", Label = "Stage 2: Wave Planning & Allocation", Icon = "pi pi-fw pi-sliders-h", ParentId = "cat-outbound", OrderIndex = 2, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-1", Label = "Wave Release Workbench", Icon = "pi pi-fw pi-play-circle", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"waves"}", ParentId = "menu-out-s2", OrderIndex = 1, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-2", Label = "Detailing & Allocation Rules", Icon = "pi pi-fw pi-calculator", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"strategies"}", ParentId = "menu-out-s2", OrderIndex = 2, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-3", Label = "Wave Templates Master", Icon = "pi pi-fw pi-file", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"templates"}", ParentId = "menu-out-s2", OrderIndex = 3, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-4", Label = "Pick Slips & Packaging Routing", Icon = "pi pi-fw pi-sitemap", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"pickslips"}", ParentId = "menu-out-s2", OrderIndex = 4, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+
+                    // Stage 3
+                    context.NavigationMenuItems.Add(new() { Id = "menu-out-s3", Label = "Stage 3: Directed Floor Picking", Icon = "pi pi-fw pi-compass", ParentId = "cat-outbound", OrderIndex = 3, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s3-1", Label = "Pick Task Register & Dispatch", Icon = "pi pi-fw pi-list", RouterLink = "/picking-packing", QueryParamsJson = "{"tab":"PickTasks"}", ParentId = "menu-out-s3", OrderIndex = 1, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s3-2", Label = "Handheld Mobile RF Terminal", Icon = "pi pi-fw pi-qrcode", RouterLink = "/picking-packing", QueryParamsJson = "{"tab":"MobilePick"}", ParentId = "menu-out-s3", OrderIndex = 2, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
+
+                    // Stage 4
+                    context.NavigationMenuItems.Add(new() { Id = "menu-out-s4", Label = "Stage 4: Outbound Pre-Pack QC Audit", Icon = "pi pi-fw pi-shield", ParentId = "cat-outbound", OrderIndex = 4, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s4-1", Label = "Staging Pre-Pack QC Queue", Icon = "pi pi-fw pi-check-square", RouterLink = "/outbound-qc", QueryParamsJson = "{"tab":"queue"}", ParentId = "menu-out-s4", OrderIndex = 1, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s4-2", Label = "Damaged & Quarantined Holds", Icon = "pi pi-fw pi-exclamation-triangle", RouterLink = "/outbound-qc", QueryParamsJson = "{"tab":"damage"}", ParentId = "menu-out-s4", OrderIndex = 2, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s4-3", Label = "QC Audit Trail & COA Records", Icon = "pi pi-fw pi-file-edit", RouterLink = "/outbound-qc", QueryParamsJson = "{"tab":"history"}", ParentId = "menu-out-s4", OrderIndex = 3, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
+
+                    // Stage 5
+                    context.NavigationMenuItems.Add(new() { Id = "menu-out-s5", Label = "Stage 5: Cartonization & Pack Station", Icon = "pi pi-fw pi-box", ParentId = "cat-outbound", OrderIndex = 5, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s5-1", Label = "Pack Station Console & Dual Scale", Icon = "pi pi-fw pi-desktop", RouterLink = "/picking-packing", QueryParamsJson = "{"tab":"PackStation"}", ParentId = "menu-out-s5", OrderIndex = 1, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s5-2", Label = "Box Master & Packaging Specs", Icon = "pi pi-fw pi-box", RouterLink = "/setup-engine", QueryParamsJson = "{"tab":"outbound"}", ParentId = "menu-out-s5", OrderIndex = 2, ModuleId = 23, AllowedRoles = allRoles, IsActive = true });
+
+                    // Stage 6
+                    context.NavigationMenuItems.Add(new() { Id = "menu-out-s6", Label = "Stage 6: Multi-Stop Trips & Dock Scheduling", Icon = "pi pi-fw pi-calendar-plus", ParentId = "cat-outbound", OrderIndex = 6, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s6-1", Label = "Multi-Stop Trip Consolidation", Icon = "pi pi-fw pi-map", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"trips"}", ParentId = "menu-out-s6", OrderIndex = 1, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s6-2", Label = "Dock Door Appointment Calendar", Icon = "pi pi-fw pi-calendar", RouterLink = "/dock-calendar", ParentId = "menu-out-s6", OrderIndex = 2, ModuleId = 2, AllowedRoles = allRoles, IsActive = true });
+
+                    // Stage 7
+                    context.NavigationMenuItems.Add(new() { Id = "menu-out-s7", Label = "Stage 7: Staging, Trailer Loading & Yard Gate", Icon = "pi pi-fw pi-truck", ParentId = "cat-outbound", OrderIndex = 7, ModuleId = 6, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s7-1", Label = "Outbound Staging & Trailer Loading", Icon = "pi pi-fw pi-th-large", RouterLink = "/dispatch-yard", ParentId = "menu-out-s7", OrderIndex = 1, ModuleId = 6, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s7-2", Label = "Security Gate & Yard Check-Out", Icon = "pi pi-fw pi-send", RouterLink = "/dispatch-yard", ParentId = "menu-out-s7", OrderIndex = 2, ModuleId = 6, AllowedRoles = allRoles, IsActive = true });
+
+                    // Stage 8
+                    context.NavigationMenuItems.Add(new() { Id = "menu-out-s8", Label = "Stage 8: Ship Confirm & EDI 856 ASN", Icon = "pi pi-fw pi-file-export", ParentId = "cat-outbound", OrderIndex = 8, ModuleId = 6, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s8-1", Label = "Confirm Shipment & Stock Relief", Icon = "pi pi-fw pi-check-square", RouterLink = "/dispatch-yard", ParentId = "menu-out-s8", OrderIndex = 1, ModuleId = 6, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s8-2", Label = "EDI 856 Despatch Advice (ASN) Hub", Icon = "pi pi-fw pi-share-alt", RouterLink = "/integration-hub", ParentId = "menu-out-s8", OrderIndex = 2, ModuleId = 22, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s8-3", Label = "Completed Deliveries & Invoicing", Icon = "pi pi-fw pi-receipt", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"deliveries"}", ParentId = "menu-out-s8", OrderIndex = 3, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+
+                    changed = true;
+                }
+
                 if (changed)
                 {
                     context.SaveChanges();

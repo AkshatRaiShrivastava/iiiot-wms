@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
+import { isValidEmail, isValidPhone } from '../../core/utils/validation.utils';
 import type { UserProfile, UserRole, UserGroup, SiteName } from '../../core/models/wms.types';
 import * as XLSX from 'xlsx';
 
@@ -685,6 +686,14 @@ export class UsersRbacComponent implements OnInit {
       alert('Please enter Full Name and Username.');
       return;
     }
+    if (this.editEmail && this.editEmail.trim() && !isValidEmail(this.editEmail)) {
+      alert('Invalid Email: Please enter a valid email address (e.g. user@company.com).');
+      return;
+    }
+    if (this.editPhone && this.editPhone.trim() && !isValidPhone(this.editPhone)) {
+      alert('Invalid Phone: Please enter a valid 10-digit mobile number.');
+      return;
+    }
 
     const selectedGroup = this.userGroups.find((g) => g.id === this.editGroupId);
     const updatedRole = selectedGroup?.assignedRoles && selectedGroup.assignedRoles.length > 0
@@ -941,6 +950,14 @@ export class UsersRbacComponent implements OnInit {
   handleCreateUser(): void {
     if (!this.newFullName || !this.newUsername) {
       alert('Please enter Full Name and Username.');
+      return;
+    }
+    if (this.newEmail && this.newEmail.trim() && !isValidEmail(this.newEmail)) {
+      alert('Invalid Email: Please enter a valid email address (e.g. user@company.com).');
+      return;
+    }
+    if (this.newPhone && this.newPhone.trim() && !isValidPhone(this.newPhone)) {
+      alert('Invalid Phone: Please enter a valid 10-digit mobile number.');
       return;
     }
 

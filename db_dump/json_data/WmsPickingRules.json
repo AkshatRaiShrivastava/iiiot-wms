@@ -1,0 +1,41 @@
+﻿[
+    {
+        "RuleId":  "rule-cons-01",
+        "RuleCode":  "RULE-SINGLE-LOT",
+        "RuleName":  "Single Lot Integrity Constraint for Key Clients",
+        "StrategyType":  "SINGLE_LOT_CONSISTENCY",
+        "PriorityOrder":  30,
+        "ZoneType":  null,
+        "Site":  "CFS Bhiwandi",
+        "IsActive":  true,
+        "RestrictionsJson":  null,
+        "CreatedAt":  "\/Date(1792623318538)\/",
+        "CreatedBy":  null
+    },
+    {
+        "RuleId":  "rule-fefo-01",
+        "RuleCode":  "RULE-FEFO-COLD",
+        "RuleName":  "Cold Storage FEFO Strict Expiry Priority",
+        "StrategyType":  "FEFO",
+        "PriorityOrder":  10,
+        "ZoneType":  "Cold Storage",
+        "Site":  "CFS Bhiwandi",
+        "IsActive":  true,
+        "RestrictionsJson":  null,
+        "CreatedAt":  "\/Date(1792623318538)\/",
+        "CreatedBy":  null
+    },
+    {
+        "RuleId":  "rule-fifo-01",
+        "RuleCode":  "RULE-FIFO-AMBIENT",
+        "RuleName":  "Ambient Zone FIFO Receipt Date Priority",
+        "StrategyType":  "FIFO",
+        "PriorityOrder":  20,
+        "ZoneType":  "Ambient",
+        "Site":  "CFS Bhiwandi",
+        "IsActive":  true,
+        "RestrictionsJson":  null,
+        "CreatedAt":  "\/Date(1792623318538)\/",
+        "CreatedBy":  null
+    }
+]

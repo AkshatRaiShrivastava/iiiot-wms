@@ -1,3 +1,4 @@
+import { INITIAL_REGIONS, INITIAL_RECEPTION_DOCS, INITIAL_CARGO_TYPES } from '../mock-data/seed-data';
 import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { ApiService } from './api.service';
@@ -61,6 +62,20 @@ import type {
   WmsComplianceLabelRule,
   ComplianceLabelRenderRequestDto,
   ComplianceLabelRenderResultDto,
+  WmsPickingRule,
+  WmsStrategyAssignment,
+  PickingRuleSimulateRequestDto,
+  PickingRuleSimulateResultDto,
+  PackStationChecklistDto,
+  WmsContainerLoadRelationship,
+  WmsCartonGroup,
+  WmsCartonizationRule,
+  WmsCartonBoxMaster,
+  MobilePackRequestDto,
+  MobileUnpackRequestDto,
+  MobileSplitRequestDto,
+  MobileBulkPackRequestDto,
+  MobilePackingResponseDto,
 } from '../models/wms.types';
 import { ROLE_PERMISSIONS_CONFIG } from '@/_constant/rbac.config';
 
@@ -485,6 +500,27 @@ export class WmsService implements OnDestroy {
     this.qcActiveTabSubject.next(tab);
   }
 
+  private outboundQcActiveTabSubject = new BehaviorSubject<'queue' | 'damage' | 'history'>('queue');
+  public outboundQcActiveTab$: Observable<'queue' | 'damage' | 'history'> = this.outboundQcActiveTabSubject.asObservable();
+
+  setOutboundQcActiveTab(tab: 'queue' | 'damage' | 'history'): void {
+    this.outboundQcActiveTabSubject.next(tab);
+  }
+
+  private orderWaveActiveTabSubject = new BehaviorSubject<'demand' | 'deliveries' | 'templates' | 'waves' | 'pickslips' | 'trips' | 'strategies'>('waves');
+  public orderWaveActiveTab$: Observable<'demand' | 'deliveries' | 'templates' | 'waves' | 'pickslips' | 'trips' | 'strategies'> = this.orderWaveActiveTabSubject.asObservable();
+
+  setOrderWaveActiveTab(tab: 'demand' | 'deliveries' | 'templates' | 'waves' | 'pickslips' | 'trips' | 'strategies'): void {
+    this.orderWaveActiveTabSubject.next(tab);
+  }
+
+  private pickingPackingActiveSubTabSubject = new BehaviorSubject<'PickTasks' | 'MobilePick' | 'PackStation'>('PickTasks');
+  public pickingPackingActiveSubTab$: Observable<'PickTasks' | 'MobilePick' | 'PackStation'> = this.pickingPackingActiveSubTabSubject.asObservable();
+
+  setPickingPackingActiveSubTab(tab: 'PickTasks' | 'MobilePick' | 'PackStation'): void {
+    this.pickingPackingActiveSubTabSubject.next(tab);
+  }
+
   setSelectedQcGrnId(grnId: string | null): void {
     this.selectedQcGrnIdSubject.next(grnId);
   }
@@ -505,13 +541,13 @@ export class WmsService implements OnDestroy {
 
 
 
-  private regionsSubject = new BehaviorSubject<RegionConfig[]>([]);
+  private regionsSubject = new BehaviorSubject<RegionConfig[]>(INITIAL_REGIONS);
   public regions$: Observable<RegionConfig[]> = this.regionsSubject.asObservable();
 
-  private receptionDocsSubject = new BehaviorSubject<ReceptionDocumentConfig[]>([]);
+  private receptionDocsSubject = new BehaviorSubject<ReceptionDocumentConfig[]>(INITIAL_RECEPTION_DOCS);
   public receptionDocs$: Observable<ReceptionDocumentConfig[]> = this.receptionDocsSubject.asObservable();
 
-  private cargoTypesSubject = new BehaviorSubject<CargoTransportTypeConfig[]>([]);
+  private cargoTypesSubject = new BehaviorSubject<CargoTransportTypeConfig[]>(INITIAL_CARGO_TYPES);
   public cargoTypes$: Observable<CargoTransportTypeConfig[]> = this.cargoTypesSubject.asObservable();
 
   private integrationsSubject = new BehaviorSubject<IntegrationConnection[]>([]);
@@ -1179,6 +1215,16 @@ export class WmsService implements OnDestroy {
 
       const adminScopesData = await this.apiService.fetchApiData<any[]>('superuser/admin-scopes', []);
       this.adminScopesSubject.next(adminScopesData || []);
+
+      // Load GST Regions, Reception Docs & Cargo Transport Types from Backend API
+      const regionsData = await this.apiService.fetchApiData<RegionConfig[]>('regions', INITIAL_REGIONS);
+      if (regionsData && regionsData.length > 0) this.regionsSubject.next(regionsData);
+
+      const docsData = await this.apiService.fetchApiData<ReceptionDocumentConfig[]>('doc-configs', INITIAL_RECEPTION_DOCS);
+      if (docsData && docsData.length > 0) this.receptionDocsSubject.next(docsData);
+
+      const cargoData = await this.apiService.fetchApiData<CargoTransportTypeConfig[]>('cargo-types', INITIAL_CARGO_TYPES);
+      if (cargoData && cargoData.length > 0) this.cargoTypesSubject.next(cargoData);
     } catch (err) {
       console.warn('Using local fallback seed data.', err);
     }
@@ -2616,6 +2662,42 @@ export class WmsService implements OnDestroy {
     return res;
   }
 
+  async getPickingRules(): Promise<WmsPickingRule[]> {
+    return await this.apiService.getPickingRules();
+  }
+
+  async savePickingRule(rule: WmsPickingRule): Promise<WmsPickingRule | null> {
+    const res = await this.apiService.savePickingRule(rule);
+    if (res) {
+      this.taskConfirmationService.taskDone('Task Done: Rule Saved', `Picking Rule ${res.ruleName} saved.`);
+    }
+    return res;
+  }
+
+  async deletePickingRule(id: string): Promise<boolean> {
+    return await this.apiService.deletePickingRule(id);
+  }
+
+  async getStrategyAssignments(): Promise<WmsStrategyAssignment[]> {
+    return await this.apiService.getStrategyAssignments();
+  }
+
+  async saveStrategyAssignment(asgn: WmsStrategyAssignment): Promise<WmsStrategyAssignment | null> {
+    const res = await this.apiService.saveStrategyAssignment(asgn);
+    if (res) {
+      this.taskConfirmationService.taskDone('Task Done: Assignment Saved', `Strategy Assignment ${res.assignmentCode} saved.`);
+    }
+    return res;
+  }
+
+  async deleteStrategyAssignment(id: string): Promise<boolean> {
+    return await this.apiService.deleteStrategyAssignment(id);
+  }
+
+  async simulatePickingRule(req: PickingRuleSimulateRequestDto): Promise<PickingRuleSimulateResultDto | null> {
+    return await this.apiService.simulatePickingRule(req);
+  }
+
   async getTrips(site?: string): Promise<WmsTrip[]> {
     return await this.apiService.getTrips(site);
   }
@@ -3350,6 +3432,101 @@ export class WmsService implements OnDestroy {
       };
     });
   }
+
+  async addRegion(region: RegionConfig): Promise<void> {
+    const current = this.regionsSubject.value;
+    this.regionsSubject.next([...current, region]);
+    try {
+      await this.apiService.createApiRecord('regions', region);
+    } catch (e) {
+      console.warn('API save region fallback:', e);
+    }
+  }
+
+  async updateRegion(region: RegionConfig): Promise<void> {
+    const updated = this.regionsSubject.value.map(r => r.id === region.id ? region : r);
+    this.regionsSubject.next(updated);
+    try {
+      await this.apiService.updateApiRecord('regions', region.id, region);
+    } catch (e) {
+      console.warn('API update region fallback:', e);
+    }
+  }
+
+  async deleteRegion(id: string): Promise<void> {
+    const filtered = this.regionsSubject.value.filter(r => r.id !== id);
+    this.regionsSubject.next(filtered);
+    try {
+      await this.apiService.deleteApiRecord('regions', id);
+    } catch (e) {
+      console.warn('API delete region fallback:', e);
+    }
+  }
+
+  // =========================================================================
+  // ORACLE WMS PACKING & CARTONIZATION METHODS
+  // =========================================================================
+  async getContainerLoadRelationships(): Promise<WmsContainerLoadRelationship[]> {
+    return this.apiService.getContainerLoadRelationships();
+  }
+
+  async saveContainerLoadRelationship(rel: Partial<WmsContainerLoadRelationship>): Promise<any> {
+    return this.apiService.saveContainerLoadRelationship(rel);
+  }
+
+  async deleteContainerLoadRelationship(id: string): Promise<boolean> {
+    return this.apiService.deleteContainerLoadRelationship(id);
+  }
+
+  async getCartonGroups(): Promise<WmsCartonGroup[]> {
+    return this.apiService.getCartonGroups();
+  }
+
+  async saveCartonGroup(group: Partial<WmsCartonGroup>): Promise<any> {
+    return this.apiService.saveCartonGroup(group);
+  }
+
+  async deleteCartonGroup(id: string): Promise<boolean> {
+    return this.apiService.deleteCartonGroup(id);
+  }
+
+  async getCartonizationRules(): Promise<WmsCartonizationRule[]> {
+    return this.apiService.getCartonizationRules();
+  }
+
+  async saveCartonizationRule(rule: Partial<WmsCartonizationRule>): Promise<any> {
+    return this.apiService.saveCartonizationRule(rule);
+  }
+
+  async deleteCartonizationRule(id: string): Promise<boolean> {
+    return this.apiService.deleteCartonizationRule(id);
+  }
+
+  async getCartonBoxMasters(): Promise<WmsCartonBoxMaster[]> {
+    return this.apiService.fetchApiData<WmsCartonBoxMaster[]>('cartons/box-masters', []);
+  }
+
+  async saveCartonBoxMaster(box: Partial<WmsCartonBoxMaster>): Promise<any> {
+    return this.apiService.saveCartonBoxMaster(box);
+  }
+
+  async deleteCartonBoxMaster(boxCode: string): Promise<boolean> {
+    return this.apiService.deleteCartonBoxMaster(boxCode);
+  }
+
+  async executeMobilePack(dto: MobilePackRequestDto): Promise<MobilePackingResponseDto> {
+    return this.apiService.mobilePack(dto);
+  }
+
+  async executeMobileUnpack(dto: MobileUnpackRequestDto): Promise<MobilePackingResponseDto> {
+    return this.apiService.mobileUnpack(dto);
+  }
+
+  async executeMobileSplit(dto: MobileSplitRequestDto): Promise<MobilePackingResponseDto> {
+    return this.apiService.mobileSplit(dto);
+  }
+
+  async executeMobileBulkPack(dto: MobileBulkPackRequestDto): Promise<MobilePackingResponseDto> {
+    return this.apiService.mobileBulkPack(dto);
+  }
 }
-
-

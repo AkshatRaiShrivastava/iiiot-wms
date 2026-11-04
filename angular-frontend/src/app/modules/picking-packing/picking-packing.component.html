@@ -1,22 +1,23 @@
-<div class="picking-packing-wrapper flex flex-col gap-5 w-full">
+<div class="flex flex-col gap-5 w-full">
   <!-- Sub-Tab Header -->
-  <div class="header-row flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
       <div class="flex items-center gap-2">
         <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
           <app-icon name="check-square" [size]="20"></app-icon>
         </span>
-        <h2 class="page-title text-xl md:text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tight">Picking &amp; Vision-Guided Packing</h2>
+        <h2 class="text-xl md:text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tight">Picking &amp; Vision-Guided Packing</h2>
       </div>
-      <p class="page-desc text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1">
+      <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1">
         Oracle WMS Directed Picking Execution, Handheld Mobile RF Terminal Emulator, and Pack Station Dual Weight Scale Verification
       </p>
     </div>
 
     <!-- Subtab Navigation Switcher -->
-    <div class="tab-switcher flex items-center gap-1.5 bg-white dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs">
+    <div class="flex items-center gap-1.5 bg-white dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs">
       <button
-        class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+        type="button"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
         [ngClass]="activeSubTab === 'PickTasks' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'"
         (click)="activeSubTab = 'PickTasks'"
       >
@@ -24,7 +25,8 @@
         <span>Pick Task Register</span>
       </button>
       <button
-        class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+        type="button"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
         [ngClass]="activeSubTab === 'MobilePick' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'"
         (click)="activeSubTab = 'MobilePick'"
       >
@@ -32,13 +34,22 @@
         <span>Mobile RF Pick Gun</span>
       </button>
       <button
-        class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+        type="button"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
         [ngClass]="activeSubTab === 'PackStation' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'"
         (click)="activeSubTab = 'PackStation'"
       >
         <app-icon name="package" [size]="14"></app-icon>
         <span>Pack Station Console</span>
       </button>
+      <a
+        routerLink="/outbound-qc"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-800 no-underline shadow-xs"
+        title="Open Dedicated Outbound Pre-Ship Quality Audit Console"
+      >
+        <i class="pi pi-shield text-xs text-indigo-600 dark:text-indigo-400"></i>
+        <span>Pre-Ship QC Audit Console &rarr;</span>
+      </a>
     </div>
   </div>
 
@@ -104,12 +115,13 @@
   <!-- ========================================================================= -->
   <!-- SUBTAB 1: ACTIVE PICK REGISTER                                           -->
   <!-- ========================================================================= -->
-  <div *ngIf="activeSubTab === 'PickTasks'" class="card bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs overflow-hidden">
+  <div *ngIf="activeSubTab === 'PickTasks'" class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs overflow-hidden">
     <!-- Filter Bar -->
     <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3">
       <div class="flex items-center gap-2 flex-wrap">
         <div class="relative min-w-64">
           <input
+            pInputText
             type="text"
             [(ngModel)]="searchQuery"
             (ngModelChange)="applyFilter(filter)"
@@ -160,25 +172,32 @@
       <span class="text-xs text-slate-500 font-semibold">{{ filteredPicks.length }} tasks displayed</span>
     </div>
 
-    <!-- Table -->
+    <!-- PrimeNG Data Table -->
     <div class="overflow-x-auto">
-      <table class="wms-table w-full text-left text-xs">
-        <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
-          <tr>
-            <th class="py-3 px-3.5">Task ID</th>
-            <th class="py-3 px-3.5">Wave / Order</th>
-            <th class="py-3 px-3.5">SKU &amp; Packaging</th>
+      <p-table
+        [value]="filteredPicks"
+        [paginator]="true"
+        [rows]="10"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        styleClass="p-datatable-sm p-datatable-striped"
+        responsiveLayout="scroll"
+      >
+        <ng-template pTemplate="header">
+          <tr class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 text-xs">
+            <th pSortableColumn="taskId" class="py-3 px-3.5">Task ID <p-sortIcon field="taskId"></p-sortIcon></th>
+            <th pSortableColumn="waveId" class="py-3 px-3.5">Wave / Order <p-sortIcon field="waveId"></p-sortIcon></th>
+            <th pSortableColumn="skuCode" class="py-3 px-3.5">SKU &amp; Packaging <p-sortIcon field="skuCode"></p-sortIcon></th>
             <th class="py-3 px-3.5">Equipment / Type</th>
             <th class="py-3 px-3.5">Pick Qty &amp; Status</th>
             <th class="py-3 px-3.5">Source Locator &amp; LPN</th>
             <th class="py-3 px-3.5">Drop Target</th>
-            <th class="py-3 px-3.5">Assigned Picker</th>
-            <th class="py-3 px-3.5">Status</th>
+            <th pSortableColumn="operatorName" class="py-3 px-3.5">Assigned Picker <p-sortIcon field="operatorName"></p-sortIcon></th>
+            <th pSortableColumn="status" class="py-3 px-3.5">Status <p-sortIcon field="status"></p-sortIcon></th>
             <th class="py-3 px-3.5 text-right">Actions</th>
           </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
-          <tr *ngFor="let pt of filteredPicks" class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors">
+        </ng-template>
+        <ng-template pTemplate="body" let-pt>
+          <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors border-b border-slate-100 dark:border-slate-700/60 text-xs">
             <td class="py-2.5 px-3.5 font-bold font-mono text-slate-900 dark:text-slate-100">
               <span class="text-indigo-600 dark:text-indigo-400">{{ pt.taskId }}</span>
               <div class="text-[10px] text-slate-400 font-normal">{{ pt.id }}</div>
@@ -215,7 +234,7 @@
                 </div>
               </ng-container>
               <ng-template #standardQty>
-                <span class="text-sm">{{ pt.pickedQty || 0 }}</span> / <span>{{ pt.allocatedQty || pt.qty }}</span>
+                <span class="text-sm">{{ (pt.status === 'Complete' && !pt.confirmedQty && !pt.pickedQty) ? (pt.allocatedQty || pt.qty) : (pt.confirmedQty ?? pt.pickedQty ?? 0) }}</span> / <span>{{ pt.allocatedQty || pt.qty }}</span>
                 <span class="text-[11px] font-normal text-slate-500 ml-1">units</span>
               </ng-template>
             </td>
@@ -224,45 +243,53 @@
               <div class="text-[10px] text-slate-500 font-mono">{{ pt.allocatedFuaId || 'LPN-AUTO' }}</div>
             </td>
             <td class="py-2.5 px-3.5 font-mono text-slate-600 dark:text-slate-300">
-              {{ pt.toLocation || 'STAGE-LANE-01' }}
+              <div>{{ pt.toLocation || 'STAGE-LANE-01' }}</div>
+              <div *ngIf="pt.suggestedBoxCode || pt.toLpn" class="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold flex items-center gap-1 mt-0.5">
+                <span>📦 {{ pt.suggestedBoxCode || pt.toLpn }}</span>
+              </div>
             </td>
             <td class="py-2.5 px-3.5 text-slate-700 dark:text-slate-200 font-medium">
               {{ pt.operatorName || 'Unassigned' }}
             </td>
             <td class="py-2.5 px-3.5">
-              <span [class]="'inline-block px-2 py-0.5 rounded text-[11px] font-bold ' + 
-                (pt.status === 'Complete' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 
-                 pt.status === 'ShortComplete' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300' : 
-                 pt.status === 'In Progress' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300' : 
-                 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300')">
-                {{ pt.status === 'ShortComplete' ? 'Short-Pick Complete' : pt.status }}
-              </span>
+              <p-tag
+                [value]="pt.status === 'ShortComplete' ? 'Short-Pick Complete' : pt.status"
+                [severity]="getPickStatusSeverity(pt.status)"
+              ></p-tag>
             </td>
             <td class="py-2.5 px-3.5 text-right">
               <div class="flex items-center justify-end gap-1.5">
                 <button
-                  class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
+                  type="button"
+                  class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
                   (click)="onPrintPickLpnQr(pt)"
                   pTooltip="Print Pallet/LPN Label QR"
+                  tooltipPosition="top"
                 >
                   🏷️ LPN
                 </button>
                 <button
-                  class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
+                  type="button"
+                  class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
                   (click)="onPrintPickBinQr(pt)"
                   pTooltip="Print Source Bin Locator QR"
+                  tooltipPosition="top"
                 >
                   📍 Bin
                 </button>
                 <button
+                  type="button"
                   class="px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors cursor-pointer"
                   (click)="openRfTask(pt)"
+                  pTooltip="Open task in RF Gun emulator"
+                  tooltipPosition="top"
                 >
                   RF Gun
                 </button>
                 <button
                   *ngIf="pt.status !== 'Complete' && pt.status !== 'ShortComplete'"
-                  class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+                  type="button"
+                  class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                   (click)="onConfirmPick(pt.id)"
                 >
                   Confirm
@@ -272,13 +299,15 @@
               </div>
             </td>
           </tr>
-          <tr *ngIf="filteredPicks.length === 0">
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
             <td colspan="10" class="text-center py-10 text-slate-400">
               No pick tasks found for this view.
             </td>
           </tr>
-        </tbody>
-      </table>
+        </ng-template>
+      </p-table>
     </div>
   </div>
 
@@ -302,13 +331,33 @@
 
         <!-- RF Screen Glass -->
         <div class="w-full bg-[#0a192f] rounded-2xl p-4 border border-[#1e3a8a] flex flex-col gap-3 min-h-[440px] font-mono text-xs shadow-inner">
-          <!-- Screen Header -->
+          <!-- Screen Header & MSCA Breadcrumb -->
           <div class="flex items-center justify-between pb-2 border-b border-indigo-900/60 text-[11px] text-indigo-300">
             <span>LOC: {{ currentSite }}</span>
-            <span class="font-bold text-amber-400">PICKING</span>
+            <span class="font-bold text-amber-400">WHSE &gt; {{ mscaMode }}</span>
           </div>
 
-          <!-- Step 0: Task Selection -->
+          <!-- Oracle MSCA Sub-Menu Navigation -->
+          <div class="grid grid-cols-6 gap-1 pb-1 text-[9px] font-bold uppercase tracking-wider">
+            <button (click)="setMscaMode('PICK')" [class]="'py-1 rounded text-center transition-all cursor-pointer ' + (mscaMode === 'PICK' ? 'bg-indigo-600 text-white font-black' : 'bg-slate-900 text-slate-400 hover:bg-slate-800')">1.Pick</button>
+            <button (click)="setMscaMode('PACK')" [class]="'py-1 rounded text-center transition-all cursor-pointer ' + (mscaMode === 'PACK' ? 'bg-indigo-600 text-white font-black' : 'bg-slate-900 text-slate-400 hover:bg-slate-800')">2.Pack</button>
+            <button (click)="setMscaMode('UNPACK')" [class]="'py-1 rounded text-center transition-all cursor-pointer ' + (mscaMode === 'UNPACK' ? 'bg-indigo-600 text-white font-black' : 'bg-slate-900 text-slate-400 hover:bg-slate-800')">3.Unpk</button>
+            <button (click)="setMscaMode('SPLIT')" [class]="'py-1 rounded text-center transition-all cursor-pointer ' + (mscaMode === 'SPLIT' ? 'bg-indigo-600 text-white font-black' : 'bg-slate-900 text-slate-400 hover:bg-slate-800')">4.Split</button>
+            <button (click)="setMscaMode('CONSOLIDATE')" [class]="'py-1 rounded text-center transition-all cursor-pointer ' + (mscaMode === 'CONSOLIDATE' ? 'bg-indigo-600 text-white font-black' : 'bg-slate-900 text-slate-400 hover:bg-slate-800')">5.Nest</button>
+            <button (click)="setMscaMode('BULK_PACK')" [class]="'py-1 rounded text-center transition-all cursor-pointer ' + (mscaMode === 'BULK_PACK' ? 'bg-indigo-600 text-white font-black' : 'bg-slate-900 text-slate-400 hover:bg-slate-800')">6.Bulk</button>
+          </div>
+
+          <!-- Common MSCA Status Banners -->
+          <div *ngIf="mscaMessage" class="p-2 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 text-[10px] font-bold">
+            ✓ {{ mscaMessage }}
+          </div>
+          <div *ngIf="mscaError" class="p-2 rounded bg-rose-950 text-rose-300 border border-rose-700 text-[10px] font-bold">
+            ⚠ {{ mscaError }}
+          </div>
+
+          <!-- MSCA WORKFLOW 1: PICK EXECUTION (STANDARD) -->
+          <ng-container *ngIf="mscaMode === 'PICK'">
+<!-- Step 0: Task Selection -->
           <div *ngIf="rfStep === 'SELECT_TASK'" class="flex flex-col gap-2.5">
             <div class="text-sm font-bold text-emerald-400">SELECT TASK TO EXECUTE:</div>
             <div class="max-h-72 overflow-y-auto flex flex-col gap-2">
@@ -323,6 +372,7 @@
                 </div>
                 <div class="text-[11px] text-slate-300 font-sans">{{ t.skuCode }} - {{ t.qty }} units</div>
                 <div class="text-[10px] text-rose-400">Loc: {{ t.fromLocation }}</div>
+                <div *ngIf="t.suggestedBoxCode" class="text-[10px] text-indigo-300 font-bold">Suggested Box: {{ t.suggestedBoxCode }}</div>
               </button>
             </div>
           </div>
@@ -453,7 +503,209 @@
               </div>
             </div>
           </div>
-        </div>
+
+          </ng-container>
+
+          <!-- MSCA WORKFLOW 2: PACK TASK (LOOSE TO LPN) -->
+          <ng-container *ngIf="mscaMode === 'PACK'">
+            <div class="flex flex-col gap-2.5 flex-1">
+              <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider pb-1 border-b border-indigo-950">
+                WHSE MGMT &gt; OUTBOUND &gt; PACK
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <label class="text-[10px] text-slate-400 uppercase">Target LPN / Container *</label>
+                  <button (click)="packTargetLpn = generateNewLpn('LPN-OUT')" class="text-[9px] text-indigo-400 hover:underline cursor-pointer">[CTRL+G] Gen LPN</button>
+                </div>
+                <input type="text" [(ngModel)]="packTargetLpn" placeholder="Scan/Enter LPN..." class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-slate-400 uppercase">Item SKU Code *</label>
+                <input type="text" [(ngModel)]="packSku" placeholder="Scan Item Barcode..." class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-slate-400 uppercase">Packed Qty *</label>
+                  <input type="number" [(ngModel)]="packQty" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-slate-400 uppercase">UOM</label>
+                  <input type="text" [(ngModel)]="packUom" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono text-xs" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-slate-400 uppercase">Subinventory</label>
+                  <input type="text" [(ngModel)]="packSubinventory" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-300 font-mono text-xs" />
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-slate-400 uppercase">Locator</label>
+                  <input type="text" [(ngModel)]="packLocator" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-300 font-mono text-xs" />
+                </div>
+              </div>
+
+              <div class="mt-auto flex flex-col gap-1 pt-2">
+                <button (click)="executeMobilePack()" [disabled]="mscaLoading" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded cursor-pointer transition-all">
+                  <span *ngIf="!mscaLoading">[ENTER] COMPLETE PACK TASK</span>
+                  <span *ngIf="mscaLoading">PACKING CONTAINER...</span>
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- MSCA WORKFLOW 3: UNPACK TASK (LPN TO LOOSE) -->
+          <ng-container *ngIf="mscaMode === 'UNPACK'">
+            <div class="flex flex-col gap-2.5 flex-1">
+              <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider pb-1 border-b border-indigo-950">
+                WHSE MGMT &gt; OUTBOUND &gt; UNPACK
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-slate-400 uppercase">Source LPN / Container *</label>
+                <input type="text" [(ngModel)]="unpackSourceLpn" placeholder="Scan Source LPN..." class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-slate-400 uppercase">Item SKU to Extract *</label>
+                <input type="text" [(ngModel)]="unpackSku" placeholder="Scan Item Barcode..." class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-slate-400 uppercase">Unpack Qty *</label>
+                  <input type="number" [(ngModel)]="unpackQty" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-slate-400 uppercase">Destination Loc</label>
+                  <input type="text" [(ngModel)]="unpackToLocation" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono text-xs" />
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-slate-400 uppercase">Unpack Reason</label>
+                <input type="text" [(ngModel)]="unpackReason" placeholder="Inspection, breakdown..." class="p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-300 font-mono text-xs" />
+              </div>
+
+              <div class="mt-auto flex flex-col gap-1 pt-2">
+                <button (click)="executeMobileUnpack()" [disabled]="mscaLoading" class="w-full py-2 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-slate-950 font-black text-xs uppercase tracking-wider rounded cursor-pointer transition-all">
+                  <span *ngIf="!mscaLoading">[ENTER] EXTRACT LOOSE ITEMS</span>
+                  <span *ngIf="mscaLoading">UNPACKING ITEMS...</span>
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- MSCA WORKFLOW 4: SPLIT TASK (LPN TO LPN) -->
+          <ng-container *ngIf="mscaMode === 'SPLIT'">
+            <div class="flex flex-col gap-2.5 flex-1">
+              <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider pb-1 border-b border-indigo-950">
+                WHSE MGMT &gt; OUTBOUND &gt; SPLIT
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-slate-400 uppercase">Source LPN (Current Parent) *</label>
+                <input type="text" [(ngModel)]="splitSourceLpn" placeholder="Scan Source LPN..." class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <label class="text-[10px] text-slate-400 uppercase">Target New LPN *</label>
+                  <button (click)="splitTargetLpn = generateNewLpn('LPN-SPLIT')" class="text-[9px] text-indigo-400 hover:underline cursor-pointer">[CTRL+G] Gen LPN</button>
+                </div>
+                <input type="text" [(ngModel)]="splitTargetLpn" placeholder="Scan Target LPN..." class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-slate-400 uppercase">Item SKU *</label>
+                  <input type="text" [(ngModel)]="splitSku" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-slate-400 uppercase">Split Qty *</label>
+                  <input type="number" [(ngModel)]="splitQty" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+                </div>
+              </div>
+
+              <div class="mt-auto flex flex-col gap-1 pt-2">
+                <button (click)="executeMobileSplit()" [disabled]="mscaLoading" class="w-full py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded cursor-pointer transition-all">
+                  <span *ngIf="!mscaLoading">[ENTER] EXECUTE LPN SPLIT</span>
+                  <span *ngIf="mscaLoading">SPLITTING CONTAINER...</span>
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- MSCA WORKFLOW 5: CONSOLIDATE / NEST LPNs -->
+          <ng-container *ngIf="mscaMode === 'CONSOLIDATE'">
+            <div class="flex flex-col gap-2.5 flex-1">
+              <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider pb-1 border-b border-indigo-950">
+                WHSE MGMT &gt; OUTBOUND &gt; CONSOLIDATE
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <label class="text-[10px] text-slate-400 uppercase">Master / Parent Pallet LPN *</label>
+                  <button (click)="consParentLpn = generateNewLpn('PALLET-EUR')" class="text-[9px] text-indigo-400 hover:underline cursor-pointer">[CTRL+G] Gen Pallet</button>
+                </div>
+                <input type="text" [(ngModel)]="consParentLpn" placeholder="Scan Master Pallet LPN..." class="p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold text-xs" />
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-slate-400 uppercase">Child Container LPN to Nest *</label>
+                <input type="text" [(ngModel)]="consChildLpnInput" placeholder="Scan Child Carton LPN..." class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="text-[10px] text-slate-400 uppercase">Consolidated Child LPNs ({{ consChildLpns.length }}):</div>
+                <div class="flex flex-wrap gap-1 max-h-16 overflow-y-auto p-1 rounded bg-slate-900/60 border border-slate-800">
+                  <span *ngFor="let c of consChildLpns" class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 text-[10px] font-mono border border-indigo-800">
+                    {{ c }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-auto flex flex-col gap-1 pt-2">
+                <button (click)="executeMobileConsolidate()" [disabled]="mscaLoading" class="w-full py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded cursor-pointer transition-all">
+                  <span *ngIf="!mscaLoading">[ENTER] NEST CHILD LPN</span>
+                  <span *ngIf="mscaLoading">NESTING HIERARCHY...</span>
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- MSCA WORKFLOW 6: BULK PACK TASK -->
+          <ng-container *ngIf="mscaMode === 'BULK_PACK'">
+            <div class="flex flex-col gap-2.5 flex-1">
+              <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider pb-1 border-b border-indigo-950">
+                WHSE MGMT &gt; OUTBOUND &gt; BULK PACK
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-slate-400 uppercase">Group Pack Criteria *</label>
+                <select [(ngModel)]="bulkCriteriaType" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono text-xs">
+                  <option value="ORDER">ORDER (By Sales Order)</option>
+                  <option value="WAVE">WAVE (By Release Wave)</option>
+                  <option value="CARRIER">CARRIER (By Carrier Delivery)</option>
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-slate-400 uppercase">Criteria Identifier / Code *</label>
+                <input type="text" [(ngModel)]="bulkCriteriaValue" placeholder="e.g. ORD-2026-001 or WV-2026..." class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono font-bold text-xs" />
+              </div>
+
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-300 font-bold mt-1">
+                <input type="checkbox" [(ngModel)]="bulkAutoCartonize" class="rounded border-slate-700 text-indigo-500" />
+                <span>Auto-Cartonize with 3D Best Fit</span>
+              </label>
+
+              <div class="mt-auto flex flex-col gap-1 pt-2">
+                <button (click)="executeMobileBulkPack()" [disabled]="mscaLoading" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded cursor-pointer transition-all">
+                  <span *ngIf="!mscaLoading">[ENTER] RUN BULK PACK ALLOCATION</span>
+                  <span *ngIf="mscaLoading">ALLOCATING CONTAINERS...</span>
+                </button>
+              </div>
+            </div>
+          </ng-container>        </div>
 
         <!-- Physical Handheld Trigger Button & Oracle WMS [F2] Exception -->
         <div class="flex items-center justify-center gap-2 py-1">
@@ -515,6 +767,10 @@
     </div>
   </div>
 
+  
+
+
+
   <!-- ========================================================================= -->
   <!-- SUBTAB 3: PACK STATION CONSOLE & DUAL WEIGHT SCALE VALIDATION            -->
   <!-- ========================================================================= -->
@@ -529,40 +785,89 @@
         <span class="text-xs text-slate-500 font-semibold">{{ cartons.length }} Cartons</span>
       </div>
 
+      <!-- Quick Carton LPN Scanner Bar with Camera -->
+      <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 p-2 rounded-xl border border-slate-200 dark:border-slate-700">
+        <div class="flex-1 flex items-center gap-2 pl-1">
+          <app-icon name="scan" [size]="15" class="text-indigo-600"></app-icon>
+          <input
+            type="text"
+            [(ngModel)]="cartonSearchLpn"
+            (keyup.enter)="onSearchAndLoadCartonLpn()"
+            placeholder="Scan or enter Carton LPN to load (e.g. LPN-BULK-ORD-2026-001)..."
+            class="w-full bg-transparent border-none text-xs font-mono font-bold text-slate-800 dark:text-slate-100 placeholder-slate-400 outline-none"
+          />
+        </div>
+        <app-qr-scanner
+          [buttonOnly]="true"
+          tooltip="Scan Carton / Tote LPN with Camera"
+          (scanDetected)="onScanCartonLpnDetected($event)"
+        ></app-qr-scanner>
+        <button
+          type="button"
+          (click)="onSearchAndLoadCartonLpn()"
+          class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer inline-flex items-center gap-1 shadow-xs whitespace-nowrap"
+        >
+          <span>Load LPN</span>
+        </button>
+      </div>
+
       <!-- Carton Queue Table -->
       <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
-        <table class="w-full text-left text-xs">
-          <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
-            <tr>
-              <th class="py-2.5 px-3">Carton ID</th>
-              <th class="py-2.5 px-3">Order ID</th>
+        <p-table
+          [value]="cartons"
+          [paginator]="true"
+          [rows]="5"
+          styleClass="p-datatable-sm p-datatable-striped"
+          responsiveLayout="scroll"
+        >
+          <ng-template pTemplate="header">
+            <tr class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 text-xs">
+              <th pSortableColumn="cartonId" class="py-2.5 px-3">Carton ID <p-sortIcon field="cartonId"></p-sortIcon></th>
+              <th pSortableColumn="orderId" class="py-2.5 px-3">Order ID <p-sortIcon field="orderId"></p-sortIcon></th>
               <th class="py-2.5 px-3">Expected Wt</th>
               <th class="py-2.5 px-3">Status</th>
               <th class="py-2.5 px-3 text-right">Select</th>
             </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
-            <tr *ngFor="let c of cartons" class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 cursor-pointer" (click)="onSelectCarton(c)">
+          </ng-template>
+          <ng-template pTemplate="body" let-c>
+            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 cursor-pointer border-b border-slate-100 dark:border-slate-700/60 text-xs" (click)="onSelectCarton(c)">
               <td class="py-2.5 px-3 font-bold font-mono text-slate-900 dark:text-slate-100">{{ c.cartonId }}</td>
               <td class="py-2.5 px-3 text-indigo-600 font-semibold">{{ c.orderId }}</td>
               <td class="py-2.5 px-3 font-medium">{{ c.expectedWeightKg }} kg</td>
               <td class="py-2.5 px-3">
-                <span [class]="'inline-block px-2 py-0.5 rounded text-[10px] font-bold ' + 
-                  (c.visionStatus === 'Verified' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800')">
-                  {{ c.visionStatus }}
-                </span>
+                <p-tag
+                  [value]="c.visionStatus"
+                  [severity]="c.visionStatus === 'Verified' ? 'success' : 'warn'"
+                ></p-tag>
               </td>
               <td class="py-2.5 px-3 text-right">
-                <button class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 cursor-pointer">
-                  Load
-                </button>
+                <div class="inline-flex items-center gap-1.5 justify-end">
+                  <button
+                    type="button"
+                    class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                    title="Print Compliant Label"
+                    (click)="printShippingCartonLabel(c); $event.stopPropagation()"
+                  >
+                    <app-icon name="printer" [size]="12"></app-icon>
+                    <span>Print</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold hover:bg-indigo-100 cursor-pointer transition-colors"
+                    (click)="onSelectCarton(c); $event.stopPropagation()"
+                  >
+                    Load
+                  </button>
+                </div>
               </td>
             </tr>
-            <tr *ngIf="cartons.length === 0">
-              <td colspan="5" class="text-center py-6 text-slate-400">No cartons queued for packing.</td>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="5" class="text-center py-6 text-slate-400 text-xs">No cartons queued for packing.</td>
             </tr>
-          </tbody>
-        </table>
+          </ng-template>
+        </p-table>
       </div>
 
       <!-- Standard Box Masters Profile Selector -->
@@ -649,6 +954,22 @@
           </div>
         </div>
 
+                <!-- Pre-Pack QC Alert Banner -->
+        <div *ngIf="hasCartonDamagedHold" class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-xs flex items-center justify-between gap-3 shadow-xs">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">🚨</span>
+            <div>
+              <div class="font-black text-xs uppercase tracking-tight">PRE-PACK QC ALERT: Damaged Item Detected!</div>
+              <div class="text-[11px] text-rose-700 dark:text-rose-300">
+                Item(s) in this order failed inspection before packing. Quarantined units cannot be scanned or packed into shipping boxes.
+              </div>
+            </div>
+          </div>
+          <button (click)="router.navigate(['/outbound-qc'])" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg text-xs whitespace-nowrap cursor-pointer">
+            Inspect in QC &rarr;
+          </button>
+        </div>
+
         <!-- Scan-to-Box Barcode Input & Checklist -->
         <div class="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-2">
           <div class="flex items-center justify-between">
@@ -656,13 +977,23 @@
               <app-icon name="smartphone" [size]="13"></app-icon>
               <span>Scan Item SKU Barcode into Box</span>
             </label>
-            <button
-              type="button"
-              (click)="onAutoPackAllItems()"
-              class="text-[11px] font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 cursor-pointer"
-            >
-              ⚡ Auto-Pack All Items
-            </button>
+            <div class="inline-flex items-center gap-2">
+              <button
+                type="button"
+                (click)="onResetCartonToEmpty()"
+                class="text-[11px] font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                title="Clear packed items & tare scale to 1.20 kg"
+              >
+                🔄 Reset Box
+              </button>
+              <button
+                type="button"
+                (click)="onAutoPackAllItems()"
+                class="text-[11px] font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 cursor-pointer"
+              >
+                ⚡ Auto-Pack All Items
+              </button>
+            </div>
           </div>
 
           <div class="flex items-center gap-2">
@@ -670,15 +1001,21 @@
               type="text"
               [(ngModel)]="scanItemBarcode"
               (keyup.enter)="onScanItemBarcode()"
-              placeholder="Scan SKU barcode (e.g. SKU-COLD-01)..."
+              placeholder="Scan SKU barcode or LPN (e.g. SKU-FZ-MEAT-01)..."
               class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-mono text-xs font-bold text-slate-900 dark:text-white"
             />
+            <app-qr-scanner
+              [buttonOnly]="true"
+              tooltip="Scan Item Barcode / LPN with Device Camera"
+              (scanDetected)="onScanSkuQrDetected($event)"
+            ></app-qr-scanner>
             <button
               type="button"
               (click)="onScanItemBarcode()"
-              class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer"
+              class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer inline-flex items-center gap-1"
             >
-              Pack
+              <app-icon name="check" [size]="13"></app-icon>
+              <span>Pack</span>
             </button>
           </div>
 
@@ -690,32 +1027,88 @@
           </div>
 
           <!-- Carton SKU Items Checklist Table -->
-          <div class="max-h-36 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg mt-1">
-            <table class="w-full text-left text-xs divide-y divide-slate-100 dark:divide-slate-700">
-              <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-500 font-bold uppercase text-[10px]">
-                <tr>
-                  <th class="py-1.5 px-2.5">SKU</th>
+          <div class="border border-slate-200 dark:border-slate-700 rounded-lg mt-1 overflow-hidden">
+            <p-table
+              [value]="cartonScanItems"
+              styleClass="p-datatable-sm"
+              responsiveLayout="scroll"
+            >
+              <ng-template pTemplate="header">
+                <tr class="bg-slate-50 dark:bg-slate-900/60 text-slate-500 font-bold uppercase text-[10px] border-b border-slate-200 dark:border-slate-700">
+                  <th class="py-1.5 px-2.5">SKU & Item</th>
+                  <th class="py-1.5 px-2.5 text-center">Pre-Pack QC</th>
                   <th class="py-1.5 px-2.5 text-center">Progress</th>
-                  <th class="py-1.5 px-2.5 text-right">Status</th>
+                  <th class="py-1.5 px-2.5 text-center">Status</th>
+                  <th class="py-1.5 px-2.5 text-right">Action</th>
                 </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-                <tr *ngFor="let it of cartonScanItems">
-                  <td class="py-1.5 px-2.5 font-mono font-bold">{{ it.skuCode }}</td>
+              </ng-template>
+              <ng-template pTemplate="body" let-it>
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700/60 text-xs">
+                  <td class="py-1.5 px-2.5">
+                    <div class="font-mono font-bold text-slate-900 dark:text-slate-100">{{ it.skuCode }}</div>
+                    <div class="text-[10px] text-slate-400 truncate max-w-[160px]">{{ it.skuDescription }}</div>
+                  </td>
+                  <td class="py-1.5 px-2.5 text-center">
+                    <p-tag
+                      *ngIf="it.qcStatus === 'PASSED'"
+                      value="✓ PASSED"
+                      severity="success"
+                    ></p-tag>
+                    <p-tag
+                      *ngIf="it.qcStatus === 'DAMAGED_HOLD'"
+                      value="🚨 DAMAGED"
+                      severity="danger"
+                    ></p-tag>
+                    <p-tag
+                      *ngIf="!it.qcStatus || it.qcStatus === 'PENDING'"
+                      value="⏳ PENDING"
+                      severity="warn"
+                    ></p-tag>
+                  </td>
                   <td class="py-1.5 px-2.5 text-center font-bold">
                     <span [ngClass]="it.scannedQty >= it.targetQty ? 'text-emerald-600' : 'text-amber-600'">
                       {{ it.scannedQty }} / {{ it.targetQty }} u
                     </span>
+                    <div class="text-[10px] text-slate-400 font-normal">({{ it.unitWeightKg }} kg/u)</div>
+                  </td>
+                  <td class="py-1.5 px-2.5 text-center">
+                    <p-tag
+                      [value]="it.status"
+                      [severity]="it.status === 'PACKED' ? 'success' : 'warn'"
+                    ></p-tag>
                   </td>
                   <td class="py-1.5 px-2.5 text-right">
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold"
-                      [ngClass]="it.status === 'PACKED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">
-                      {{ it.status }}
-                    </span>
+                    <div class="inline-flex items-center gap-1 justify-end">
+                      <button
+                        type="button"
+                        (click)="onUnpackSingleUnit(it)"
+                        [disabled]="it.scannedQty <= 0"
+                        class="w-6 h-6 rounded bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-black text-xs disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                        title="Remove 1 unit"
+                      >
+                        -
+                      </button>
+                      <button
+                        type="button"
+                        (click)="onPackSingleUnit(it)"
+                        [disabled]="it.scannedQty >= it.targetQty || it.qcStatus === 'DAMAGED_HOLD'"
+                        class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                        title="Pack +1 unit"
+                      >
+                        +1
+                      </button>
+                    </div>
                   </td>
                 </tr>
-              </tbody>
-            </table>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-slate-400 text-xs">
+                    No items found for this carton.
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
           </div>
         </div>
 
@@ -793,95 +1186,88 @@
   <!-- ========================================================================= -->
   <!-- MODAL: ORACLE WMS SHORT-PICK EXCEPTION & EMERGENCY CYCLE COUNT TRIGGER    -->
   <!-- ========================================================================= -->
-  <div *ngIf="isShortPickModalOpen && activeRfTask" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-rose-200 dark:border-rose-900/60 shadow-2xl overflow-hidden flex flex-col animate-fadeIn">
-      <!-- Modal Header -->
-      <div class="p-4 bg-rose-50 dark:bg-rose-950/40 border-b border-rose-200 dark:border-rose-900/40 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center text-sm font-bold shadow-xs">
-            ⚠
+  <p-dialog
+    [(visible)]="isShortPickModalOpen"
+    [modal]="true"
+    header="Oracle WMS Exception: Short-Pick"
+    [style]="{ width: '90vw', maxWidth: '540px' }"
+  >
+    <div class="flex flex-col gap-4 text-xs py-1" *ngIf="activeRfTask">
+      <!-- Task Info Summary Card -->
+      <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="font-mono font-bold text-slate-800 dark:text-slate-100">Task: {{ activeRfTask.taskId }}</span>
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+            Allocated: {{ activeRfTask.qty }} units
           </span>
-          <div>
-            <h3 class="text-sm font-black text-rose-950 dark:text-rose-100 uppercase tracking-tight">Oracle WMS Exception: Short-Pick</h3>
-            <p class="text-[11px] text-rose-700 dark:text-rose-300">Automated Shortage Reallocation &amp; Immediate Emergency Cycle Count Trigger</p>
-          </div>
         </div>
-        <button (click)="closeShortPickModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-base font-bold cursor-pointer">
-          ✕
-        </button>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div><span class="text-slate-400">SKU:</span> <strong class="text-indigo-600 dark:text-indigo-400 font-mono">{{ activeRfTask.skuCode }}</strong></div>
+          <div><span class="text-slate-400">Location:</span> <strong class="text-rose-600 dark:text-rose-400 font-mono">{{ activeRfTask.fromLocation }}</strong></div>
+        </div>
       </div>
 
-      <!-- Modal Body -->
-      <div class="p-5 flex flex-col gap-4 text-xs">
-        <!-- Task Info Summary Card -->
-        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="font-mono font-bold text-slate-800 dark:text-slate-100">Task: {{ activeRfTask.taskId }}</span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
-              Allocated: {{ activeRfTask.qty }} units
-            </span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-[11px]">
-            <div><span class="text-slate-400">SKU:</span> <strong class="text-indigo-600 dark:text-indigo-400 font-mono">{{ activeRfTask.skuCode }}</strong></div>
-            <div><span class="text-slate-400">Location:</span> <strong class="text-rose-600 dark:text-rose-400 font-mono">{{ activeRfTask.fromLocation }}</strong></div>
+      <!-- Input 1: Actual Found Quantity -->
+      <div class="flex flex-col gap-1.5">
+        <label class="font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between">
+          <span>Actual Found / Pickable Quantity</span>
+          <span class="text-rose-600 font-bold">Shortage: {{ activeRfTask.qty - shortPickFoundQty }} units</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <input
+            pInputText
+            type="number"
+            min="0"
+            [max]="activeRfTask.qty - 1"
+            [(ngModel)]="shortPickFoundQty"
+            class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono text-sm font-bold focus:ring-2 focus:ring-rose-500"
+          />
+          <div class="flex gap-1">
+            <button
+              type="button"
+              (click)="shortPickFoundQty = 0"
+              class="px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer"
+            >
+              0 (Empty)
+            </button>
           </div>
         </div>
+      </div>
 
-        <!-- Input 1: Actual Found Quantity -->
-        <div class="flex flex-col gap-1.5">
-          <label class="font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between">
-            <span>Actual Found / Pickable Quantity</span>
-            <span class="text-rose-600 font-bold">Shortage: {{ activeRfTask.qty - shortPickFoundQty }} units</span>
-          </label>
-          <div class="flex items-center gap-2">
-            <input
-              type="number"
-              min="0"
-              [max]="activeRfTask.qty - 1"
-              [(ngModel)]="shortPickFoundQty"
-              class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono text-sm font-bold focus:ring-2 focus:ring-rose-500"
-            />
-            <div class="flex gap-1">
-              <button (click)="shortPickFoundQty = 0" class="px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer">
-                0 (Empty)
-              </button>
-            </div>
-          </div>
-        </div>
+      <!-- Input 2: Discrepancy Reason -->
+      <div class="flex flex-col gap-1.5">
+        <label class="font-bold text-slate-700 dark:text-slate-200">Discrepancy Exception Reason Code</label>
+        <select
+          [(ngModel)]="shortPickReason"
+          class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-semibold focus:ring-2 focus:ring-rose-500"
+        >
+          <option *ngFor="let r of shortPickReasons" [value]="r.code">{{ r.label }}</option>
+        </select>
+      </div>
 
-        <!-- Input 2: Discrepancy Reason -->
-        <div class="flex flex-col gap-1.5">
-          <label class="font-bold text-slate-700 dark:text-slate-200">Discrepancy Exception Reason Code</label>
-          <select
-            [(ngModel)]="shortPickReason"
-            class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-semibold focus:ring-2 focus:ring-rose-500"
-          >
-            <option *ngFor="let r of shortPickReasons" [value]="r.code">{{ r.label }}</option>
-          </select>
+      <!-- Automated Engine Actions Alert -->
+      <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-[11px] flex flex-col gap-1 leading-relaxed">
+        <div class="font-bold flex items-center gap-1.5">
+          <span>⚡ Automated System Actions Upon Submission:</span>
         </div>
-
-        <!-- Automated Engine Actions Alert -->
-        <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-[11px] flex flex-col gap-1 leading-relaxed">
-          <div class="font-bold flex items-center gap-1.5">
-            <span>⚡ Automated System Actions Upon Submission:</span>
-          </div>
-          <ul class="list-disc list-inside space-y-0.5 text-slate-600 dark:text-slate-400">
-            <li>PickTask updated to <strong>ShortComplete</strong> with Confirmed = {{ shortPickFoundQty }}, Short = {{ activeRfTask.qty - shortPickFoundQty }}.</li>
-            <li>Emergency Cycle Count task (<strong>CC-EMRG-...</strong>) generated for Bin <strong>{{ activeRfTask.fromLocation }}</strong>.</li>
-            <li>Outbound allocation engine auto-searches next clean FUA stock to spawn replacement pick task.</li>
-          </ul>
-        </div>
+        <ul class="list-disc list-inside space-y-0.5 text-slate-600 dark:text-slate-400">
+          <li>PickTask updated to <strong>ShortComplete</strong> with Confirmed = {{ shortPickFoundQty }}, Short = {{ activeRfTask.qty - shortPickFoundQty }}.</li>
+          <li>Emergency Cycle Count task (<strong>CC-EMRG-...</strong>) generated for Bin <strong>{{ activeRfTask.fromLocation }}</strong>.</li>
+          <li>Outbound allocation engine auto-searches next clean FUA stock to spawn replacement pick task.</li>
+        </ul>
       </div>
 
       <!-- Modal Footer -->
-      <div class="p-4 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end gap-2.5">
+      <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-700">
         <button
+          type="button"
           (click)="closeShortPickModal()"
-          class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+          class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
         >
           Cancel
         </button>
         <button
+          type="button"
           [disabled]="isSubmittingShortPick || shortPickFoundQty >= activeRfTask.qty || shortPickFoundQty < 0"
           (click)="submitShortPick()"
           class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5"
@@ -891,7 +1277,7 @@
         </button>
       </div>
     </div>
-  </div>
+  </p-dialog>
 
   <!-- ========================================================================= -->
   <!-- STEP 7 MODAL: GS1-128 / SSCC-18 COMPLIANCE SHIPPING LABEL PREVIEW         -->
@@ -976,4 +1362,5 @@
       </div>
     </div>
   </p-dialog>
+
 </div>

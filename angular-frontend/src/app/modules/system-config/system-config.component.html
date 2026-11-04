@@ -1,76 +1,458 @@
-<div class="system-config-wrapper">
-  <!-- Header -->
-  <div>
-    <h2 class="page-title">System Configuration & Regulatory Rules</h2>
-    <p class="page-desc">GST State Code region registry, mandatory reception document checklists & cargo transport classifications</p>
-  </div>
-
-  <div class="grid-3col">
-    <!-- GST Regions -->
-    <div class="card table-card">
-      <div class="card-header-row">
-        <app-icon name="map-pin" [size]="16" color="var(--brand-red)"></app-icon> GST Regions
+<div class="space-y-6">
+  <!-- Top Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 mb-1">
+        <span class="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse"></span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded">
+          Regulatory Master
+        </span>
       </div>
-      <table class="wms-table">
-        <thead>
-          <tr>
-            <th>Region</th>
-            <th>GST Code</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let r of regions">
-            <td class="region-name">{{ r.regionName }}</td>
-            <td class="code-font">Code {{ r.gstStateCode }}</td>
-            <td><span class="badge badge-green">{{ r.status }}</span></td>
-          </tr>
-        </tbody>
-      </table>
+      <h2 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight m-0">
+        GST State Code, Vehicle Prefix &amp; Regulatory Registry
+      </h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 m-0">
+        Official GST State Codes, Motor Vehicle RTO State Registration Prefixes, and Audit Traceability for Interstate Logistics Compliance.
+      </p>
     </div>
 
-    <!-- Reception Documents -->
-    <div class="card table-card">
-      <div class="card-header-row">
-        <app-icon name="file-text" [size]="16" color="#3B82F6"></app-icon> Reception Documents
+    <div class="flex items-center gap-3">
+      <button
+        type="button"
+        (click)="openAddModal()"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all duration-150 cursor-pointer border-none"
+      >
+        <i class="pi pi-plus text-xs"></i>
+        <span>Add GST Region</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN GST REGIONS CARD -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+    <!-- Card Toolbar -->
+    <div class="p-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Title & KPI Badges -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="text-sm font-bold text-slate-800 dark:text-slate-100">
+          GST Regions &amp; State Prefixes
+        </span>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60">
+          {{ regions.length }} Total
+        </span>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
+          {{ activeCount }} Active
+        </span>
+        <span *ngIf="inactiveCount > 0" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+          {{ inactiveCount }} Inactive
+        </span>
       </div>
-      <table class="wms-table">
-        <thead>
-          <tr>
-            <th>Document Type</th>
-            <th>Mandatory Rule</th>
+
+      <!-- Controls: Status Filter Tabs & Search -->
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Status Filter Segmented Button -->
+        <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-0.5 gap-0.5 border border-slate-300/60 dark:border-slate-700">
+          <button
+            type="button"
+            class="px-3 py-1 text-xs font-semibold rounded-lg transition-all duration-150 border-none cursor-pointer"
+            [ngClass]="statusFilter === 'ALL' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm font-bold' : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+            (click)="statusFilter = 'ALL'"
+          >
+            All ({{ regions.length }})
+          </button>
+          <button
+            type="button"
+            class="px-3 py-1 text-xs font-semibold rounded-lg transition-all duration-150 border-none cursor-pointer"
+            [ngClass]="statusFilter === 'Active' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm font-bold' : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+            (click)="statusFilter = 'Active'"
+          >
+            Active ({{ activeCount }})
+          </button>
+          <button
+            type="button"
+            class="px-3 py-1 text-xs font-semibold rounded-lg transition-all duration-150 border-none cursor-pointer"
+            [ngClass]="statusFilter === 'Inactive' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm font-bold' : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+            (click)="statusFilter = 'Inactive'"
+          >
+            Inactive ({{ inactiveCount }})
+          </button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative">
+          <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="searchQuery"
+            placeholder="Search State, ID, Code, Prefix..."
+            class="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 w-56 sm:w-64"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- PrimeNG Data Table with Navy Blue Header (Exact Match to Screenshot) -->
+    <p-table
+      [value]="filteredRegions"
+      [responsiveLayout]="'scroll'"
+      styleClass="p-datatable-sm gst-regions-p-table"
+      [paginator]="true"
+      [rows]="10"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} GST Regions"
+    >
+      <ng-template pTemplate="header">
+        <tr class="bg-[#17345f] text-white">
+          <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider bg-[#17345f] text-white border-b-2 border-[#0d1e38] cursor-pointer" pSortableColumn="id">
+            <div class="flex items-center gap-1.5">
+              <span>Region_ID</span>
+              <p-sortIcon field="id"></p-sortIcon>
+            </div>
+          </th>
+          <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider bg-[#17345f] text-white border-b-2 border-[#0d1e38] cursor-pointer" pSortableColumn="regionName">
+            <div class="flex items-center gap-1.5">
+              <span>State_Name</span>
+              <p-sortIcon field="regionName"></p-sortIcon>
+            </div>
+          </th>
+          <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider bg-[#17345f] text-white border-b-2 border-[#0d1e38] text-center cursor-pointer" pSortableColumn="gstStateCode">
+            <div class="flex items-center justify-center gap-1.5">
+              <span>GST_State_Code</span>
+              <p-sortIcon field="gstStateCode"></p-sortIcon>
+            </div>
+          </th>
+          <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider bg-[#17345f] text-white border-b-2 border-[#0d1e38] text-center cursor-pointer" pSortableColumn="vehiclePrefix">
+            <div class="flex items-center justify-center gap-1.5">
+              <span>Vehicle_Prefix</span>
+              <p-sortIcon field="vehiclePrefix"></p-sortIcon>
+            </div>
+          </th>
+          <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider bg-[#17345f] text-white border-b-2 border-[#0d1e38] text-center cursor-pointer" pSortableColumn="country">
+            <div class="flex items-center justify-center gap-1.5">
+              <span>Country</span>
+              <p-sortIcon field="country"></p-sortIcon>
+            </div>
+          </th>
+          <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider bg-[#17345f] text-white border-b-2 border-[#0d1e38] text-center cursor-pointer" pSortableColumn="status">
+            <div class="flex items-center justify-center gap-1.5">
+              <span>Status</span>
+              <p-sortIcon field="status"></p-sortIcon>
+            </div>
+          </th>
+
+          <!-- 4 AUDIT COLUMNS -->
+          <th class="py-3 px-4 text-xs font-semibold uppercase tracking-wider bg-[#1a3c6b] text-slate-200 border-b-2 border-[#0d1e38]">
+            Created By
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold uppercase tracking-wider bg-[#1a3c6b] text-slate-200 border-b-2 border-[#0d1e38]">
+            Created At
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold uppercase tracking-wider bg-[#1a3c6b] text-slate-200 border-b-2 border-[#0d1e38]">
+            Updated By
+          </th>
+          <th class="py-3 px-4 text-xs font-semibold uppercase tracking-wider bg-[#1a3c6b] text-slate-200 border-b-2 border-[#0d1e38]">
+            Updated At
+          </th>
+
+          <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider bg-[#17345f] text-white border-b-2 border-[#0d1e38] text-right">
+            Actions
+          </th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-r>
+        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-100 dark:border-slate-800/80 text-xs" [ngClass]="{ 'opacity-70 bg-slate-50/50 dark:bg-slate-900/50': r.status === 'Inactive' }">
+          <!-- Region_ID -->
+          <td class="py-3 px-4">
+            <span class="inline-block px-2.5 py-1 text-xs font-mono font-extrabold rounded-md bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800">
+              {{ r.id }}
+            </span>
+          </td>
+
+          <!-- State_Name -->
+          <td class="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
+            {{ r.regionName || r.stateName }}
+          </td>
+
+          <!-- GST_State_Code -->
+          <td class="py-3 px-4 text-center">
+            <span class="inline-block px-2.5 py-0.5 font-mono font-bold text-xs rounded bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
+              {{ r.gstStateCode }}
+            </span>
+          </td>
+
+          <!-- Vehicle_Prefix -->
+          <td class="py-3 px-4 text-center">
+            <span class="inline-block px-2.5 py-0.5 font-mono font-extrabold text-xs rounded bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
+              {{ r.vehiclePrefix }}
+            </span>
+          </td>
+
+          <!-- Country -->
+          <td class="py-3 px-4 text-center font-medium text-slate-700 dark:text-slate-300">
+            🇮🇳 {{ r.country || 'India' }}
+          </td>
+
+          <!-- Status -->
+          <td class="py-3 px-4 text-center">
+            <p-tag
+              [value]="r.status"
+              [severity]="r.status === 'Active' ? 'success' : 'secondary'"
+              (click)="toggleStatus(r)"
+              class="cursor-pointer select-none"
+              pTooltip="Click to toggle status"
+            ></p-tag>
+          </td>
+
+          <!-- 4 AUDIT COLUMNS -->
+          <!-- Created By -->
+          <td class="py-3 px-4 font-mono text-slate-600 dark:text-slate-400">
+            {{ r.createdBy || 'usr-01' }}
+          </td>
+
+          <!-- Created At -->
+          <td class="py-3 px-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+            {{ formatAuditDate(r.createdAt) }}
+          </td>
+
+          <!-- Updated By -->
+          <td class="py-3 px-4 font-mono text-slate-600 dark:text-slate-400">
+            {{ r.updatedBy || 'usr-01' }}
+          </td>
+
+          <!-- Updated At -->
+          <td class="py-3 px-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+            {{ formatAuditDate(r.updatedAt) }}
+          </td>
+
+          <!-- Actions -->
+          <td class="py-3 px-4 text-right">
+            <button
+              type="button"
+              (click)="openEditModal(r)"
+              class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 transition-colors cursor-pointer bg-transparent"
+              title="Edit GST Region"
+            >
+              <i class="pi pi-pencil text-xs"></i>
+            </button>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="11" class="text-center py-8 text-slate-500 dark:text-slate-400 text-xs">
+            No matching GST regions found.
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- COMPANION TABLES: Reception Documents & Cargo Types (Side-by-Side using Tailwind Grid & PrimeNG) -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Reception Documents -->
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+      <div class="p-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <app-icon name="file-text" [size]="16" color="#3B82F6"></app-icon>
+          <span class="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
+            Mandatory Gate Reception Documents
+          </span>
+        </div>
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60">
+          {{ receptionDocs.length }} Required
+        </span>
+      </div>
+
+      <p-table [value]="receptionDocs" styleClass="p-datatable-sm" [responsiveLayout]="'scroll'">
+        <ng-template pTemplate="header">
+          <tr class="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 text-xs">
+            <th class="py-2.5 px-4 font-bold uppercase tracking-wider">Document Type</th>
+            <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-center">Rule Classification</th>
+            <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-center">Status</th>
           </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let rd of receptionDocs">
-            <td class="doc-type">{{ rd.docType }}</td>
-            <td>
-              <span [class]="'badge ' + (rd.mandatory === 'Yes' ? 'badge-red' : 'badge-amber')">{{ rd.mandatory }}</span>
+        </ng-template>
+        <ng-template pTemplate="body" let-rd>
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-100 dark:border-slate-800/80 text-xs">
+            <td class="py-2.5 px-4 font-semibold text-slate-900 dark:text-slate-100">{{ rd.docType }}</td>
+            <td class="py-2.5 px-4 text-center">
+              <span
+                class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold"
+                [ngClass]="rd.mandatory === 'Yes' ? 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' : 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'"
+              >
+                {{ rd.mandatory }}
+              </span>
+            </td>
+            <td class="py-2.5 px-4 text-center">
+              <p-tag [value]="rd.status" severity="success"></p-tag>
             </td>
           </tr>
-        </tbody>
-      </table>
+        </ng-template>
+      </p-table>
     </div>
 
     <!-- Cargo Transport Types -->
-    <div class="card table-card">
-      <div class="card-header-row">
-        <app-icon name="truck" [size]="16" color="#10B981"></app-icon> Cargo Transport Types
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+      <div class="p-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <app-icon name="truck" [size]="16" color="#10B981"></app-icon>
+          <span class="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
+            Cargo Transport Classifications
+          </span>
+        </div>
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
+          {{ cargoTypes.length }} Modes
+        </span>
       </div>
-      <table class="wms-table">
-        <thead>
-          <tr>
-            <th>Cargo Mode</th>
-            <th>Status</th>
+
+      <p-table [value]="cargoTypes" styleClass="p-datatable-sm" [responsiveLayout]="'scroll'">
+        <ng-template pTemplate="header">
+          <tr class="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 text-xs">
+            <th class="py-2.5 px-4 font-bold uppercase tracking-wider">Cargo Mode</th>
+            <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-center">Fleet Management Type</th>
+            <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-center">Status</th>
           </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let ct of cargoTypes">
-            <td class="cargo-name">{{ ct.name }}</td>
-            <td><span class="badge badge-green">{{ ct.status }}</span></td>
+        </ng-template>
+        <ng-template pTemplate="body" let-ct>
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-100 dark:border-slate-800/80 text-xs">
+            <td class="py-2.5 px-4 font-semibold text-slate-900 dark:text-slate-100">{{ ct.name }}</td>
+            <td class="py-2.5 px-4 text-center font-mono text-[11px] text-slate-500 dark:text-slate-400">
+              {{ ct.name === 'Own Fleet' ? 'COMPANY_OWNED' : (ct.name === 'Rail Freight' ? 'RAIL_CONCOR' : '3PL_CONTRACT') }}
+            </td>
+            <td class="py-2.5 px-4 text-center">
+              <p-tag [value]="ct.status" severity="success"></p-tag>
+            </td>
           </tr>
-        </tbody>
-      </table>
+        </ng-template>
+      </p-table>
     </div>
   </div>
+
+  <!-- WAREHOUSE ZONES & LOCATION MASTER QUICK-ACCESS CARD -->
+  <div class="bg-gradient-to-r from-slate-900 via-[#183256] to-slate-900 border border-slate-700 rounded-2xl p-5 shadow-sm text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center shrink-0">
+        <i class="pi pi-th-large text-blue-400 text-lg"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-black text-white">Warehouse Zones &amp; Locations Master</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/30 text-blue-200 border border-blue-400/30">Standard 12-Column Registry</span>
+        </div>
+        <p class="text-xs text-slate-300 mt-0.5 mb-0">
+          Zone Codes (A1, A2, B1...), Thermal Classes (FROZEN, CHILL, DRY), Setpoint, Alarm Low/High limits, Bin Counts, and 4-tier audit tracking.
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <a
+        routerLink="/locations"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-sm transition-all duration-150 no-underline cursor-pointer"
+      >
+        <span>Open Locations Master</span>
+        <i class="pi pi-arrow-right text-xs"></i>
+      </a>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT REGION MODAL USING PRIMENG <p-dialog> -->
+  <p-dialog
+    [(visible)]="showModal"
+    [header]="isEditMode ? 'Edit GST Region' : 'Add New GST Region'"
+    [modal]="true"
+    [style]="{ width: '480px' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div class="space-y-4 pt-2">
+      <div class="grid grid-cols-2 gap-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Region ID *</label>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="formModel.id"
+            [disabled]="isEditMode"
+            placeholder="RG01"
+            class="w-full text-xs font-mono"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">State Name *</label>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="formModel.regionName"
+            placeholder="e.g. Maharashtra"
+            class="w-full text-xs"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">GST State Code (2-Digit) *</label>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="formModel.gstStateCode"
+            placeholder="27"
+            maxlength="2"
+            class="w-full text-xs font-mono"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Vehicle RTO Prefix *</label>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="formModel.vehiclePrefix" (input)="formModel.vehiclePrefix = (formModel.vehiclePrefix || '').toUpperCase()"
+            placeholder="MH"
+            maxlength="2"
+            class="w-full text-xs font-mono uppercase"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Country</label>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="formModel.country"
+            placeholder="India"
+            class="w-full text-xs"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+          <select
+            [(ngModel)]="formModel.status"
+            class="w-full text-xs py-2 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+          >
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+
+      <div *ngIf="isEditMode" class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1">
+        <div class="text-[11px] text-slate-500 dark:text-slate-400">
+          Created: <strong class="text-slate-700 dark:text-slate-200 font-mono">{{ formModel.createdBy }}</strong> on {{ formatAuditDate(formModel.createdAt) }}
+        </div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400">
+          Last Updated: <strong class="text-slate-700 dark:text-slate-200 font-mono">{{ formModel.updatedBy }}</strong> on {{ formatAuditDate(formModel.updatedAt) }}
+        </div>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end gap-2 pt-2">
+        <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="closeModal()"></p-button>
+        <p-button [label]="isEditMode ? 'Update Region' : 'Save Region'" icon="pi pi-check" severity="primary" (onClick)="saveRegion()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
 </div>

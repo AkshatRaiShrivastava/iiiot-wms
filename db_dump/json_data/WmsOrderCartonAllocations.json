@@ -1,0 +1,20 @@
+﻿{
+    "Id":  "OCA-ORR-XML-202610-1-7753",
+    "OrderId":  "ORR-XML-202610",
+    "PackageNumber":  1,
+    "BoxTypeCode":  "PALLET-EUR-STD",
+    "Description":  "Standard Euro Wooden Pallet (Full Pallet Loads)",
+    "CalculatedVolumeM3":  0.6,
+    "MaxVolumeM3":  1.344,
+    "CalculatedWeightKg":  37.5,
+    "MaxWeightKg":  800,
+    "VolumeUtilizationPct":  44.6,
+    "Status":  "RECOMMENDED",
+    "CreatedAt":  "2026-10-30 06:41:08.4487614",
+    "CreatedBy":  null,
+    "UpdatedAt":  null,
+    "UpdatedBy":  null,
+    "IsDeleted":  false,
+    "DeletedAt":  null,
+    "DeletedBy":  null
+}

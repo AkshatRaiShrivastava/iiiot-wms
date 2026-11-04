@@ -1,0 +1,41 @@
+﻿[
+    {
+        "Id":  "524e9f9b",
+        "SupplierCode":  "SUPP-SUPREME-01",
+        "Name":  "Supreme Agro Foods Pvt Ltd",
+        "ContactEmail":  "orders@supremeagro.com",
+        "CreatedAt":  "2026-09-22 04:42:17",
+        "CreatedBy":  "usr-01",
+        "UpdatedBy":  "usr-01",
+        "UpdatedAt":  "2026-09-22 04:42:17",
+        "IsDeleted":  false,
+        "DeletedAt":  null,
+        "DeletedBy":  null
+    },
+    {
+        "Id":  "d2330cf8",
+        "SupplierCode":  "",
+        "Name":  "Soft Delete Test Supplier",
+        "ContactEmail":  null,
+        "CreatedAt":  "2026-10-03 04:20:29",
+        "CreatedBy":  "usr-01",
+        "UpdatedBy":  "usr-01",
+        "UpdatedAt":  "2026-10-03 04:20:29",
+        "IsDeleted":  true,
+        "DeletedAt":  "2026-10-03 04:20:29",
+        "DeletedBy":  "admin-vikram"
+    },
+    {
+        "Id":  "d92b3fa6",
+        "SupplierCode":  "SUPP-AMUL-01",
+        "Name":  "Amul Dairy India Pvt Ltd",
+        "ContactEmail":  "orders@amul.coop",
+        "CreatedAt":  "2026-09-22 04:42:17",
+        "CreatedBy":  "usr-01",
+        "UpdatedBy":  "usr-01",
+        "UpdatedAt":  "2026-09-22 04:42:17",
+        "IsDeleted":  false,
+        "DeletedAt":  null,
+        "DeletedBy":  null
+    }
+]

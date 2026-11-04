@@ -1,0 +1,20 @@
+﻿{
+    "Id":  "ROOT-SUPERUSER",
+    "Username":  "root.superuser",
+    "FullName":  "Vikram Sharma (Root Superuser)",
+    "Email":  "superuser@cfslogistics.com",
+    "Phone":  "+91 98200 88990",
+    "Role":  "Root Global Superuser (Singleton)",
+    "IsConfigured":  true,
+    "ConfiguredAt":  "2026-09-21 07:30:05",
+    "LastLoginAt":  "2026-09-21 07:30:05",
+    "SecurityTokenId":  "SEC-ROOT-001",
+    "Status":  "Active",
+    "CreatedAt":  "2026-09-21 07:30:05",
+    "CreatedBy":  "usr-00",
+    "UpdatedAt":  "2026-09-21 07:30:05",
+    "UpdatedBy":  "usr-00",
+    "IsDeleted":  false,
+    "DeletedAt":  null,
+    "DeletedBy":  null
+}

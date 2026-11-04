@@ -1,0 +1,577 @@
+<div class="flex flex-col gap-4 p-4 lg:p-6 bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-100">
+  <!-- Top Header Navigation & Facility Context -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
+        <i class="pi pi-shield text-lg"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg font-black tracking-tight text-slate-900 dark:text-white m-0">
+            Outbound Pre-Pack Quality &amp; Damage Audit Console
+          </h1>
+          <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+            Between Picking &amp; Packing
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">
+          Mandatory Quality Gate: Inspects picked items for physical damage, cold-chain deviations, and defects <strong>BEFORE</strong> boxing at the Pack Station.
+        </p>
+      </div>
+    </div>
+
+    <!-- Facility Badge & Cross-Module Switchers -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+        <i class="pi pi-building text-indigo-500"></i>
+        <span>{{ currentSite }}</span>
+      </span>
+
+      <a
+        routerLink="/picking-packing"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer transition-all no-underline shadow-xs"
+        title="Go to Pack Station Console to pack cleared items"
+      >
+        <i class="pi pi-package text-emerald-600"></i>
+        <span>Pack Station Console &rarr;</span>
+      </a>
+
+      <a
+        routerLink="/qc-inspection"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer transition-all no-underline"
+      >
+        <i class="pi pi-box text-amber-500"></i>
+        <span>Inbound QC Hub</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Operational Flow Roadmap Banner -->
+  <div class="p-3.5 rounded-xl bg-gradient-to-r from-indigo-50 via-blue-50 to-emerald-50 dark:from-indigo-950/40 dark:via-blue-950/40 dark:to-emerald-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between flex-wrap gap-3 text-xs">
+    <div class="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200">
+      <span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px]">Step 1: Picking</span>
+      <span class="text-indigo-500 font-black">&rarr;</span>
+      <span class="px-2.5 py-1 rounded bg-indigo-600 text-white shadow-xs font-black text-[11px] flex items-center gap-1">
+        <i class="pi pi-shield"></i> Step 2: PRE-PACK QC AUDIT (Damage &amp; Cold Chain Gate)
+      </span>
+      <span class="text-emerald-500 font-black">&rarr;</span>
+      <span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px]">Step 3: Pack Station &amp; Weighing</span>
+      <span class="text-slate-400 font-black">&rarr;</span>
+      <span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px]">Step 4: Dispatch Loading</span>
+    </div>
+    <div class="text-[11px] text-indigo-900 dark:text-indigo-300 font-medium">
+      🛡️ Damaged units flagged here are locked from packing to prevent defective dispatches.
+    </div>
+  </div>
+
+  <!-- 4 Primary KPI Summary Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <!-- Card 1: Total Picked Items -->
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 rounded-xl flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 flex items-center justify-center">
+          <i class="pi pi-list text-lg"></i>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Picked Lines</div>
+          <div class="text-xl font-black text-slate-900 dark:text-white">{{ totalPickedCount }}</div>
+        </div>
+      </div>
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">Staged</span>
+    </div>
+
+    <!-- Card 2: Awaiting Pre-Pack Audit -->
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 rounded-xl flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 flex items-center justify-center">
+          <i class="pi pi-clock text-lg"></i>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Awaiting QC Audit</div>
+          <div class="text-xl font-black text-amber-600 dark:text-amber-400">{{ pendingQcCount }}</div>
+        </div>
+      </div>
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">Needs Review</span>
+    </div>
+
+    <!-- Card 3: Cleared for Packing -->
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 rounded-xl flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 flex items-center justify-center">
+          <i class="pi pi-check-circle text-lg"></i>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cleared for Packing</div>
+          <div class="text-xl font-black text-emerald-600 dark:text-emerald-400">{{ passedQcCount }}</div>
+        </div>
+      </div>
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">Ready to Pack</span>
+    </div>
+
+    <!-- Card 4: Damaged Holds -->
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 rounded-xl flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 flex items-center justify-center">
+          <i class="pi pi-exclamation-triangle text-lg"></i>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Damaged / Defect Holds</div>
+          <div class="text-xl font-black text-rose-600 dark:text-rose-400">{{ damagedHoldCount }}</div>
+        </div>
+      </div>
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">Packing Blocked</span>
+    </div>
+  </div>
+
+  <!-- Outbound QC Module Navigation Tabs -->
+  <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+    <button
+      type="button"
+      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+      [ngClass]="activeTab === 'queue' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'queue'"
+    >
+      <i class="pi pi-shield"></i>
+      <span>Pre-Pack Inspection Queue</span>
+      <span class="px-1.5 py-0.2 rounded text-[10px] font-black border" [ngClass]="activeTab === 'queue' ? 'bg-white text-slate-900 border-white dark:bg-slate-900 dark:text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700'">
+        {{ filteredTasks.length }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+      [ngClass]="activeTab === 'damage' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'"
+      (click)="activeTab = 'damage'"
+    >
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>Damaged &amp; Quarantined Items</span>
+      <span class="px-1.5 py-0.2 rounded text-[10px] font-black border" [ngClass]="activeTab === 'damage' ? 'bg-white text-slate-900 border-white dark:bg-slate-900 dark:text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700'">
+        {{ damageLogs.length }}
+      </span>
+    </button>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- SUB-TAB 1: PRE-PACK INSPECTION QUEUE                                      -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'queue'" class="flex flex-col gap-3">
+    <!-- Toolbar & Filter Controls -->
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div class="relative flex-1 min-w-[280px] max-w-lg">
+        <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+        <input
+          type="text"
+          pInputText
+          [(ngModel)]="searchQuery"
+          placeholder="Search by Task #, Order #, SKU, Description, or Staging Bin..."
+          class="w-full text-xs pl-8 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+        />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="flex items-center p-0.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs">
+          <button
+            type="button"
+            class="px-2.5 py-1 rounded-md font-bold cursor-pointer transition-all"
+            [ngClass]="statusFilter === 'ALL' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'"
+            (click)="statusFilter = 'ALL'"
+          >
+            All ({{ totalPickedCount }})
+          </button>
+          <button
+            type="button"
+            class="px-2.5 py-1 rounded-md font-bold cursor-pointer transition-all"
+            [ngClass]="statusFilter === 'PENDING' ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'"
+            (click)="statusFilter = 'PENDING'"
+          >
+            Awaiting ({{ pendingQcCount }})
+          </button>
+          <button
+            type="button"
+            class="px-2.5 py-1 rounded-md font-bold cursor-pointer transition-all"
+            [ngClass]="statusFilter === 'PASSED' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'"
+            (click)="statusFilter = 'PASSED'"
+          >
+            Cleared ({{ passedQcCount }})
+          </button>
+          <button
+            type="button"
+            class="px-2.5 py-1 rounded-md font-bold cursor-pointer transition-all"
+            [ngClass]="statusFilter === 'DAMAGED' ? 'bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'"
+            (click)="statusFilter = 'DAMAGED'"
+          >
+            Damaged ({{ damagedHoldCount }})
+          </button>
+        </div>
+
+        <p-button
+          icon="pi pi-refresh"
+          label="Refresh"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="refreshData()"
+        ></p-button>
+      </div>
+    </div>
+
+    <!-- Picked Tasks Table -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+      <p-table
+        [value]="filteredTasks"
+        [paginator]="true"
+        [rows]="10"
+        responsiveLayout="scroll"
+        styleClass="p-datatable-sm"
+      >
+        <ng-template pTemplate="header">
+          <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 text-[11px] uppercase tracking-wider">
+            <th class="p-2.5">Task ID &amp; Order</th>
+            <th class="p-2.5">SKU &amp; Product Details</th>
+            <th class="p-2.5 text-center">Picked Qty</th>
+            <th class="p-2.5">Drop / Staging Location</th>
+            <th class="p-2.5">Picker Operator</th>
+            <th class="p-2.5 text-center">Pre-Pack QC Status</th>
+            <th class="p-2.5 text-right">Inspection Actions</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-task>
+          <tr class="border-b border-slate-100 dark:border-slate-800/80 hover:bg-slate-50/50 dark:hover:bg-slate-800/40 text-xs">
+            <td class="p-2.5 font-mono">
+              <div class="font-bold text-blue-600 dark:text-blue-400">{{ task.taskId }}</div>
+              <div class="text-[10px] text-slate-500">{{ task.orderId || 'ORD-2026-002' }}</div>
+            </td>
+            <td class="p-2.5">
+              <div class="font-bold text-slate-900 dark:text-white">{{ task.skuCode }}</div>
+              <div class="text-[10px] text-slate-500 truncate max-w-xs">{{ task.skuDescription }}</div>
+            </td>
+            <td class="p-2.5 text-center font-bold font-mono">
+              <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border">
+                {{ task.qty }} units
+              </span>
+            </td>
+            <td class="p-2.5 font-mono text-[11px]">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                <i class="pi pi-map-marker text-[10px]"></i>
+                {{ task.toLocation || 'STAGING-OUT-01' }}
+              </span>
+            </td>
+            <td class="p-2.5 text-slate-600 dark:text-slate-300">
+              {{ task.operatorName || 'Ravi Shankar' }}
+            </td>
+            <td class="p-2.5 text-center">
+              <span
+                *ngIf="task.prePackQcStatus === 'PASSED'"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
+              >
+                <i class="pi pi-check text-[10px]"></i> CLEARED TO PACK
+              </span>
+              <span
+                *ngIf="task.prePackQcStatus === 'DAMAGED_HOLD'"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 animate-pulse"
+              >
+                <i class="pi pi-ban text-[10px]"></i> DAMAGED (LOCKED)
+              </span>
+              <span
+                *ngIf="!task.prePackQcStatus || task.prePackQcStatus === 'PENDING'"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800"
+              >
+                <i class="pi pi-clock text-[10px]"></i> Awaiting Inspection
+              </span>
+            </td>
+            <td class="p-2.5 text-right">
+              <div class="flex items-center justify-end gap-1.5">
+                <p-button
+                  icon="pi pi-check"
+                  label="Pass &amp; Clear"
+                  size="small"
+                  severity="success"
+                  [outlined]="task.prePackQcStatus === 'PASSED'"
+                  (onClick)="openInspectionModal(task)"
+                ></p-button>
+
+                <p-button
+                  icon="pi pi-exclamation-triangle"
+                  label="Flag Damage"
+                  size="small"
+                  severity="danger"
+                  [outlined]="true"
+                  (onClick)="openDamageModal(task)"
+                ></p-button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="7" class="text-center p-6 text-xs text-slate-400">
+              No completed pick tasks awaiting pre-pack quality inspection at this facility.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- SUB-TAB 2: DAMAGED & QUARANTINED ITEMS                                   -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'damage'" class="flex flex-col gap-3">
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+      <p-table
+        [value]="damageLogs"
+        [paginator]="true"
+        [rows]="10"
+        responsiveLayout="scroll"
+        styleClass="p-datatable-sm"
+      >
+        <ng-template pTemplate="header">
+          <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 text-[11px] uppercase tracking-wider">
+            <th class="p-2.5">Damage Incident #</th>
+            <th class="p-2.5">Timestamp</th>
+            <th class="p-2.5">Task &amp; Order</th>
+            <th class="p-2.5">SKU &amp; Description</th>
+            <th class="p-2.5 text-center">Damaged Qty</th>
+            <th class="p-2.5">Damage Category</th>
+            <th class="p-2.5">Inspector Notes</th>
+            <th class="p-2.5 text-right">Resolution</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-log>
+          <tr class="border-b border-slate-100 dark:border-slate-800/80 hover:bg-slate-50/50 dark:hover:bg-slate-800/40 text-xs">
+            <td class="p-2.5 font-mono font-bold text-rose-600">{{ log.id }}</td>
+            <td class="p-2.5 text-slate-600 dark:text-slate-400">{{ log.timestamp }}</td>
+            <td class="p-2.5 font-mono">
+              <div class="text-blue-600">{{ log.taskId }}</div>
+              <div class="text-[10px] text-slate-500">{{ log.orderId }}</div>
+            </td>
+            <td class="p-2.5">
+              <div class="font-bold">{{ log.skuCode }}</div>
+              <div class="text-[10px] text-slate-500">{{ log.skuDescription }}</div>
+            </td>
+            <td class="p-2.5 text-center font-mono font-bold text-rose-600">
+              {{ log.damagedQty }} / {{ log.pickedQty }}
+            </td>
+            <td class="p-2.5">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                {{ log.damageCategory }}
+              </span>
+            </td>
+            <td class="p-2.5 text-slate-600 dark:text-slate-400 max-w-xs">
+              {{ log.notes }}
+            </td>
+            <td class="p-2.5 text-right">
+              <p-button
+                *ngIf="log.status === 'QUARANTINED'"
+                label="Repack &amp; Release"
+                size="small"
+                severity="success"
+                [outlined]="true"
+                (onClick)="releaseQuarantinedItem(log)"
+              ></p-button>
+              <span *ngIf="log.status === 'RESOLVED'" class="text-emerald-600 font-bold text-xs">
+                ✓ Resolved
+              </span>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="8" class="text-center p-6 text-xs text-slate-400">
+              No damaged items currently segregated at pre-pack inspection.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: PRE-PACK QUALITY CLEARANCE DIALOG                                  -->
+  <!-- ========================================================================= -->
+  <p-dialog
+    [(visible)]="showInspectionModal"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '580px' }"
+  >
+    <ng-template pTemplate="header">
+      <div *ngIf="selectedTaskForInspection" class="flex items-center gap-2">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 uppercase tracking-wider border border-indigo-200 dark:border-indigo-800 font-mono">
+          {{ selectedTaskForInspection.taskId }}
+        </span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">✓ Pre-Pack Quality Clearance</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="selectedTaskForInspection" class="flex flex-col gap-3 py-2 text-xs">
+        <div class="p-3 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 leading-relaxed">
+          Verify physical packaging condition and temperature before releasing picked goods to the Pack Station console.
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs">
+          <div>
+            <span class="text-slate-500 block text-[10px]">SKU Code:</span>
+            <strong class="font-mono text-slate-800 dark:text-slate-200">{{ selectedTaskForInspection.skuCode }}</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[10px]">Picked Quantity:</span>
+            <strong class="font-mono text-slate-800 dark:text-slate-200">{{ selectedTaskForInspection.qty }} units</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[10px]">Staging Location:</span>
+            <strong class="font-mono text-slate-800 dark:text-slate-200">{{ selectedTaskForInspection.toLocation || 'STAGE-LANE-01' }}</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[10px]">Order Reference:</span>
+            <strong class="font-mono text-slate-800 dark:text-slate-200">{{ selectedTaskForInspection.orderId || 'ORD-2026-002' }}</strong>
+          </div>
+        </div>
+
+        <!-- Verification Checklist -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-between">
+            <div>
+              <div class="font-bold text-slate-800 dark:text-slate-200">Packaging Intact</div>
+              <div class="text-[10px] text-slate-500">No dents, tears, or punctures</div>
+            </div>
+            <input type="checkbox" [(ngModel)]="packagingClean" class="w-4 h-4 cursor-pointer" />
+          </div>
+
+          <div class="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-between">
+            <div>
+              <div class="font-bold text-slate-800 dark:text-slate-200">Barcode Scannable</div>
+              <div class="text-[10px] text-slate-500">Label unsmudged and readable</div>
+            </div>
+            <input type="checkbox" [(ngModel)]="barcodeReadable" class="w-4 h-4 cursor-pointer" />
+          </div>
+
+          <div class="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-between">
+            <div>
+              <div class="font-bold text-slate-800 dark:text-slate-200">Inner Seal Intact</div>
+              <div class="text-[10px] text-slate-500">Factory seal untampered</div>
+            </div>
+            <input type="checkbox" [(ngModel)]="sealIntact" class="w-4 h-4 cursor-pointer" />
+          </div>
+
+          <div class="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex flex-col justify-center">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-slate-800 dark:text-slate-200">Cold Chain Temp</span>
+              <span class="text-[10px] font-bold text-emerald-600">&le; -18&deg;C Safe</span>
+            </div>
+            <input type="number" step="0.5" pInputText [(ngModel)]="probeTemperature" class="w-full text-xs font-mono font-bold" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">QA Inspection Notes</label>
+          <textarea
+            [(ngModel)]="inspectionNotes"
+            rows="2"
+            pInputText
+            class="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+          ></textarea>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showInspectionModal = false"></p-button>
+        <p-button
+          label="✓ Approve &amp; Release to Pack Station"
+          severity="success"
+          [disabled]="!packagingClean || !barcodeReadable || !sealIntact"
+          (onClick)="passPrePackQc()"
+        ></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: FLAG DAMAGED ITEM & QUARANTINE DIALOG                              -->
+  <!-- ========================================================================= -->
+  <p-dialog
+    [(visible)]="showDamageModal"
+    [modal]="true"
+    [dismissableMask]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '92vw', maxWidth: '580px' }"
+  >
+    <ng-template pTemplate="header">
+      <div *ngIf="selectedTaskForDamage" class="flex items-center gap-2">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 uppercase tracking-wider border border-rose-200 dark:border-rose-800 font-mono">
+          {{ selectedTaskForDamage.taskId }}
+        </span>
+        <h3 class="text-base font-bold text-rose-700 dark:text-rose-400 m-0">🚨 Flag Damaged Item (Pre-Pack Rejection)</h3>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="content">
+      <div *ngIf="selectedTaskForDamage" class="flex flex-col gap-3 py-2 text-xs">
+        <div class="p-3 rounded-lg bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200 leading-relaxed">
+          <strong>Damage Lockout Enforced:</strong> Flagging this line as damaged will immediately quarantine the defective units and lock the Pack Station from boxing this item into the customer carton.
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Damaged Quantity (Units) <span class="text-rose-500">*</span></label>
+            <input
+              type="number"
+              min="1"
+              [max]="selectedTaskForDamage.qty"
+              pInputText
+              [(ngModel)]="damagedQty"
+              class="w-full text-xs font-mono font-bold text-rose-600"
+            />
+            <span class="text-[10px] text-slate-500">Total Picked: {{ selectedTaskForDamage.qty }} units</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Damage / Defect Classification <span class="text-rose-500">*</span></label>
+            <select [(ngModel)]="damageCategory" class="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-rose-600">
+              <option value="CRUSHED_DENTED_BOX">Crushed / Dented Carton</option>
+              <option value="PUNCTURED_LEAKING">Punctured / Liquid Leakage</option>
+              <option value="BROKEN_FACTORY_SEAL">Tampered / Broken Factory Seal</option>
+              <option value="COLD_CHAIN_SPOILAGE">Temperature Anomaly / Thawed</option>
+              <option value="EXPIRED_BATCH">Expired / Low Residual Shelf Life</option>
+              <option value="FOREIGN_CONTAMINATION">Foreign Particle / Contamination</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Incident Notes &amp; Inspector Observations <span class="text-rose-500">*</span></label>
+          <textarea
+            [(ngModel)]="damageRemarks"
+            rows="2"
+            pInputText
+            placeholder="Describe physical condition, location of damage, fluid leakage, etc."
+            class="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+          ></textarea>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full pt-2">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showDamageModal = false"></p-button>
+        <p-button
+          label="🚨 Quarantine Damaged Units &amp; Lock Pack Station"
+          severity="danger"
+          [disabled]="!damagedQty || damagedQty <= 0 || !damageRemarks"
+          (onClick)="confirmDamageAndQuarantine()"
+        ></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+</div>

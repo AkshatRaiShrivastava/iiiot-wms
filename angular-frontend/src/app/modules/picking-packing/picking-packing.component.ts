@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
@@ -21,6 +21,8 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { DialogModule } from 'primeng/dialog';
 import { TooltipModule } from 'primeng/tooltip';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { BadgeModule } from 'primeng/badge';
 import { QrScannerComponent } from '../../core/components/qr-scanner/qr-scanner.component';
 import { printBoxCartonQrLabel, printLpnQrLabel, printBinIndicatorQrLabel, parseQRCodeData } from '../../core/utils/qr-label-printer';
 
@@ -39,6 +41,8 @@ import { printBoxCartonQrLabel, printLpnQrLabel, printBinIndicatorQrLabel, parse
     InputTextModule,
     DialogModule,
     TooltipModule,
+    ProgressBarModule,
+    BadgeModule,
     QrScannerComponent,
   ],
   templateUrl: './picking-packing.component.html',
@@ -54,6 +58,45 @@ export class PickingPackingComponent implements OnInit {
   activeSubTab: 'PickTasks' | 'MobilePick' | 'PackStation' = 'PickTasks';
   filter: 'All' | 'Pending' | 'In Progress' | 'Complete' | 'Short-Picks' | 'Exceptions' = 'All';
   searchQuery: string = '';
+
+  // --- Oracle MSCA Outbound Packing Workflows ---
+  mscaMode: 'PICK' | 'PACK' | 'UNPACK' | 'SPLIT' | 'CONSOLIDATE' | 'BULK_PACK' = 'PICK';
+  
+  // Pack Task State
+  packTargetLpn: string = 'LPN-OUT-8801';
+  packSku: string = 'SKU-FZ-MEAT-01';
+  packQty: number = 5;
+  packUom: string = 'CS';
+  packSubinventory: string = 'STAGE';
+  packLocator: string = 'STAGE-LANE-01';
+
+  // Unpack Task State
+  unpackSourceLpn: string = 'LPN-TEST-9999';
+  unpackSku: string = 'SKU-FZ-MEAT-01';
+  unpackQty: number = 2;
+  unpackToLocation: string = 'BIN-CHAMBER-01-A01';
+  unpackReason: string = 'Inspection / loose breakdown';
+
+  // Split Task State
+  splitSourceLpn: string = 'LPN-TEST-9999';
+  splitTargetLpn: string = 'LPN-TEST-8888';
+  splitSku: string = 'SKU-FZ-MEAT-01';
+  splitQty: number = 1;
+
+  // Consolidate Task State
+  consParentLpn: string = 'PALLET-EUR-9001';
+  consChildLpnInput: string = 'LPN-OUT-8801';
+  consChildLpns: string[] = ['LPN-OUT-8801', 'LPN-TEST-9999'];
+
+  // Bulk Pack State
+  bulkCriteriaType: 'ORDER' | 'WAVE' | 'CARRIER' = 'ORDER';
+  bulkCriteriaValue: string = 'ORD-2026-001';
+  bulkAutoCartonize: boolean = true;
+
+  // Mobile Operation Feedback
+  mscaLoading: boolean = false;
+  mscaMessage: string = '';
+  mscaError: string = '';
 
   // --- Handheld Mobile RF Pick Simulator State ---
   activeRfTask: PickTask | null = null;
@@ -93,6 +136,7 @@ export class PickingPackingComponent implements OnInit {
   // Step 7: Scan-to-Box Items & Scale Variance State
   cartonScanItems: CartonScanItem[] = [];
   scanItemBarcode: string = '';
+  cartonSearchLpn: string = '';
   scanFeedback: { type: 'success' | 'warn' | 'error'; message: string } | null = null;
   showComplianceLabelModal: boolean = false;
   generatedSscc18: string = '(00) 008901234567890128';
@@ -121,18 +165,52 @@ export class PickingPackingComponent implements OnInit {
   complianceRules: WmsComplianceLabelRule[] = [];
   selectedCustomerTierForLabel: string = 'Gold';
 
+
+
+
+  get hasCartonDamagedHold(): boolean {
+    return this.cartonScanItems.some(i => i.qcStatus === 'DAMAGED_HOLD');
+  }
+
   constructor(
     private wmsService: WmsService,
-    private apiService: ApiService
+    private apiService: ApiService,
+    public router: Router,
+    private route: ActivatedRoute
   ) { }
 
   ngOnInit(): void {
+    this.route.queryParams.subscribe((params) => {
+      const tab = params['tab'];
+      if (tab) {
+        if (['PickTasks', 'MobilePick', 'PackStation'].includes(tab)) {
+          this.activeSubTab = tab as any;
+        } else if (tab === 'pick-tasks' || tab === 'picktasks' || tab === 'picks') {
+          this.activeSubTab = 'PickTasks';
+        } else if (tab === 'mobile-pick' || tab === 'mobile' || tab === 'rf') {
+          this.activeSubTab = 'MobilePick';
+        } else if (tab === 'pack-station' || tab === 'packstation' || tab === 'pack') {
+          this.activeSubTab = 'PackStation';
+        }
+      }
+    });
+    this.wmsService.pickingPackingActiveSubTab$.subscribe((tab) => {
+      if (tab && ['PickTasks', 'MobilePick', 'PackStation'].includes(tab)) {
+        this.activeSubTab = tab;
+      }
+    });
+
     this.wmsService.currentSite$.subscribe((s) => {
       this.currentSite = s;
       this.updateData();
     });
     this.wmsService.pickTasks$.subscribe(() => this.updateData());
-    this.wmsService.cartons$.subscribe((c) => (this.cartons = c));
+    this.wmsService.cartons$.subscribe((c) => {
+      this.cartons = c;
+      if (this.cartons.length > 0 && !this.selectedCartonForPacking) {
+        this.onSelectCarton(this.cartons[0]);
+      }
+    });
     this.loadBoxMasters();
     this.loadComplianceRules();
     this.wmsService.refreshOutboundData();
@@ -360,6 +438,196 @@ export class PickingPackingComponent implements OnInit {
     this.rfErrorMessage = '';
   }
 
+  generateNewLpn(prefix: string = 'LPN-OUT'): string {
+    const timestamp = Date.now().toString().slice(-4);
+    const rand = Math.floor(100 + Math.random() * 900);
+    return `${prefix}-${timestamp}-${rand}`;
+  }
+
+  setMscaMode(mode: 'PICK' | 'PACK' | 'UNPACK' | 'SPLIT' | 'CONSOLIDATE' | 'BULK_PACK'): void {
+    this.mscaMode = mode;
+    this.mscaMessage = '';
+    this.mscaError = '';
+  }
+
+  async executeMobilePack(): Promise<void> {
+    if (!this.packTargetLpn || !this.packSku || !this.packQty || this.packQty <= 0) {
+      this.mscaError = 'Please specify Target LPN, SKU, and positive Quantity.';
+      this.playAudioBuzz();
+      return;
+    }
+    this.mscaLoading = true;
+    this.mscaError = '';
+    try {
+      const res = await this.apiService.mobilePack({
+        targetLpn: this.packTargetLpn.trim(),
+        skuCode: this.packSku.trim(),
+        qty: Number(this.packQty),
+        uom: this.packUom || 'CS',
+        fromLocation: this.packLocator,
+        operatorName: this.wmsService.currentUser?.username || 'RF-PACKER',
+        site: this.currentSite
+      });
+      if (res && res.success) {
+        this.playAudioSuccessFanfare();
+        this.mscaMessage = `SUCCESS: Packed ${res.totalUnitsPacked || this.packQty} units into ${res.cartonId}. Total Wt: ${res.currentWeightKg?.toFixed(2)} kg.`;
+        this.rfLog.unshift({
+          time: new Date().toLocaleTimeString(),
+          msg: `PACK: ${this.packQty}x ${this.packSku} into ${this.packTargetLpn}`,
+          type: 'success'
+        });
+      } else {
+        throw new Error(res?.message || 'Pack operation rejected by server.');
+      }
+    } catch (err: any) {
+      this.playAudioBuzz();
+      this.mscaError = err?.message || 'Failed to execute mobile pack task.';
+    } finally {
+      this.mscaLoading = false;
+    }
+  }
+
+  async executeMobileUnpack(): Promise<void> {
+    if (!this.unpackSourceLpn || !this.unpackSku || !this.unpackQty || this.unpackQty <= 0) {
+      this.mscaError = 'Please specify Source LPN, SKU, and Quantity to unpack.';
+      this.playAudioBuzz();
+      return;
+    }
+    this.mscaLoading = true;
+    this.mscaError = '';
+    try {
+      const res = await this.apiService.mobileUnpack({
+        sourceLpn: this.unpackSourceLpn.trim(),
+        skuCode: this.unpackSku.trim(),
+        qty: Number(this.unpackQty),
+        toLocation: this.unpackToLocation || 'STAGE-LANE-01',
+        reason: this.unpackReason || 'Loose item extraction',
+        operatorName: this.wmsService.currentUser?.username || 'RF-PACKER',
+        site: this.currentSite
+      });
+      if (res && res.success) {
+        this.playAudioSuccessFanfare();
+        this.mscaMessage = `SUCCESS: Unpacked ${this.unpackQty} units of ${this.unpackSku} from ${res.cartonId}. Loose items moved to ${this.unpackToLocation}.`;
+        this.rfLog.unshift({
+          time: new Date().toLocaleTimeString(),
+          msg: `UNPACK: ${this.unpackQty}x ${this.unpackSku} extracted from ${this.unpackSourceLpn}`,
+          type: 'success'
+        });
+      } else {
+        throw new Error(res?.message || 'Unpack operation rejected by server.');
+      }
+    } catch (err: any) {
+      this.playAudioBuzz();
+      this.mscaError = err?.message || 'Failed to execute mobile unpack task.';
+    } finally {
+      this.mscaLoading = false;
+    }
+  }
+
+  async executeMobileSplit(): Promise<void> {
+    if (!this.splitSourceLpn || !this.splitTargetLpn || !this.splitSku || !this.splitQty || this.splitQty <= 0) {
+      this.mscaError = 'Please specify Source LPN, Target LPN, SKU, and Split Quantity.';
+      this.playAudioBuzz();
+      return;
+    }
+    this.mscaLoading = true;
+    this.mscaError = '';
+    try {
+      const res = await this.apiService.mobileSplit({
+        sourceLpn: this.splitSourceLpn.trim(),
+        targetLpn: this.splitTargetLpn.trim(),
+        skuCode: this.splitSku.trim(),
+        splitQty: Number(this.splitQty),
+        operatorName: this.wmsService.currentUser?.username || 'RF-PACKER',
+        site: this.currentSite
+      });
+      if (res && res.success) {
+        this.playAudioSuccessFanfare();
+        this.mscaMessage = `SUCCESS: Split ${this.splitQty} units of ${this.splitSku} from ${this.splitSourceLpn} into ${res.cartonId}.`;
+        this.rfLog.unshift({
+          time: new Date().toLocaleTimeString(),
+          msg: `SPLIT: ${this.splitQty}x ${this.splitSku} from ${this.splitSourceLpn} -> ${this.splitTargetLpn}`,
+          type: 'success'
+        });
+      } else {
+        throw new Error(res?.message || 'Split operation rejected by server.');
+      }
+    } catch (err: any) {
+      this.playAudioBuzz();
+      this.mscaError = err?.message || 'Failed to execute mobile split task.';
+    } finally {
+      this.mscaLoading = false;
+    }
+  }
+
+  async executeMobileConsolidate(): Promise<void> {
+    if (!this.consParentLpn || !this.consChildLpnInput) {
+      this.mscaError = 'Please specify Master / Parent LPN and Child LPN to nest.';
+      this.playAudioBuzz();
+      return;
+    }
+    this.mscaLoading = true;
+    this.mscaError = '';
+    try {
+      const res = await this.apiService.nestLpn(this.consParentLpn.trim(), this.consChildLpnInput.trim(), this.currentSite, this.wmsService.currentUser?.username || 'RF-PACKER');
+      if (res && res.success !== false) {
+        this.playAudioSuccessFanfare();
+        if (!this.consChildLpns.includes(this.consChildLpnInput.trim())) {
+          this.consChildLpns.push(this.consChildLpnInput.trim());
+        }
+        this.mscaMessage = `SUCCESS: Nested child LPN ${this.consChildLpnInput} under Master Parent ${this.consParentLpn}. Multi-level nesting active.`;
+        this.rfLog.unshift({
+          time: new Date().toLocaleTimeString(),
+          msg: `CONSOLIDATE: Nested ${this.consChildLpnInput} -> ${this.consParentLpn}`,
+          type: 'success'
+        });
+        this.consChildLpnInput = '';
+      } else {
+        throw new Error(res?.message || 'Nesting operation failed.');
+      }
+    } catch (err: any) {
+      this.playAudioBuzz();
+      this.mscaError = err?.message || 'Failed to consolidate LPNs.';
+    } finally {
+      this.mscaLoading = false;
+    }
+  }
+
+  async executeMobileBulkPack(): Promise<void> {
+    if (!this.bulkCriteriaValue) {
+      this.mscaError = 'Please specify Criteria Value (Order ID, Wave ID, or Carrier).';
+      this.playAudioBuzz();
+      return;
+    }
+    this.mscaLoading = true;
+    this.mscaError = '';
+    try {
+      const res = await this.apiService.mobileBulkPack({
+        criteriaType: this.bulkCriteriaType,
+        criteriaValue: this.bulkCriteriaValue.trim(),
+        autoCartonize: this.bulkAutoCartonize,
+        site: this.currentSite,
+        operatorName: this.wmsService.currentUser?.username || 'RF-PACKER'
+      });
+      if (res && res.success) {
+        this.playAudioSuccessFanfare();
+        this.mscaMessage = `SUCCESS: Bulk Pack completed. ${res.totalUnitsPacked || 0} units allocated into containers. Status: ${res.status}.`;
+        this.rfLog.unshift({
+          time: new Date().toLocaleTimeString(),
+          msg: `BULK PACK: ${this.bulkCriteriaType}=${this.bulkCriteriaValue} completed`,
+          type: 'success'
+        });
+      } else {
+        throw new Error(res?.message || 'Bulk pack failed.');
+      }
+    } catch (err: any) {
+      this.playAudioBuzz();
+      this.mscaError = err?.message || 'Failed to execute bulk pack operation.';
+    } finally {
+      this.mscaLoading = false;
+    }
+  }
+
   // --- Short-Pick Exception Handling & Automated Cycle Count Generation ---
   openShortPickModal(): void {
     if (!this.activeRfTask) return;
@@ -443,6 +711,16 @@ export class PickingPackingComponent implements OnInit {
     }
   }
 
+  getPickStatusSeverity(status?: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    switch ((status || '').toLowerCase()) {
+      case 'complete': return 'success';
+      case 'shortcomplete': return 'danger';
+      case 'in progress': return 'info';
+      case 'pending': return 'warn';
+      default: return 'secondary';
+    }
+  }
+
   // --- Sound Effects using HTML5 Web Audio API ---
   private playAudioBeep(frequency: number, durationMs: number): void {
     try {
@@ -483,33 +761,143 @@ export class PickingPackingComponent implements OnInit {
   }
 
   // --- Pack Station & Dual Scale Weighing ---
-  onSelectCarton(c: CartonItem): void {
+  async onSelectCarton(c: CartonItem): Promise<void> {
     this.selectedCartonForPacking = c;
-    this.scaleGrossWeightKg = c.expectedWeightKg || 24.50;
+    this.generatedSscc18 = `(00) 008901234567${Math.floor(100000 + Math.random() * 900000)}`;
 
-    // Populate carton scan checklist items
-    this.cartonScanItems = [
-      { id: '1', skuCode: 'SKU-COLD-01', skuDescription: 'Cold-Chain Vaccine Vial Batch', targetQty: 4, scannedQty: 4, unitWeightKg: 2.50, status: 'PACKED' },
-      { id: '2', skuCode: 'SKU-FROZEN-02', skuDescription: 'Sterile Syringe Packs (Box 50)', targetQty: 5, scannedQty: 3, unitWeightKg: 1.80, status: 'IN_PACKING' },
-      { id: '3', skuCode: 'SKU-DRY-03', skuDescription: 'Saline Infusion Solution 500ml', targetQty: 2, scannedQty: 0, unitWeightKg: 2.10, status: 'PENDING' }
-    ];
-    this.scanFeedback = null;
+    // Dynamically fetch actual picked items from staging lanes for this order from backend API!
+    try {
+      const checklist = await this.apiService.getPackStationChecklist(c.orderId);
+      if (checklist && checklist.items && checklist.items.length > 0) {
+        this.cartonScanItems = checklist.items.map(item => {
+          const isCartonVerified = c.visionStatus === 'Verified';
+          const qty = item.packedQty && item.packedQty > 0 ? item.packedQty : (isCartonVerified ? item.targetQty : 0);
+          return {
+            id: item.id,
+            skuCode: item.skuCode,
+            skuDescription: item.skuDescription,
+            targetQty: item.targetQty,
+            scannedQty: qty,
+            unitWeightKg: item.unitWeightKg || 1.5,
+            status: (qty >= item.targetQty && item.targetQty > 0) ? 'PACKED' : (qty > 0 ? 'IN_PACKING' : 'PENDING')
+          };
+        });
+      } else {
+        const isCartonVerified = c.visionStatus === 'Verified';
+        this.cartonScanItems = [
+          { id: '1', skuCode: 'SKU-FZ-MEAT-01', skuDescription: 'Frozen Meat Cut A1 (20kg Box)', targetQty: 1, scannedQty: isCartonVerified ? 1 : 0, unitWeightKg: 18.8, status: isCartonVerified ? 'PACKED' : 'PENDING' }
+        ];
+      }
+    } catch {
+      const isCartonVerified = c.visionStatus === 'Verified';
+      this.cartonScanItems = [
+        { id: '1', skuCode: 'SKU-FZ-MEAT-01', skuDescription: 'Frozen Meat Cut A1 (20kg Box)', targetQty: 1, scannedQty: isCartonVerified ? 1 : 0, unitWeightKg: 18.8, status: isCartonVerified ? 'PACKED' : 'PENDING' }
+      ];
+    }
+
+    // Inspect pre-pack QC status from PickTasks to prevent packing damaged lines!
+    this.cartonScanItems.forEach(item => {
+      const matchingPick = this.wmsService.pickTasks.find(p =>
+        (p.orderId === c.orderId || p.waveId === c.orderId || !p.orderId) &&
+        p.skuCode.toUpperCase() === item.skuCode.toUpperCase()
+      );
+      if (matchingPick) {
+        item.qcStatus = matchingPick.prePackQcStatus || 'PENDING';
+        item.damageReason = matchingPick.prePackQcDamageReason;
+        item.damagedQty = matchingPick.prePackQcDamagedQty;
+      } else {
+        item.qcStatus = 'PASSED';
+      }
+    });
+
+    // Sync IoT scale weight to match theoretical weight of packed contents + tare
+    this.scaleGrossWeightKg = Number(this.theoreticalWeightKg.toFixed(2));
+
+    if (this.hasCartonDamagedHold) {
+      this.scanFeedback = {
+        type: 'error',
+        message: '🚨 PRE-PACK QC ALERT: Damaged item detected in this order! Damaged units are locked on HOLD and cannot be packed.'
+      };
+    } else {
+      this.scanFeedback = null;
+    }
+  }
+
+  onResetCartonToEmpty(): void {
+    this.cartonScanItems.forEach(i => {
+      i.scannedQty = 0;
+      i.status = 'PENDING';
+    });
+    this.scaleGrossWeightKg = Number((this.scaleTareWeightKg || 1.20).toFixed(2));
+    this.playAudioBeep(600, 100);
+    this.scanFeedback = {
+      type: 'warn',
+      message: 'Carton contents cleared. Box tared to 1.20 kg. Ready for scan-to-box item induction.'
+    };
+  }
+
+  onPackSingleUnit(item: CartonScanItem): void {
+    if (item.qcStatus === 'DAMAGED_HOLD') {
+      this.playAudioBuzz();
+      this.scanFeedback = {
+        type: 'error',
+        message: `🚨 CANNOT PACK: ${item.skuCode} is on DAMAGED_HOLD in Pre-Pack QC!`
+      };
+      return;
+    }
+    if (item.scannedQty < item.targetQty) {
+      item.scannedQty++;
+      item.status = item.scannedQty >= item.targetQty ? 'PACKED' : 'IN_PACKING';
+      this.scaleGrossWeightKg = Number(this.theoreticalWeightKg.toFixed(2));
+      this.playAudioBeep(880, 100);
+      this.scanFeedback = {
+        type: 'success',
+        message: `Packed: ${item.skuCode} (+1 unit into box). [${item.scannedQty}/${item.targetQty}]`
+      };
+    }
+  }
+
+  onUnpackSingleUnit(item: CartonScanItem): void {
+    if (item.scannedQty > 0) {
+      item.scannedQty--;
+      item.status = item.scannedQty === 0 ? 'PENDING' : 'IN_PACKING';
+      this.scaleGrossWeightKg = Number(this.theoreticalWeightKg.toFixed(2));
+      this.playAudioBeep(650, 80);
+      this.scanFeedback = {
+        type: 'warn',
+        message: `Removed: ${item.skuCode} (-1 unit from box). [${item.scannedQty}/${item.targetQty}]`
+      };
+    }
   }
 
   onScanItemBarcode(): void {
-    const code = this.scanItemBarcode.trim().toUpperCase();
-    if (!code) return;
+    const rawCode = this.scanItemBarcode.trim();
+    if (!rawCode) return;
+    const code = rawCode.toUpperCase();
 
+    // Match by exact SKU, substring, item ID, or description
     const matched = this.cartonScanItems.find(i =>
       i.skuCode.toUpperCase() === code ||
-      code.includes(i.skuCode.toUpperCase())
+      code.includes(i.skuCode.toUpperCase()) ||
+      i.skuCode.toUpperCase().includes(code) ||
+      (i.id && i.id.toUpperCase() === code)
     );
 
     if (matched) {
+      if (matched.qcStatus === 'DAMAGED_HOLD') {
+        this.playAudioBuzz();
+        this.scanFeedback = {
+          type: 'error',
+          message: `🚨 CANNOT PACK DAMAGED ITEM: ${matched.skuCode} is on DAMAGED_HOLD in Pre-Pack QC (${matched.damageReason || 'Quarantined'}). Item is locked from packing!`
+        };
+        this.scanItemBarcode = '';
+        return;
+      }
+
       if (matched.scannedQty < matched.targetQty) {
         matched.scannedQty++;
         matched.status = matched.scannedQty >= matched.targetQty ? 'PACKED' : 'IN_PACKING';
-        this.scaleGrossWeightKg = Number((this.theoreticalWeightKg + 0.1).toFixed(2));
+        this.scaleGrossWeightKg = Number(this.theoreticalWeightKg.toFixed(2));
         this.playAudioBeep(880, 100);
         this.scanFeedback = {
           type: 'success',
@@ -519,30 +907,42 @@ export class PickingPackingComponent implements OnInit {
         this.playAudioBeep(440, 150);
         this.scanFeedback = {
           type: 'warn',
-          message: `${matched.skuCode} is already fully packed for this container!`
+          message: `${matched.skuCode} is already fully packed for this container (${matched.scannedQty}/${matched.targetQty})!`
         };
       }
     } else {
       this.playAudioBuzz();
       this.scanFeedback = {
         type: 'error',
-        message: `Mismatched Item Barcode: "${code}" does not belong to carton ${this.selectedCartonForPacking?.cartonId}!`
+        message: `Mismatched Item Barcode: "${rawCode}" does not belong to carton ${this.selectedCartonForPacking?.cartonId}! (Order: ${this.selectedCartonForPacking?.orderId})`
       };
     }
     this.scanItemBarcode = '';
   }
 
   onAutoPackAllItems(): void {
-    this.cartonScanItems.forEach(i => {
+    const damaged = this.cartonScanItems.filter(i => i.qcStatus === 'DAMAGED_HOLD');
+    const packable = this.cartonScanItems.filter(i => i.qcStatus !== 'DAMAGED_HOLD');
+
+    packable.forEach(i => {
       i.scannedQty = i.targetQty;
       i.status = 'PACKED';
     });
     this.scaleGrossWeightKg = Number(this.theoreticalWeightKg.toFixed(2));
-    this.playAudioSuccessFanfare();
-    this.scanFeedback = {
-      type: 'success',
-      message: 'All carton SKU lines successfully scanned, verified, and sealed!'
-    };
+
+    if (damaged.length > 0) {
+      this.playAudioBuzz();
+      this.scanFeedback = {
+        type: 'warn',
+        message: `Auto-packed ${packable.length} verified item(s). Skipped ${damaged.length} DAMAGED line(s) held in quarantine!`
+      };
+    } else {
+      this.playAudioSuccessFanfare();
+      this.scanFeedback = {
+        type: 'success',
+        message: 'All carton SKU lines successfully scanned, verified, and sealed!'
+      };
+    }
   }
 
   openComplianceLabelModal(carton: CartonItem): void {
@@ -558,6 +958,11 @@ export class PickingPackingComponent implements OnInit {
   }
 
   async onWeighAndPackCarton(cartonId: string): Promise<void> {
+    if (this.hasCartonDamagedHold) {
+      this.playAudioBuzz();
+      alert('🚨 PACKING BLOCKED: Cannot seal carton! One or more lines failed Pre-Pack QC and are flagged DAMAGED_HOLD. Remove or replace damaged units first.');
+      return;
+    }
     await this.wmsService.packCarton(cartonId, this.scaleGrossWeightKg, this.packOperator);
     this.playAudioSuccessFanfare();
   }
@@ -572,7 +977,8 @@ export class PickingPackingComponent implements OnInit {
         customerId: carton.clientName,
         carrier: 'Apex Cold Logistics',
         orderId: carton.orderId,
-        sscc18: `(00)0085000${Math.floor(10000000000 + Math.random() * 90000000000)}`,
+        cartonId: carton.cartonId,
+        sscc18: this.generatedSscc18 || `(00)0085000${Math.floor(10000000000 + Math.random() * 90000000000)}`,
         destinationZip: '421302',
         skuCode: carton.cartonType,
         lotNumber: 'LOT-2026-X'
@@ -589,19 +995,33 @@ export class PickingPackingComponent implements OnInit {
           CARTON_ID: carton.cartonId,
           ORDER_ID: carton.orderId,
           CLIENT_NAME: carton.clientName,
-          WEIGHT_KG: String(carton.actualWeightKg || carton.expectedWeightKg),
+          WEIGHT_KG: String(this.scaleGrossWeightKg || carton.actualWeightKg || carton.expectedWeightKg),
           BOX_TYPE: carton.cartonType,
           STAGING_LOC: 'STAGE-LANE-01',
           DATE: new Date().toISOString().substring(0, 10),
         },
       });
 
+      // 3. Trigger Browser / Thermal Print Window for physical output or PDF save
+      await printBoxCartonQrLabel({
+        boxId: carton.cartonId,
+        boxType: carton.cartonType,
+        orderNumber: carton.orderId,
+        carrier: 'Apex Cold Logistics',
+        trackingNumber: `TRK-EXP-${Math.floor(10000000 + Math.random() * 90000000)}`,
+        scaleWeightKg: this.scaleGrossWeightKg || carton.actualWeightKg,
+        expectedWeightKg: this.theoreticalWeightKg || carton.expectedWeightKg,
+        variancePass: this.isWeightWithinTolerance,
+        destinationCity: 'Thane CFS (Stop 1)',
+      });
+
       if (result && result.success) {
         this.printFeedbackMessage = `Dispatched ${compliance?.formatType || 'GS1'} Compliance Label to ${result.printerIp || 'Outbound Packing Zebra Printer'}`;
         this.playAudioBeep(880, 150);
       } else {
-        this.printFeedbackMessage = compliance?.message || result?.message || 'Print dispatch simulation completed.';
+        this.printFeedbackMessage = compliance?.message || result?.message || 'Print dispatch simulation completed & browser print opened.';
       }
+      this.wmsService.taskConfirmationService.taskDone('Label Printed', `Compliant shipping label printed for ${carton.cartonId}`);
     } catch (err: any) {
       this.printFeedbackMessage = err?.message || 'Print error.';
     } finally {
@@ -610,9 +1030,58 @@ export class PickingPackingComponent implements OnInit {
     }
   }
 
+  onScanCartonLpnDetected(code: string): void {
+    const parsed = parseQRCodeData(code);
+    const lpn = (parsed['BOX'] || parsed['LPN'] || parsed['RAW'] || code).trim();
+    this.cartonSearchLpn = lpn;
+    this.onSearchAndLoadCartonLpn();
+  }
+
+  onSearchAndLoadCartonLpn(): void {
+    const term = this.cartonSearchLpn.trim().toUpperCase();
+    if (!term) return;
+
+    const found = this.cartons.find(c =>
+      c.cartonId.toUpperCase() === term ||
+      c.cartonId.toUpperCase().includes(term) ||
+      (c.orderId && c.orderId.toUpperCase() === term)
+    );
+
+    if (found) {
+      this.onSelectCarton(found);
+      this.playAudioBeep(880, 120);
+      this.scanFeedback = {
+        type: 'success',
+        message: `Camera scan recognized Carton LPN: Loaded ${found.cartonId} (${found.orderId})`
+      };
+    } else {
+      this.playAudioBuzz();
+      alert(`Carton LPN "${term}" not found in packing queue!`);
+    }
+    this.cartonSearchLpn = '';
+  }
+
   onScanSkuQrDetected(code: string): void {
     const parsed = parseQRCodeData(code);
-    this.scanItemBarcode = parsed['SKU'] || parsed['RAW'] || code.trim();
+    const scannedVal = (parsed['SKU'] || parsed['RAW'] || code).trim();
+
+    // Check if the scanned barcode is actually a Carton LPN instead of an item SKU
+    const matchingCarton = this.cartons.find(c =>
+      c.cartonId.toUpperCase() === scannedVal.toUpperCase()
+    );
+
+    if (matchingCarton) {
+      this.onSelectCarton(matchingCarton);
+      this.playAudioBeep(880, 150);
+      this.scanFeedback = {
+        type: 'success',
+        message: `Camera scan recognized Carton LPN: Loaded ${matchingCarton.cartonId}`
+      };
+      return;
+    }
+
+    // Otherwise, treat as Item SKU barcode to pack into the box
+    this.scanItemBarcode = scannedVal;
     this.onScanItemBarcode();
   }
 
@@ -657,4 +1126,7 @@ export class PickingPackingComponent implements OnInit {
     });
     this.wmsService.taskConfirmationService.taskDone('Bin QR Printed', `Bin Indicator QR label generated for ${pt.fromLocation}`);
   }
+
+
+
 }

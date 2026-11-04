@@ -166,6 +166,7 @@ public class SkuItem : AuditableEntity
     public string Description { get; set; } = string.Empty;
     public string ClientId { get; set; } = string.Empty;
     public string ClientName { get; set; } = string.Empty;
+    public string? OrderType { get; set; } = "Standard";
     public string Presentation { get; set; } = string.Empty;
     public string Uom { get; set; } = string.Empty;
     public string? CompanyId { get; set; } = "COMP-1000";
@@ -204,13 +205,48 @@ public class SkuItem : AuditableEntity
     [JsonPropertyName("unit_volume")]
     public double? UnitVolume { get; set; }
 
+    // Container Item Attributes & Carton Groups (Oracle WMS Packaging)
+    public bool IsContainer { get; set; } = false;
+    public string? CartonGroup { get; set; } // e.g. "CUST_A_PACK", "STANDARD_CARTONS", "HEAVY_DUTY_PALLETS"
+    public string? ContainerType { get; set; } // "BOX", "PALLET", "TOTE", "BAG"
+    public double? InteriorVolumeM3 { get; set; }
+    public double? MaxWeightCapacityKg { get; set; }
+
     [JsonPropertyName("conversion_factor")]
     public double? ConversionFactor { get; set; } = 25.0;
 
+    // 35 Standard Regulatory SKU Fields & Packaging Hierarchy
+    public string? HsnCode { get; set; }
+    public double? GstPct { get; set; }
+    public double? UnitNetWtKg { get; set; }
+    public int? UnitsPerCase { get; set; } = 20;
+    public int? CasesPerPallet { get; set; } = 50;
+    public int? UnitsPerPallet { get; set; } = 1000;
+    public double? CaseGrossWtKg { get; set; }
+    public string? CaseDimsLxWxHCm { get; set; }
+    public double? StorageMinC { get; set; }
+    public double? StorageMaxC { get; set; }
+    public string? AllowedZones { get; set; }
+    public int? ShelfLifeDays { get; set; }
+    public double? MinRslAtReceiptPct { get; set; }
+    public string? RotationRule { get; set; } = "FEFO";
+    public bool LotTracked { get; set; } = true;
+    public bool SerialTracked { get; set; } = false;
+    public string? HazmatClass { get; set; } = "Non-Hazmat";
+    public string? UnNumber { get; set; }
+    public bool Fragile { get; set; } = false;
+    public string? Ean13Barcode { get; set; }
+    public bool RfidTagEnabled { get; set; } = false;
+    public string? AbcClass { get; set; } = "A";
+    public int? MinQty { get; set; } = 50;
+    public int? MaxQty { get; set; } = 5000;
+    public int? ReorderQty { get; set; } = 200;
+    public string? StockedAt { get; set; } = "WH-BHW";
+
     [NotMapped]
-    public double? PalletQty { get; set; } = 100.0;
+    public double? PalletQty { get => UnitsPerPallet ?? 100.0; set => UnitsPerPallet = (int?)value; }
     [NotMapped]
-    public double? CaseQty { get; set; } = 20.0;
+    public double? CaseQty { get => UnitsPerCase ?? 20.0; set => UnitsPerCase = (int?)value; }
 }
 
 public class FuaItem : AuditableEntity
@@ -486,6 +522,7 @@ public class WaveItem : AuditableEntity
     public int ShortPickCount { get; set; }
     public string Eta { get; set; } = string.Empty;
     public string Status { get; set; } = "Unallocated";
+    public string? OrderType { get; set; } = "Standard";
     public string AutoReleaseTime { get; set; } = string.Empty;
     public string? TemplateId { get; set; }
     public string PickSlipGroupingRule { get; set; } = "ZONE_PICK";
@@ -511,6 +548,7 @@ public class OrderItem : AuditableEntity
     public string? Carrier { get; set; }
     public string? DestinationCity { get; set; }
     public string? ShipToAddress { get; set; }
+    public string? OrderType { get; set; } = "Standard";
     public string? ShipMethod { get; set; }
     public string? DeliveryId { get; set; }
     public string? ShipSetCode { get; set; }
@@ -574,6 +612,7 @@ public class WmsCartonBoxMaster
     public decimal MaxVolumeM3 { get; set; }
     public decimal MaxWeightCapacityKg { get; set; }
     public decimal TareWeightKg { get; set; } = 0.1000m;
+    public string? CartonGroup { get; set; }
     public string Status { get; set; } = "Active";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public string? CreatedBy { get; set; }
@@ -614,6 +653,13 @@ public class PickTask : AuditableEntity
     public string? CycleCountTaskId { get; set; }
     public string? PackagingLevel { get; set; } = "Piece";
     public string? RequiredSkill { get; set; }
+    public string? SuggestedBoxCode { get; set; }
+    public string? PrePackQcStatus { get; set; } = "PENDING";
+    public string? PrePackQcAuditedBy { get; set; }
+    public DateTime? PrePackQcAuditedAt { get; set; }
+    public string? PrePackQcDamageReason { get; set; }
+    public double? PrePackQcDamagedQty { get; set; }
+    public string? PrePackQcRemarks { get; set; }
 }
 
 [Table("WmsWaveTemplates")]
@@ -708,6 +754,7 @@ public class CartonItem : AuditableEntity
     public string PackedBy { get; set; } = string.Empty;
     public string VisionStatus { get; set; } = "Pending";
     public string? SealedAt { get; set; }
+    public string? Site { get; set; }
     public List<CartonLineItem> Items { get; set; } = new();
 }
 
@@ -719,7 +766,11 @@ public class CartonLineItem
     public string? OrderLineId { get; set; }
     public string SkuCode { get; set; } = string.Empty;
     public string? SkuDescription { get; set; }
+    public double TargetQty { get; set; }
     public double PackedQty { get; set; }
+    public double UnitWeightKg { get; set; }
+    public double TotalWeightKg { get; set; }
+    public string Status { get; set; } = "PACKED";
     public string? LotNumber { get; set; }
     public string? SerialNumbers { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -752,8 +803,105 @@ public class WmsPickingRule
     public string Site { get; set; } = "CFS Bhiwandi";
     public bool IsActive { get; set; } = true;
     public string? RestrictionsJson { get; set; }
+    public string SortCriteriaPrimary { get; set; } = "FIFO"; // FEFO, FIFO, LIFO, PICK_VELOCITY
+    public string? SortCriteriaSecondary { get; set; }
+    public string ConsistencyConstraint { get; set; } = "ALLOW_MULTI_LOT"; // SINGLE_LOT_ONLY, SINGLE_BIN_ONLY, ALLOW_MULTI_LOT
+    public string? ZoneRestriction { get; set; }
+    public double? RequiredTemperatureMin { get; set; }
+    public double? RequiredTemperatureMax { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public string? CreatedBy { get; set; }
+}
+
+[Table("WmsStrategyAssignments")]
+public class WmsStrategyAssignment : AuditableEntity
+{
+    public string Id { get; set; } = string.Empty;
+    public string AssignmentCode { get; set; } = string.Empty;
+    public int Priority { get; set; } = 10;
+    public string? CustomerTier { get; set; }
+    public string? ItemCategory { get; set; }
+    public string? OrderType { get; set; }
+    public string StrategyId { get; set; } = string.Empty;
+    public string StrategyCode { get; set; } = string.Empty;
+    public string Site { get; set; } = "CFS Bhiwandi";
+    public string? Description { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+public class PickingRuleSimulateRequestDto
+{
+    public string? Site { get; set; } = "CFS Bhiwandi";
+    public string SkuCode { get; set; } = string.Empty;
+    public double RequestedQty { get; set; }
+    public string? CustomerTier { get; set; }
+    public string? ItemCategory { get; set; }
+    public string? OrderType { get; set; }
+    public string? RequiredLotNumber { get; set; }
+    public string? ZoneRestriction { get; set; }
+    public string? CustomSortCriteria { get; set; }
+    public string? CustomConsistency { get; set; }
+}
+
+public class PickingRuleSimulateResultDto
+{
+    public string Site { get; set; } = "CFS Bhiwandi";
+    public string SkuCode { get; set; } = string.Empty;
+    public string SkuDescription { get; set; } = string.Empty;
+    public double RequestedQty { get; set; }
+    public string MatchedStrategyCode { get; set; } = string.Empty;
+    public string MatchedStrategyName { get; set; } = string.Empty;
+    public string AppliedRuleCode { get; set; } = string.Empty;
+    public string AppliedRuleName { get; set; } = string.Empty;
+    public string SortCriteriaPrimary { get; set; } = string.Empty;
+    public string ConsistencyConstraint { get; set; } = string.Empty;
+    public string? ZoneRestriction { get; set; }
+    public double TotalAvailableQty { get; set; }
+    public double AllocatableQty { get; set; }
+    public double ShortageQty { get; set; }
+    public bool SingleLotSatisfied { get; set; }
+    public string Status { get; set; } = "SUCCESS";
+    public string Message { get; set; } = string.Empty;
+    public List<SimulatedPickDetailDto> SimulatedPicks { get; set; } = new();
+}
+
+public class SimulatedPickDetailDto
+{
+    public string FuaId { get; set; } = string.Empty;
+    public string LpnCode { get; set; } = string.Empty;
+    public string LotNumber { get; set; } = string.Empty;
+    public string BinLocation { get; set; } = string.Empty;
+    public string Zone { get; set; } = string.Empty;
+    public double AvailableQty { get; set; }
+    public double AllocatedQty { get; set; }
+    public string? ExpiryDate { get; set; }
+    public string? PackagingLevel { get; set; }
+    public string MaterialStatus { get; set; } = "Clean_Available";
+}
+
+public class PackStationChecklistDto
+{
+    public string OrderId { get; set; } = string.Empty;
+    public string OrderNumber { get; set; } = string.Empty;
+    public string ClientName { get; set; } = string.Empty;
+    public string StagingLane { get; set; } = "STAGE-LANE-01";
+    public List<PackStationChecklistItemDto> Items { get; set; } = new();
+}
+
+public class PackStationChecklistItemDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string SkuCode { get; set; } = string.Empty;
+    public string SkuDescription { get; set; } = string.Empty;
+    public double TargetQty { get; set; }
+    public double PickedQty { get; set; }
+    public double PackedQty { get; set; }
+    public double RemainingQty => Math.Max(0, PickedQty - PackedQty);
+    public string Uom { get; set; } = "Units";
+    public double UnitWeightKg { get; set; }
+    public string? SourceLpn { get; set; }
+    public string? LotNumber { get; set; }
+    public string Status { get; set; } = "PENDING";
 }
 
 public class LpnShipRequest
@@ -1182,6 +1330,18 @@ public class LocationNode : AuditableEntity
     public double? MaxWeightKg { get; set; }
     public string? DimensionalFitStatus { get; set; }
     public double? TargetTempSetpoint { get; set; }
+
+    // Standard Zone Master Fields
+    public string? ZoneCode { get; set; }
+    public string? ZoneName { get; set; }
+    public string? WarehouseCode { get; set; }
+    public string? BuildingCode { get; set; }
+    public string? TempClass { get; set; }
+    public double? SetpointC { get; set; }
+    public double? AlarmLowC { get; set; }
+    public double? AlarmHighC { get; set; }
+    public double? RhMaxPct { get; set; }
+    public string? Status { get; set; } = "Active";
 }
 
 public class WarehouseOrganization : AuditableEntity
@@ -1198,6 +1358,7 @@ public class WarehouseOrganization : AuditableEntity
     public string LpnPrefix { get; set; } = "LPN-BHW";
     public string LocatorControl { get; set; } = "Prespecified";
     public string WmsEnabled { get; set; } = "Yes";
+    public string EnableCartonization { get; set; } = "Controlled at Subinventory"; // "Controlled at Subinventory", "Globally Enabled", "Disabled"
     public string CompanyId { get; set; } = "COMP-1000";
     public string BusinessUnitId { get; set; } = "BU-100";
     public string ParentWarehouseId { get; set; } = "WH-MAIN-01";
@@ -1214,6 +1375,7 @@ public class Subinventory : AuditableEntity
     public string Type { get; set; } = "Storage";
     public string DefaultCostGroup { get; set; } = "COLD-STD";
     public string LocatorControlled { get; set; } = "Yes";
+    public bool EnableCartonization { get; set; } = true;
     public string? Status { get; set; } = "Active";
 }
 
@@ -1414,10 +1576,12 @@ public class DriverItem : AuditableEntity
 
 public class RegionConfig : AuditableEntity
 {
-    public string Id { get; set; } = string.Empty;
+    public string Id { get; set; } = string.Empty; // Region_ID (e.g. RG01)
     public string RegionName { get; set; } = string.Empty;
-    public string GstStateCode { get; set; } = string.Empty;
-    public string Country { get; set; } = string.Empty;
+    public string StateName { get; set; } = string.Empty; // State_Name
+    public string GstStateCode { get; set; } = string.Empty; // GST_State_Code
+    public string VehiclePrefix { get; set; } = string.Empty; // Vehicle_Prefix
+    public string Country { get; set; } = "India";
     public string Status { get; set; } = "Active";
 }
 
@@ -1770,4 +1934,119 @@ public class SupplierDebitNoteItem : AuditableEntity
     public bool Selected { get; set; } = true;
 }
 
+
+
+
+// =========================================================================================
+// ORACLE WMS CARTONIZATION & PACKING EXTENDED ENTITIES
+// =========================================================================================
+
+[Table("WmsContainerLoadRelationships")]
+public class WmsContainerLoadRelationship : AuditableEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    public string SkuCode { get; set; } = string.Empty;
+    public string? SkuDescription { get; set; }
+    public string ContainerBoxCode { get; set; } = string.Empty;
+    public string? ContainerDescription { get; set; }
+    public double MaxUnitsPerContainer { get; set; }
+    public string Uom { get; set; } = "Units";
+    public string Site { get; set; } = "CFS Bhiwandi";
+    public bool IsActive { get; set; } = true;
+    public string? Remarks { get; set; }
+}
+
+[Table("WmsCartonGroups")]
+public class WmsCartonGroup : AuditableEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    public string GroupCode { get; set; } = string.Empty; // e.g. "CUST_A_PACK", "HEAVY_DUTY_PALLETS"
+    public string GroupName { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string Site { get; set; } = "CFS Bhiwandi";
+    public string AllowedBoxCodes { get; set; } = string.Empty; // Comma-delimited box codes
+    public bool IsActive { get; set; } = true;
+}
+
+[Table("WmsCartonizationRules")]
+public class WmsCartonizationRule : AuditableEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    public string RuleCode { get; set; } = string.Empty;
+    public string RuleName { get; set; } = string.Empty;
+    public string RuleType { get; set; } = "Cartonization";
+    public int Priority { get; set; } = 10;
+    public string? CustomerName { get; set; } // Restriction: Transaction.Customer Name == 'ACME Corp'
+    public string? CustomerTier { get; set; }
+    public string? Carrier { get; set; } // Restriction: Order.Carrier == 'AirFreight'
+    public string? OrderType { get; set; }
+    public string? ItemCategory { get; set; }
+    public string? CartonGroup { get; set; }
+    public string TargetBoxCode { get; set; } = string.Empty; // Return outcome: Container Item = BOX_CUST_A
+    public double? MinQty { get; set; }
+    public double? MaxQty { get; set; }
+    public string Site { get; set; } = "CFS Bhiwandi";
+    public bool IsActive { get; set; } = true;
+    public string? RestrictionsJson { get; set; }
+    public string? Remarks { get; set; }
+}
+
+public class MobilePackRequestDto
+{
+    public string TargetLpn { get; set; } = string.Empty;
+    public string SkuCode { get; set; } = string.Empty;
+    public double Qty { get; set; }
+    public string Uom { get; set; } = "Units";
+    public string? BoxTypeCode { get; set; }
+    public string? OrderId { get; set; }
+    public string? FromLocation { get; set; }
+    public string OperatorName { get; set; } = "RF-OPERATOR";
+    public string Site { get; set; } = "CFS Bhiwandi";
+}
+
+public class MobileUnpackRequestDto
+{
+    public string SourceLpn { get; set; } = string.Empty;
+    public string SkuCode { get; set; } = string.Empty;
+    public double Qty { get; set; }
+    public string? ToLocation { get; set; } = "STAGE-LANE-01";
+    public string OperatorName { get; set; } = "RF-OPERATOR";
+    public string Site { get; set; } = "CFS Bhiwandi";
+    public string? Reason { get; set; }
+}
+
+public class MobileSplitRequestDto
+{
+    public string SourceLpn { get; set; } = string.Empty;
+    public string TargetLpn { get; set; } = string.Empty;
+    public string SkuCode { get; set; } = string.Empty;
+    public double SplitQty { get; set; }
+    public string OperatorName { get; set; } = "RF-OPERATOR";
+    public string Site { get; set; } = "CFS Bhiwandi";
+    public string? Reason { get; set; }
+}
+
+public class MobileBulkPackRequestDto
+{
+    public string CriteriaType { get; set; } = "SALES_ORDER"; // SALES_ORDER, DELIVERY, STAGING_LANE
+    public string CriteriaValue { get; set; } = string.Empty;
+    public string? TargetBoxTypeCode { get; set; } // Optional override
+    public string OperatorName { get; set; } = "RF-OPERATOR";
+    public string Site { get; set; } = "CFS Bhiwandi";
+}
+
+public class MobilePackingResponseDto
+{
+    public bool Success { get; set; } = true;
+    public string Message { get; set; } = string.Empty;
+    public string Operation { get; set; } = "PACK"; // PACK, UNPACK, SPLIT, BULK_PACK, CONSOLIDATE
+    public string? Lpn { get; set; }
+    public string? ParentLpn { get; set; }
+    public string? SkuCode { get; set; }
+    public double Qty { get; set; }
+    public string? BoxTypeCode { get; set; }
+    public string? Location { get; set; }
+    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+    public List<string> GeneratedContainers { get; set; } = new();
+}
 

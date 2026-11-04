@@ -1,0 +1,15 @@
+﻿{
+    "Id":  "e49cdd6b",
+    "ScreenId":  "storagetypes",
+    "DataJson":  "{\r\n    \"status\":  \"Active\",\r\n    \"code\":  \"TEST_TEMP_DEL\",\r\n    \"name\":  \"Temporary Storage Type\",\r\n    \"description\":  \"To be soft deleted\"\r\n}",
+    "Status":  "Deleted",
+    "CreatedBy":  "usr-01",
+    "CreatedAt":  "2026-10-03 04:20:15",
+    "UpdatedBy":  "usr-01",
+    "UpdatedAt":  "2026-10-03 04:20:15",
+    "CompanyId":  "COMP-1000",
+    "WarehouseId":  "1",
+    "IsDeleted":  true,
+    "DeletedAt":  "2026-10-03 04:20:15",
+    "DeletedBy":  null
+}

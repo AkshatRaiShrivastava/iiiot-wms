@@ -4,26 +4,30 @@
 }
 
 :host ::ng-deep .p-datatable .p-datatable-thead > tr > th {
-  background: #f8fafc;
-  color: #475569;
+  background-color: #183256 !important;
+  color: #ffffff !important;
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #e2e8f0;
+  letter-spacing: 0.04em;
+  padding: 0.75rem 0.875rem;
+  border-bottom: 1px solid #0f233d !important;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th .p-sortable-column-icon {
+  color: rgba(255, 255, 255, 0.8) !important;
+  font-size: 0.7rem;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th:hover {
+  background-color: #142a48 !important;
+  color: #ffffff !important;
 }
 
 :host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
-  padding: 0.75rem 1rem;
-  font-size: 0.8125rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.75rem;
   border-bottom: 1px solid #f1f5f9;
-}
-
-:host ::ng-deep .dark .p-datatable .p-datatable-thead > tr > th {
-  background: #0f172a;
-  color: #94a3b8;
-  border-bottom: 1px solid #334155;
 }
 
 :host ::ng-deep .dark .p-datatable .p-datatable-tbody > tr > td {

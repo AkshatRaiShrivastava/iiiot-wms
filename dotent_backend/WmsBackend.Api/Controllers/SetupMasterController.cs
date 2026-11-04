@@ -214,7 +214,27 @@ public class SetupMasterController : ControllerBase
             catch { }
         }
 
-        if (scr == "zones")
+        if (scr is "gst-regions" or "regions")
+        {
+            string gstCode = payload.TryGetProperty("gstStateCode", out var gProp) ? gProp.GetString() ?? "" : "";
+            if (!string.IsNullOrWhiteSpace(gstCode))
+            {
+                string cleanGst = gstCode.Trim().Length == 1 ? "0" + gstCode.Trim() : gstCode.Trim();
+                if (!System.Text.RegularExpressions.Regex.IsMatch(cleanGst, @"^(0[1-9]|[1-2][0-9]|3[0-8])$"))
+                {
+                    return (false, $"Invalid GST State Code '{gstCode}'. Must be a 2-digit official state code between 01 and 38 (e.g. 27 for Maharashtra, 09 for UP, 07 for Delhi).");
+                }
+            }
+            string vehPrefix = payload.TryGetProperty("vehiclePrefix", out var vProp) ? vProp.GetString() ?? "" : "";
+            if (!string.IsNullOrWhiteSpace(vehPrefix))
+            {
+                if (!System.Text.RegularExpressions.Regex.IsMatch(vehPrefix.Trim().ToUpper(), @"^(AN|AP|AR|AS|BR|CH|CG|DD|DL|DN|GA|GJ|HR|HP|JK|JH|KA|KL|LA|LD|MP|MH|MN|ML|MZ|NL|OD|PB|PY|RJ|SK|TN|TS|TR|UP|UK|WB)$"))
+                {
+                    return (false, $"Invalid Vehicle Prefix '{vehPrefix}'. Must be a valid 2-letter Indian RTO state prefix (e.g. MH, DL, GJ, KA).");
+                }
+            }
+        }
+        else if (scr == "zones")
         {
             string sl = payload.TryGetProperty("storageLine", out var slProp) ? slProp.GetString() ?? "" : "";
             int? slNum = ExtractSequenceNumber(sl);

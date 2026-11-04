@@ -175,10 +175,7 @@ public class AuthController : ControllerBase
             }
         }
 
-        if (string.IsNullOrWhiteSpace(userRole))
-        {
-            userRole = "Administrator";
-        }
+        userRole = NormalizeRole(userRole);
 
         // 2. Query navigation items from DB
         var allItems = await _context.NavigationMenuItems
@@ -192,7 +189,7 @@ public class AuthController : ControllerBase
         {
             if (isAdmin) return true;
             if (item.AllowedRoles == null || item.AllowedRoles.Count == 0) return true;
-            return item.AllowedRoles.Any(r => string.Equals(r, userRole, StringComparison.OrdinalIgnoreCase));
+            return item.AllowedRoles.Any(r => RolesMatch(r, userRole));
         }
 
         // 3. Assemble hierarchical 3-tier menu tree
@@ -266,6 +263,64 @@ public class AuthController : ControllerBase
             userAgent: Request.Headers["User-Agent"].ToString()
         );
         return Ok(new { success = true, message = "Logged out successfully." });
+    }
+
+    private static string NormalizeRole(string? role)
+    {
+        if (string.IsNullOrWhiteSpace(role)) return "Administrator";
+        var r = role.Trim();
+        var compact = r.Replace(" ", "").Replace("_", "").Replace("-", "");
+
+        if (compact.Equals("Admin", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("Administrator", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("FacilityWarehouseAdmin", StringComparison.OrdinalIgnoreCase))
+            return "Administrator";
+
+        if (compact.Equals("WarehouseManager", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("Manager", StringComparison.OrdinalIgnoreCase))
+            return "Warehouse Manager";
+
+        if (compact.Equals("WarehouseSupervisor", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("Supervisor", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("InboundSupervisor", StringComparison.OrdinalIgnoreCase))
+            return "Warehouse Supervisor";
+
+        if (compact.Equals("PickOperator", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("PickerOperator", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("Picker", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("Operator", StringComparison.OrdinalIgnoreCase))
+            return "Pick Operator";
+
+        if (compact.Equals("SafetyOfficer", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("Safety", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("QC", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("QCInspector", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("QualityOfficer", StringComparison.OrdinalIgnoreCase))
+            return "Safety Officer";
+
+        if (compact.Equals("Receptionist", StringComparison.OrdinalIgnoreCase) ||
+            compact.Equals("Reception", StringComparison.OrdinalIgnoreCase))
+            return "Receptionist";
+
+        if (compact.Equals("Driver", StringComparison.OrdinalIgnoreCase))
+            return "Driver";
+
+        if (compact.Equals("Corporate", StringComparison.OrdinalIgnoreCase))
+            return "Corporate";
+
+        return r;
+    }
+
+    private static bool RolesMatch(string roleInDb, string targetRole)
+    {
+        if (string.Equals(roleInDb, targetRole, StringComparison.OrdinalIgnoreCase)) return true;
+        var c1 = roleInDb.Replace(" ", "").Replace("_", "").Replace("-", "");
+        var c2 = targetRole.Replace(" ", "").Replace("_", "").Replace("-", "");
+        if (string.Equals(c1, c2, StringComparison.OrdinalIgnoreCase)) return true;
+
+        var n1 = NormalizeRole(roleInDb);
+        var n2 = NormalizeRole(targetRole);
+        return string.Equals(n1, n2, StringComparison.OrdinalIgnoreCase);
     }
 }
 

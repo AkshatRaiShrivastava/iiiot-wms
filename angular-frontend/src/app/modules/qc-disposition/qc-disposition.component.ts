@@ -2,7 +2,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { IconComponent } from '../../core/components/icon/icon.component';
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { QrScannerComponent } from '../../core/components/qr-scanner/qr-scanner.component';
+import { parseQRCodeData } from '../../core/utils/qr-label-printer';
 import { Subscription } from 'rxjs';
 import { WmsService } from '../../core/services/wms.service';
 import { ApiService } from '@/_services/api.service';
@@ -51,7 +53,7 @@ export interface InspectionLineItemDraft {
 export interface QcAuditEntry {
   id: string;
   timestamp: string;
-  type: 'Inbound Inspection' | 'Scrap Disposal' | 'Vendor Return (RTV)' | 'Repack & Release' | 'Hold Placed';
+  type: 'Inbound Inspection' | 'Scrap Disposal' | 'Vendor Return (RTV)' | 'Repack & Release' | 'Hold Placed' | 'Outbound Pre-Ship Audit' | 'Outbound Pre-Ship Hold';
   referenceId: string;
   skuSummary: string;
   inspector: string;
@@ -75,7 +77,8 @@ export interface QcAuditEntry {
     TagModule,
     InputTextModule,
     TooltipModule,
-    BadgeModule
+    BadgeModule,
+    QrScannerComponent
   ],
   templateUrl: './qc-disposition.component.html',
   styleUrl: './qc-disposition.component.css',
@@ -110,7 +113,17 @@ export class QcDispositionComponent implements OnInit, OnDestroy {
   private subs: Subscription = new Subscription();
 
   // Navigation Tabs
-  activeTab: 'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs' | 'rtv-console' = 'inbound-qc';
+  activeTab: 'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs' | 'rtv-console' | 'outbound-audit' = 'inbound-qc';
+
+  // Outbound Pre-Ship Quality & Security Audit State
+  outboundDispatches: any[] = [];
+  selectedDispatchForAudit: any = null;
+  showOutboundAuditModal: boolean = false;
+  auditTempReading: number = -21.4;
+  auditSealIntact: boolean = true;
+  auditPackagingPassed: boolean = true;
+  auditRemarks: string = 'Pre-ship temperature and cold-chain seal verification verified compliant.';
+  outboundAuditSearchTerm: string = '';
 
   // Return to Vendor (RTV) State
   rtvOrders: WmsRtvOrder[] = [];
@@ -260,6 +273,13 @@ export class QcDispositionComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadRtvOrders();
+    this.loadOutboundDispatches();
+
+    this.subs.add(
+      this.wmsService.dispatches$.subscribe(() => {
+        this.loadOutboundDispatches();
+      })
+    );
 
     this.subs.add(
       this.wmsService.currentSite$.subscribe((s) => {
@@ -372,15 +392,20 @@ export class QcDispositionComponent implements OnInit, OnDestroy {
     this.heldClients = ['ALL', ...Array.from(new Set(this.heldItems.map((f) => f.clientName).filter(Boolean)))];
     this.heldZones = ['ALL', ...Array.from(new Set(this.heldItems.map((f) => f.zone).filter(Boolean)))];
 
-    // 3. Rebuild Audit Logs
+    // 3. Load Outbound Dispatches
+    this.loadOutboundDispatches();
+
+    // 4. Rebuild Audit Logs
     this.rebuildAuditLogs();
   }
 
-  setTab(tab: 'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs' | 'rtv-console'): void {
+  setTab(tab: 'inbound-qc' | 'quarantine' | 'disposition' | 'audit-logs' | 'rtv-console' | 'outbound-audit'): void {
     this.activeTab = tab;
-    this.wmsService.setQcActiveTab(tab);
+    this.wmsService.setQcActiveTab(tab as any);
     if (tab === 'rtv-console') {
       this.loadRtvOrders();
+    } else if (tab === 'outbound-audit') {
+      this.loadOutboundDispatches();
     }
   }
 
@@ -1171,6 +1196,69 @@ export class QcDispositionComponent implements OnInit, OnDestroy {
     }
   }
 
+    @ViewChild('rtvQrScanner') rtvQrScanner?: QrScannerComponent;
+
+  openCameraForRtvPick(order?: WmsRtvOrder): void {
+    if (order) {
+      this.openRfPickModal(order);
+    }
+    setTimeout(() => {
+      this.rtvQrScanner?.openScannerDialog();
+    }, 150);
+  }
+
+  onRtvCameraBarcodeScanned(code: string): void {
+    if (!code) return;
+    const parsed = parseQRCodeData(code);
+    const extracted = (parsed['LPN'] || parsed['PALLET'] || parsed['RAW'] || code).trim();
+    this.rfScannedBarcode = extracted;
+
+    const task = this.activePickTask || this.rtvPickTasks.find((t) => t.rtvOrderId === this.selectedRtvForPick?.id);
+    const expected = (task ? task.lpnNumber : (this.selectedRtvForPick?.lines?.[0]?.lpnNumber || '')).trim();
+
+    if (extracted.toUpperCase() === expected.toUpperCase()) {
+      this.rfScanSuccess = true;
+      this.rfScanError = '';
+      this.playAudioBeep(880, 150);
+    } else {
+      this.rfScanSuccess = false;
+      this.rfScanError = `Barcode mismatch! Expected [${expected}], scanned [${extracted}]`;
+      this.playAudioBuzz();
+    }
+  }
+
+  private playAudioBeep(freq = 880, duration = 120): void {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration / 1000);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration / 1000);
+    } catch {}
+  }
+
+  private playAudioBuzz(freq = 220, duration = 200): void {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.2, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration / 1000);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration / 1000);
+    } catch {}
+  }
+
   openRfPickModal(order: WmsRtvOrder): void {
     this.selectedRtvForPick = order;
     this.activePickTask = this.rtvPickTasks.find((t) => t.rtvOrderId === order.id && t.status === 'ASSIGNED') || null;
@@ -1185,10 +1273,12 @@ export class QcDispositionComponent implements OnInit, OnDestroy {
       this.rfScannedBarcode = this.activePickTask.lpnNumber;
       this.rfScanSuccess = true;
       this.rfScanError = '';
+      this.playAudioBeep(880, 120);
     } else if (this.selectedRtvForPick?.lines && this.selectedRtvForPick.lines.length > 0) {
       this.rfScannedBarcode = this.selectedRtvForPick.lines[0].lpnNumber;
       this.rfScanSuccess = true;
       this.rfScanError = '';
+      this.playAudioBeep(880, 120);
     }
   }
 
@@ -1295,5 +1385,104 @@ export class QcDispositionComponent implements OnInit, OnDestroy {
       case 'RTV_CANCELLED': return 'danger';
       default: return 'secondary';
     }
+  }
+
+  // =========================================================================
+  // OUTBOUND PRE-SHIP QUALITY & ACCURACY AUDIT CONSOLE
+  // =========================================================================
+  loadOutboundDispatches(): void {
+    const siteDispatches = this.wmsService.dispatches.filter(d => d.site === this.currentSite);
+    this.outboundDispatches = siteDispatches;
+  }
+
+  get filteredOutboundDispatches(): any[] {
+    let list = [...this.outboundDispatches];
+    if (this.outboundAuditSearchTerm.trim()) {
+      const q = this.outboundAuditSearchTerm.toLowerCase();
+      list = list.filter(d =>
+        (d.dispatchCode && d.dispatchCode.toLowerCase().includes(q)) ||
+        (d.carrier && d.carrier.toLowerCase().includes(q)) ||
+        (d.truckPlate && d.truckPlate.toLowerCase().includes(q)) ||
+        (d.dockDoor && d.dockDoor.toLowerCase().includes(q)) ||
+        (d.stagingLane && d.stagingLane.toLowerCase().includes(q)) ||
+        (d.status && d.status.toLowerCase().includes(q))
+      );
+    }
+    return list;
+  }
+
+  get outboundPassedCount(): number {
+    return this.outboundDispatches.filter(d => d.qcAuditPassed).length;
+  }
+
+  get outboundHoldCount(): number {
+    return this.outboundDispatches.filter(d => d.status === 'QC Hold').length;
+  }
+
+  openOutboundAudit(disp: any): void {
+    this.selectedDispatchForAudit = disp;
+    this.auditTempReading = -21.4;
+    this.auditSealIntact = true;
+    this.auditPackagingPassed = true;
+    this.auditRemarks = 'Pre-ship cold chain temperature and tamper-evident seal verified compliant.';
+    this.showOutboundAuditModal = true;
+  }
+
+  approveOutboundPreShip(): void {
+    if (!this.selectedDispatchForAudit) return;
+    this.selectedDispatchForAudit.materialStatusCheckPassed = true;
+    this.selectedDispatchForAudit.qcAuditPassed = true;
+    this.selectedDispatchForAudit.qcAuditedBy = this.currentUser?.name || 'QA Officer';
+    this.selectedDispatchForAudit.qcAuditedAt = new Date().toISOString().substring(0, 19).replace('T', ' ');
+    if (this.selectedDispatchForAudit.status === 'QC Hold') {
+      this.selectedDispatchForAudit.status = 'Ready for Loading';
+    }
+
+    this.auditLogs.unshift({
+      id: 'AUD-OUT-' + Date.now(),
+      timestamp: new Date().toISOString().substring(0, 10) + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      type: 'Outbound Pre-Ship Audit',
+      referenceId: this.selectedDispatchForAudit.dispatchCode,
+      skuSummary: 'Outbound Pre-Ship Cold Chain & Tamper-Evident Seal Verified',
+      inspector: this.currentUser?.name || 'QA Officer',
+      status: 'Passed',
+      details: `Temp: ${this.auditTempReading}°C (Compliant) | Seal: ${this.auditSealIntact ? 'INTACT' : 'BROKEN'} | Pkg: ${this.auditPackagingPassed ? 'PASSED' : 'DAMAGED'} | Notes: ${this.auditRemarks}`,
+      site: this.currentSite
+    });
+
+    this.showOutboundAuditModal = false;
+    alert(`Shipment ${this.selectedDispatchForAudit.dispatchCode} passed QA Pre-Ship Inspection and is cleared for dock loading!`);
+  }
+
+  placeOutboundSecurityHold(): void {
+    if (!this.selectedDispatchForAudit) return;
+    this.selectedDispatchForAudit.status = 'QC Hold';
+    this.selectedDispatchForAudit.materialStatusCheckPassed = false;
+    this.selectedDispatchForAudit.qcAuditPassed = false;
+    this.selectedDispatchForAudit.qcRemarks = this.auditRemarks || 'Failed Pre-Ship Quality / Temp Audit';
+
+    // Place related staged soft allocations or inventory on hold
+    const siteFuas = this.wmsService.fuas.filter(f => f.site === this.currentSite);
+    siteFuas.forEach(f => {
+      if (f.binLocation && (f.binLocation.includes('STAGE') || f.binLocation.includes('DOCK') || f.binLocation.includes('OUT'))) {
+        f.status = 'QC Hold';
+        f.materialStatus = 'QC_HOLD';
+      }
+    });
+
+    this.auditLogs.unshift({
+      id: 'AUD-OUT-' + Date.now(),
+      timestamp: new Date().toISOString().substring(0, 10) + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      type: 'Outbound Pre-Ship Hold',
+      referenceId: this.selectedDispatchForAudit.dispatchCode,
+      skuSummary: 'Outbound Security & Temp Hold Enforced',
+      inspector: this.currentUser?.name || 'QA Officer',
+      status: 'Hold',
+      details: `CRITICAL QA HOLD: ${this.auditRemarks} (Temp: ${this.auditTempReading}°C). Final shipment blocked at dock door!`,
+      site: this.currentSite
+    });
+
+    this.showOutboundAuditModal = false;
+    alert(`SECURITY HOLD ENFORCED: Shipment ${this.selectedDispatchForAudit.dispatchCode} placed on QC Hold! Outbound vehicle loading is blocked!`);
   }
 }

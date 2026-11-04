@@ -1474,9 +1474,12 @@ public static class DbInitializer
         {
             if (context.NavigationMenuItems.Any())
             {
+                var superRoles = new List<string> { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" };
+                var qcRoles = new List<string> { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor", "Pick Operator", "Corporate" };
+                bool changed = false;
+
                 if (!context.NavigationMenuItems.Any(m => m.Id == "menu-32"))
                 {
-                    var superRoles = new List<string> { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" };
                     context.NavigationMenuItems.Add(new() {
                         Id = "menu-32",
                         Label = "Sales Order Creation & Demand",
@@ -1488,6 +1491,67 @@ public static class DbInitializer
                         AllowedRoles = superRoles,
                         IsActive = true
                     });
+                    changed = true;
+                }
+
+                if (!context.NavigationMenuItems.Any(m => m.Id == "menu-outbound-qc" || m.RouterLink == "/outbound-qc"))
+                {
+                    context.NavigationMenuItems.Add(new() {
+                        Id = "menu-outbound-qc",
+                        Label = "Outbound Pre-Ship QC Audit",
+                        Icon = "pi pi-fw pi-shield",
+                        RouterLink = "/outbound-qc",
+                        ParentId = "cat-qc",
+                        OrderIndex = 2,
+                        ModuleId = 26,
+                        AllowedRoles = qcRoles,
+                        IsActive = true
+                    });
+
+                    context.NavigationMenuItems.Add(new() {
+                        Id = "sub-outqc-1",
+                        Label = "Pre-Pack QC Inspection Queue",
+                        Icon = "pi pi-fw pi-check-square",
+                        RouterLink = "/outbound-qc",
+                        QueryParamsJson = "{\"tab\":\"queue\"}",
+                        ParentId = "menu-outbound-qc",
+                        OrderIndex = 1,
+                        ModuleId = 26,
+                        AllowedRoles = qcRoles,
+                        IsActive = true
+                    });
+
+                    context.NavigationMenuItems.Add(new() {
+                        Id = "sub-outqc-2",
+                        Label = "Damaged & Quarantined Holds",
+                        Icon = "pi pi-fw pi-exclamation-triangle",
+                        RouterLink = "/outbound-qc",
+                        QueryParamsJson = "{\"tab\":\"damage\"}",
+                        ParentId = "menu-outbound-qc",
+                        OrderIndex = 2,
+                        ModuleId = 26,
+                        AllowedRoles = qcRoles,
+                        IsActive = true
+                    });
+
+                    context.NavigationMenuItems.Add(new() {
+                        Id = "sub-outqc-3",
+                        Label = "Outbound Audit History & COA",
+                        Icon = "pi pi-fw pi-file-edit",
+                        RouterLink = "/outbound-qc",
+                        QueryParamsJson = "{\"tab\":\"history\"}",
+                        ParentId = "menu-outbound-qc",
+                        OrderIndex = 3,
+                        ModuleId = 26,
+                        AllowedRoles = qcRoles,
+                        IsActive = true
+                    });
+
+                    changed = true;
+                }
+
+                if (changed)
+                {
                     context.SaveChanges();
                 }
                 return;
@@ -1523,19 +1587,24 @@ public static class DbInitializer
                 new() { Id = "menu-07", Label = "Inventory & Bin Lookup", Icon = "pi pi-fw pi-search", RouterLink = "/inventory", ParentId = "cat-inv", OrderIndex = 3, ModuleId = 7, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Safety Officer", "Receptionist", "Corporate" } },
 
                 // Category 3: Quality & Compliance (QC)
-                new() { Id = "cat-qc", Label = "Quality & Compliance (QC)", OrderIndex = 3, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor" } },
-                new() { Id = "menu-26", Label = "Quality Control & Inspection Hub", Icon = "pi pi-fw pi-shield", RouterLink = "/qc-inspection", ParentId = "cat-qc", OrderIndex = 1, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor" } },
+                new() { Id = "cat-qc", Label = "Quality & Compliance (QC)", OrderIndex = 3, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor", "Pick Operator", "Corporate" } },
+                new() { Id = "menu-26", Label = "Inbound Quality & Quarantine Hub", Icon = "pi pi-fw pi-box", RouterLink = "/qc-inspection", ParentId = "cat-qc", OrderIndex = 1, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor" } },
                     new() { Id = "sub-26-1", Label = "Inbound QC Inspection Queue", Icon = "pi pi-fw pi-box", RouterLink = "/qc-inspection", QueryParamsJson = "{\"tab\":\"inbound-qc\"}", ParentId = "menu-26", OrderIndex = 1, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer" } },
                     new() { Id = "sub-26-2", Label = "Quarantine & Isolation Zone", Icon = "pi pi-fw pi-exclamation-triangle", RouterLink = "/qc-inspection", QueryParamsJson = "{\"tab\":\"quarantine\"}", ParentId = "menu-26", OrderIndex = 2, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer" } },
                     new() { Id = "sub-26-3", Label = "Scrap & RTV Disposition", Icon = "pi pi-fw pi-trash", RouterLink = "/qc-inspection", QueryParamsJson = "{\"tab\":\"disposition\"}", ParentId = "menu-26", OrderIndex = 3, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer" } },
                     new() { Id = "sub-26-4", Label = "QC Audit Logs & COA Records", Icon = "pi pi-fw pi-file-edit", RouterLink = "/qc-inspection", QueryParamsJson = "{\"tab\":\"audit-logs\"}", ParentId = "menu-26", OrderIndex = 4, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer" } },
+                new() { Id = "menu-outbound-qc", Label = "Outbound Pre-Ship QC Audit", Icon = "pi pi-fw pi-shield", RouterLink = "/outbound-qc", ParentId = "cat-qc", OrderIndex = 2, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor", "Pick Operator", "Corporate" } },
+                    new() { Id = "sub-outqc-1", Label = "Pre-Pack QC Inspection Queue", Icon = "pi pi-fw pi-check-square", RouterLink = "/outbound-qc", QueryParamsJson = "{\"tab\":\"queue\"}", ParentId = "menu-outbound-qc", OrderIndex = 1, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor", "Pick Operator", "Corporate" } },
+                    new() { Id = "sub-outqc-2", Label = "Damaged & Quarantined Holds", Icon = "pi pi-fw pi-exclamation-triangle", RouterLink = "/outbound-qc", QueryParamsJson = "{\"tab\":\"damage\"}", ParentId = "menu-outbound-qc", OrderIndex = 2, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor", "Corporate" } },
+                    new() { Id = "sub-outqc-3", Label = "Outbound Audit History & COA", Icon = "pi pi-fw pi-file-edit", RouterLink = "/outbound-qc", QueryParamsJson = "{\"tab\":\"history\"}", ParentId = "menu-outbound-qc", OrderIndex = 3, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Warehouse Supervisor", "Corporate" } },
 
                 // Category 4: Fulfillment & Warehouse Ops
                 new() { Id = "cat-ful", Label = "Fulfillment & Warehouse Ops", OrderIndex = 4, AllowedRoles = allRoles },
                 new() { Id = "menu-32", Label = "Sales Order Creation & Demand", Icon = "pi pi-fw pi-shopping-bag", RouterLink = "/order-creation", ParentId = "cat-ful", OrderIndex = 1, ModuleId = 32, AllowedRoles = adminManagerSuper },
                 new() { Id = "menu-08", Label = "Order Pipeline & Waves", Icon = "pi pi-fw pi-list", RouterLink = "/order-wave", ParentId = "cat-ful", OrderIndex = 2, ModuleId = 8, AllowedRoles = adminManagerSuper },
                 new() { Id = "menu-09", Label = "Picking & Pack Verify", Icon = "pi pi-fw pi-check-square", RouterLink = "/picking-packing", ParentId = "cat-ful", OrderIndex = 3, ModuleId = 9, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Driver" } },
-                new() { Id = "menu-10", Label = "Cycle Counting & Audits", Icon = "pi pi-fw pi-sync", RouterLink = "/cycle-count", ParentId = "cat-ful", OrderIndex = 4, ModuleId = 10, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Safety Officer" } },
+                new() { Id = "menu-outbound-qc-ful", Label = "Outbound Pre-Ship QC Audit", Icon = "pi pi-fw pi-shield", RouterLink = "/outbound-qc", ParentId = "cat-ful", OrderIndex = 4, ModuleId = 26, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Safety Officer", "Pick Operator", "Corporate" } },
+                new() { Id = "menu-10", Label = "Cycle Counting & Audits", Icon = "pi pi-fw pi-sync", RouterLink = "/cycle-count", ParentId = "cat-ful", OrderIndex = 5, ModuleId = 10, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Safety Officer" } },
                 new() { Id = "menu-11", Label = "IoT Telemetry Network", Icon = "pi pi-fw pi-wifi", RouterLink = "/iot-sensor", ParentId = "cat-ful", OrderIndex = 5, ModuleId = 11, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Safety Officer" } },
                 new() { Id = "menu-28", Label = "Warehouse Heatmap Analytics", Icon = "pi pi-fw pi-map", RouterLink = "/heatmap", ParentId = "cat-ful", OrderIndex = 6, ModuleId = 28, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" } },
                 new() { Id = "menu-12", Label = "Video Analytics & ANPR", Icon = "pi pi-fw pi-video", RouterLink = "/video-analytics", ParentId = "cat-ful", OrderIndex = 7, ModuleId = 12, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Safety Officer", "Receptionist" } },

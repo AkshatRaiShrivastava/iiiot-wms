@@ -14,14 +14,31 @@ import type {
   WmsComplianceLabelRule,
   ComplianceLabelRenderRequestDto,
   ComplianceLabelRenderResultDto,
-  WmsOutboundCallbackLog
+  WmsOutboundCallbackLog,
+  WmsPickingRule,
+  WmsStrategyAssignment,
+  PickingRuleSimulateRequestDto,
+  PickingRuleSimulateResultDto,
+  WmsContainerLoadRelationship,
+  WmsCartonGroup,
+  WmsCartonizationRule,
+  WmsCartonBoxMaster,
+  MobilePackRequestDto,
+  MobileUnpackRequestDto,
+  MobileSplitRequestDto,
+  MobileBulkPackRequestDto,
+  MobilePackingResponseDto,
+  PackStationChecklistDto
 } from '../models/wms.types';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ApiService {
-  private readonly backendUrl = 'http://localhost:8082/api/v1';
+  private get backendUrl(): string {
+    const host = typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost';
+    return 'http://' + host + ':8082/api/v1';
+  }
 
   private getHeaders(extraHeaders?: Record<string, string>): Record<string, string> {
     const headers: Record<string, string> = {
@@ -1152,6 +1169,305 @@ export class ApiService {
     }
     return null;
   }
+
+  // =========================================================================
+  // PHASE 3: DIRECTED PICKING RULES, STRATEGY ASSIGNMENTS & SIMULATOR
+  // =========================================================================
+  async getPickingRules(): Promise<WmsPickingRule[]> {
+    try {
+      const res = await fetch(`${this.backendUrl}/picking-rules`, { headers: this.getHeaders() });
+      if (res.ok) {
+        const json = await res.json();
+        return (json.data || json) as WmsPickingRule[];
+      }
+    } catch (err) {
+      console.warn('getPickingRules error:', err);
+    }
+    return [];
+  }
+
+  async savePickingRule(rule: WmsPickingRule): Promise<WmsPickingRule | null> {
+    try {
+      const url = rule.ruleId ? `${this.backendUrl}/picking-rules/${encodeURIComponent(rule.ruleId)}` : `${this.backendUrl}/picking-rules`;
+      const method = rule.ruleId ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: this.getHeaders(),
+        body: JSON.stringify(rule)
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return (json.data || json) as WmsPickingRule;
+      }
+    } catch (err) {
+      console.warn('savePickingRule error:', err);
+    }
+    return null;
+  }
+
+  async deletePickingRule(id: string): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.backendUrl}/picking-rules/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: this.getHeaders()
+      });
+      return res.ok;
+    } catch (err) {
+      console.warn('deletePickingRule error:', err);
+      return false;
+    }
+  }
+
+  async getStrategyAssignments(): Promise<WmsStrategyAssignment[]> {
+    try {
+      const res = await fetch(`${this.backendUrl}/strategy-assignments`, { headers: this.getHeaders() });
+      if (res.ok) {
+        const json = await res.json();
+        return (json.data || json) as WmsStrategyAssignment[];
+      }
+    } catch (err) {
+      console.warn('getStrategyAssignments error:', err);
+    }
+    return [];
+  }
+
+  async saveStrategyAssignment(asgn: WmsStrategyAssignment): Promise<WmsStrategyAssignment | null> {
+    try {
+      const url = asgn.id ? `${this.backendUrl}/strategy-assignments/${encodeURIComponent(asgn.id)}` : `${this.backendUrl}/strategy-assignments`;
+      const method = asgn.id ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: this.getHeaders(),
+        body: JSON.stringify(asgn)
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return (json.data || json) as WmsStrategyAssignment;
+      }
+    } catch (err) {
+      console.warn('saveStrategyAssignment error:', err);
+    }
+    return null;
+  }
+
+  async deleteStrategyAssignment(id: string): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.backendUrl}/strategy-assignments/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: this.getHeaders()
+      });
+      return res.ok;
+    } catch (err) {
+      console.warn('deleteStrategyAssignment error:', err);
+      return false;
+    }
+  }
+
+  async simulatePickingRule(req: PickingRuleSimulateRequestDto): Promise<PickingRuleSimulateResultDto | null> {
+    try {
+      const res = await fetch(`${this.backendUrl}/picking-rules/simulate`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(req)
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return (json.data || json) as PickingRuleSimulateResultDto;
+      }
+    } catch (err) {
+      console.warn('simulatePickingRule error:', err);
+    }
+    return null;
+  }
+
+  async getPackStationChecklist(orderId: string): Promise<PackStationChecklistDto | null> {
+    try {
+      const res = await fetch(`${this.backendUrl}/cartons/pack-checklist/${encodeURIComponent(orderId)}`, {
+        headers: this.getHeaders()
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return (json.data || json) as PackStationChecklistDto;
+      }
+    } catch (err) {
+      console.warn('getPackStationChecklist error:', err);
+    }
+    return null;
+  }
+
+  // =========================================================================================
+  // ORACLE WMS PACKING & CARTONIZATION API METHODS
+  // =========================================================================================
+
+  async mobilePack(dto: MobilePackRequestDto): Promise<MobilePackingResponseDto> {
+    try {
+      const res = await fetch(`${this.backendUrl}/packing/pack`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(dto),
+      });
+      return await res.json();
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error', operation: 'PACK', lpn: dto.targetLpn };
+    }
+  }
+
+  async mobileUnpack(dto: MobileUnpackRequestDto): Promise<MobilePackingResponseDto> {
+    try {
+      const res = await fetch(`${this.backendUrl}/packing/unpack`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(dto),
+      });
+      return await res.json();
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error', operation: 'UNPACK', lpn: dto.sourceLpn };
+    }
+  }
+
+  async mobileSplit(dto: MobileSplitRequestDto): Promise<MobilePackingResponseDto> {
+    try {
+      const res = await fetch(`${this.backendUrl}/packing/split`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(dto),
+      });
+      return await res.json();
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error', operation: 'SPLIT', lpn: dto.sourceLpn };
+    }
+  }
+
+  async mobileBulkPack(dto: MobileBulkPackRequestDto): Promise<MobilePackingResponseDto> {
+    try {
+      const res = await fetch(`${this.backendUrl}/packing/bulk-pack`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(dto),
+      });
+      return await res.json();
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error', operation: 'BULK_PACK', lpn: '' };
+    }
+  }
+
+  async nestLpn(parentLpn: string, childLpn: string, site?: string, operator?: string): Promise<any> {
+    try {
+      const res = await fetch(`${this.backendUrl}/lpn/nest`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify({ parentLpn, childLpn, site, operator }),
+      });
+      return await res.json();
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error' };
+    }
+  }
+
+  async getContainerLoadRelationships(): Promise<WmsContainerLoadRelationship[]> {
+    try {
+      const res = await fetch(`${this.backendUrl}/packing/container-load-relationships`, { headers: this.getHeaders() });
+      if (res.ok) {
+        const json = await res.json();
+        return (json.data || json) as WmsContainerLoadRelationship[];
+      }
+    } catch (err) {
+      console.warn('getContainerLoadRelationships error:', err);
+    }
+    return [];
+  }
+
+  async saveContainerLoadRelationship(rel: Partial<WmsContainerLoadRelationship>): Promise<any> {
+    const res = await fetch(`${this.backendUrl}/packing/container-load-relationships`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(rel),
+    });
+    return await res.json();
+  }
+
+  async deleteContainerLoadRelationship(id: string): Promise<boolean> {
+    const res = await fetch(`${this.backendUrl}/packing/container-load-relationships/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    return res.ok;
+  }
+
+  async getCartonGroups(): Promise<WmsCartonGroup[]> {
+    try {
+      const res = await fetch(`${this.backendUrl}/packing/carton-groups`, { headers: this.getHeaders() });
+      if (res.ok) {
+        const json = await res.json();
+        return (json.data || json) as WmsCartonGroup[];
+      }
+    } catch (err) {
+      console.warn('getCartonGroups error:', err);
+    }
+    return [];
+  }
+
+  async saveCartonGroup(group: Partial<WmsCartonGroup>): Promise<any> {
+    const res = await fetch(`${this.backendUrl}/packing/carton-groups`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(group),
+    });
+    return await res.json();
+  }
+
+  async deleteCartonGroup(id: string): Promise<boolean> {
+    const res = await fetch(`${this.backendUrl}/packing/carton-groups/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    return res.ok;
+  }
+
+  async getCartonizationRules(): Promise<WmsCartonizationRule[]> {
+    try {
+      const res = await fetch(`${this.backendUrl}/packing/cartonization-rules`, { headers: this.getHeaders() });
+      if (res.ok) {
+        const json = await res.json();
+        return (json.data || json) as WmsCartonizationRule[];
+      }
+    } catch (err) {
+      console.warn('getCartonizationRules error:', err);
+    }
+    return [];
+  }
+
+  async saveCartonizationRule(rule: Partial<WmsCartonizationRule>): Promise<any> {
+    const res = await fetch(`${this.backendUrl}/packing/cartonization-rules`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(rule),
+    });
+    return await res.json();
+  }
+
+  async deleteCartonizationRule(id: string): Promise<boolean> {
+    const res = await fetch(`${this.backendUrl}/packing/cartonization-rules/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    return res.ok;
+  }
+
+  async saveCartonBoxMaster(box: Partial<WmsCartonBoxMaster>): Promise<any> {
+    const res = await fetch(`${this.backendUrl}/packing/box-masters`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(box),
+    });
+    return await res.json();
+  }
+
+  async deleteCartonBoxMaster(boxCode: string): Promise<boolean> {
+    const res = await fetch(`${this.backendUrl}/packing/box-masters/${encodeURIComponent(boxCode)}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    return res.ok;
+  }
 }
-
-

@@ -15,6 +15,11 @@ export const appRoutes: Routes = [
                 data: { role: ['Administrator', 'Warehouse Manager', 'Warehouse Supervisor', 'Safety Officer', 'Pick Operator', 'Receptionist'] }
             },
             {
+                path: 'calendar-dock',
+                redirectTo: 'dock-calendar',
+                pathMatch: 'full'
+            },
+            {
                 path: 'dock-calendar',
                 loadComponent: () => import('./app/modules/calendar-dock/calendar-dock.component').then(m => m.CalendarDockComponent),
                 data: { role: ['Administrator', 'Warehouse Manager', 'Warehouse Supervisor', 'Receptionist'] }
@@ -58,6 +63,16 @@ export const appRoutes: Routes = [
                 path: 'qc-inspection',
                 loadComponent: () => import('./app/modules/qc-disposition/qc-disposition.component').then(m => m.QcDispositionComponent),
                 data: { role: ['Administrator', 'Warehouse Manager', 'Safety Officer'] }
+            },
+            {
+                path: 'outbound-qc',
+                loadComponent: () => import('./app/modules/outbound-qc-audit/outbound-qc-audit.component').then(m => m.OutboundQcAuditComponent),
+                data: { role: ['Administrator', 'Warehouse Manager', 'Safety Officer', 'Warehouse Supervisor', 'Pick Operator'] }
+            },
+            {
+                path: 'outbound-audit',
+                redirectTo: 'outbound-qc',
+                pathMatch: 'full'
             },
             {
                 path: 'order-creation',

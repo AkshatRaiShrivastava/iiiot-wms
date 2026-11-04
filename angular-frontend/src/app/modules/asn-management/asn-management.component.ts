@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
+import { isValidVehiclePlate, isValidPhone } from '../../core/utils/validation.utils';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -553,6 +554,14 @@ export class AsnManagementComponent implements OnInit {
   onCreateAsn(): void {
     if (!this.asnNumber || !this.truckPlateNumber) {
       alert('Please enter ASN Number and Truck Plate Number.');
+      return;
+    }
+    if (!isValidVehiclePlate(this.truckPlateNumber)) {
+      alert('Invalid Truck Plate Number: Must be a valid vehicle registration plate (e.g. MH-04-AB-1234 or DL 01 A 9999).');
+      return;
+    }
+    if (this.driverPhone && this.driverPhone.trim() && !isValidPhone(this.driverPhone)) {
+      alert('Invalid Driver Phone: Must be a valid 10-digit mobile number.');
       return;
     }
 

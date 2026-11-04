@@ -24,8 +24,9 @@ export class DataserviceService {
     return this.httpHelper.apiGet(this.apiUrl.urlAttachment + "profile-photo/" + id, null);
   }
 
-  getMenu() {
-    return this.httpHelper.apiGet(this.apiUrl.url + "menu", null);
+  getMenu(role?: string) {
+    const targetUrl = role ? `${this.apiUrl.url}menu?role=${encodeURIComponent(role)}` : `${this.apiUrl.url}menu`;
+    return this.httpHelper.apiGet(targetUrl, null);
   }
 
   GetRoles() {

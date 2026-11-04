@@ -195,6 +195,7 @@ export interface FuaItem {
   site: SiteName;
   tempReading: number;
   status: 'Available' | 'Reserved' | 'On Hold' | 'QC Hold' | 'Allocated' | 'Quarantined' | 'Scrapped' | 'Returned to Vendor';
+  materialStatus?: string;
   createdAt: string;
   poNumber?: string;
   parentLpn?: string;
@@ -423,10 +424,22 @@ export interface DispatchItem {
   dock?: string;
   ewayBillNumber?: string;
   ewayBillRequired?: boolean;
-  status: 'Open' | 'Finalized';
+  status: 'Open' | 'Finalized' | 'QC Hold' | 'Ready for Loading' | string;
   site: SiteName;
   videoVerified: boolean;
   sealConfirmed: boolean;
+  // Outbound Pre-Ship Quality Control & Accuracy Audit
+  qcAuditPassed?: boolean;
+  materialStatusCheckPassed?: boolean;
+  qcAuditedBy?: string;
+  qcAuditedAt?: string;
+  qcRemarks?: string;
+  stagingLane?: string;
+  dockDoor?: string;
+  carrier?: string;
+  client?: string;
+  orderId?: string;
+  shipmentNumber?: string;
 }
 
 export interface CalendarTask {
@@ -493,6 +506,13 @@ export interface WmsPickSlip {
   waveId: string;
   groupingRule: PickSlipGroupingRule;
   zone?: string;
+  // Pre-Pack Quality & Damage Audit fields
+  prePackQcStatus?: 'PENDING' | 'PASSED' | 'DAMAGED_HOLD';
+  prePackQcAuditedBy?: string;
+  prePackQcAuditedAt?: string;
+  prePackQcDamageReason?: string;
+  prePackQcDamagedQty?: number;
+  prePackQcRemarks?: string;
   assignedOperator?: string;
   equipmentCode?: string;
   totalLines: number;
@@ -852,11 +872,17 @@ export interface DriverItem {
 }
 
 export interface RegionConfig {
-  id: string;
-  regionName: string;
-  gstStateCode: string;
+  id: string; // Region_ID (e.g. RG01)
+  regionName: string; // State_Name
+  stateName?: string;
+  gstStateCode: string; // GST_State_Code
+  vehiclePrefix: string; // Vehicle_Prefix (e.g. MH)
   country: string;
   status: 'Active' | 'Inactive';
+  createdBy?: string;
+  createdAt?: string;
+  updatedBy?: string;
+  updatedAt?: string;
 }
 
 export interface ReceptionDocumentConfig {
@@ -1622,3 +1648,108 @@ export interface RtvCreditReconciliationDto {
 }
 
 
+
+
+export interface WmsContainerLoadRelationship extends BaseAuditFields {
+  id: string;
+  skuCode: string;
+  skuDescription?: string;
+  containerBoxCode: string;
+  containerDescription?: string;
+  maxUnitsPerContainer: number;
+  uom: string;
+  site: string;
+  isActive: boolean;
+  remarks?: string;
+}
+
+export interface WmsCartonGroup extends BaseAuditFields {
+  id: string;
+  groupCode: string;
+  groupName: string;
+  description?: string;
+  site: string;
+  allowedBoxCodes?: string;
+  isActive: boolean;
+}
+
+export interface WmsCartonizationRule extends BaseAuditFields {
+  id: string;
+  ruleCode: string;
+  ruleName: string;
+  priority: number;
+  customerName?: string;
+  customerTier?: string;
+  carrier?: string;
+  orderType?: string;
+  itemCategory?: string;
+  cartonGroup?: string;
+  targetBoxCode: string;
+  maxWeightKg?: number;
+  minQty?: number;
+  maxQty?: number;
+  site: string;
+  isActive: boolean;
+  remarks?: string;
+}
+
+export interface MobilePackRequestDto {
+  targetLpn: string;
+  skuCode: string;
+  qty: number;
+  uom?: string;
+  orderId?: string;
+  boxTypeCode?: string;
+  fromLocation?: string;
+  operatorName: string;
+  site: string;
+}
+
+export interface MobileUnpackRequestDto {
+  sourceLpn: string;
+  skuCode: string;
+  qty: number;
+  toLocation?: string;
+  reason?: string;
+  operatorName: string;
+  site: string;
+}
+
+export interface MobileSplitRequestDto {
+  sourceLpn: string;
+  targetLpn: string;
+  skuCode: string;
+  splitQty: number;
+  targetBoxTypeCode?: string;
+  operatorName: string;
+  site: string;
+}
+
+export interface MobileBulkPackRequestDto {
+  criteriaType: 'SALES_ORDER' | 'DELIVERY' | 'STAGING_LANE' | string;
+  criteriaValue: string;
+  targetBoxTypeCode?: string;
+  autoCartonize?: boolean;
+  operatorName: string;
+  site: string;
+}
+
+export interface MobilePackingResponseDto {
+  success: boolean;
+  message: string;
+  operation: string;
+  lpn: string;
+  skuCode?: string;
+  qty?: number;
+  location?: string;
+  suggestedBoxCode?: string;
+  allocatedCartonCount?: number;
+  totalUnitsPacked?: number;
+  status?: string;
+  cartonId?: string;
+  currentWeightKg?: number;
+  generatedContainers?: string[];
+  parentLpn?: string;
+  boxTypeCode?: string;
+  timestamp?: string;
+}

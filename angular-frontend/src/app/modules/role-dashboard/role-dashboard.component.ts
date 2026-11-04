@@ -140,10 +140,13 @@ export class RoleDashboardComponent implements OnInit, OnDestroy {
   setRolePreview(role: any): void {
     if (!role || role === 'DEFAULT') {
       this.previewRoleOverride = null;
-      this.activeRole = this.currentUser ? this.currentUser.role : 'Warehouse Manager';
+      const targetRole = 'Administrator';
+      this.activeRole = targetRole;
+      this.wmsService.setCurrentRole(targetRole);
     } else {
       this.previewRoleOverride = role as UserRole;
       this.activeRole = role as UserRole;
+      this.wmsService.setCurrentRole(role as UserRole);
     }
   }
 

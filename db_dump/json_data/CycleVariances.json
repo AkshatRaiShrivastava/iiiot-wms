@@ -1,0 +1,19 @@
+﻿{
+    "Id":  "CC-EMRG-A33B64BB",
+    "Bin":  "BIN-CHAMBER-01-A01",
+    "SkuCode":  "SKU-FZ-MEAT-01",
+    "SystemQty":  50,
+    "SensorQty":  20,
+    "Variance":  30,
+    "Trigger":  "SHORT_PICK_EXCEPTION",
+    "AssignedTo":  "Ravi Shankar",
+    "Status":  "Investigation",
+    "Site":  "CFS Bhiwandi",
+    "CreatedBy":  "usr-46544-114",
+    "CreatedAt":  "2026-10-26 15:51:07",
+    "UpdatedBy":  null,
+    "UpdatedAt":  null,
+    "IsDeleted":  false,
+    "DeletedAt":  null,
+    "DeletedBy":  null
+}

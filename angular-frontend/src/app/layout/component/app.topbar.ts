@@ -6,7 +6,7 @@ import { MenuItem } from 'primeng/api';
 import { StyleClassModule } from 'primeng/styleclass';
 import { filter, Subscription } from 'rxjs';
 import { AuthenticationService } from '../../_services/authentication.service';
-import type { InAppNotification } from '../../core/models/wms.types';
+import type { InAppNotification, UserRole } from '../../core/models/wms.types';
 import { WmsService } from '../../core/services/wms.service';
 import { LayoutService } from '../service/layout.service';
 import { AppConfigurator } from './app.configurator';
@@ -427,6 +427,18 @@ import { AppConfigurator } from './app.configurator';
                                 </div>
                             </div>
 
+                            <!-- Role Switcher for Testing & Pair Programming -->
+                            <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                                    Switch Role (Dynamic RBAC Menu)
+                                </label>
+                                <select class="w-full text-xs py-1.5 px-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                        [ngModel]="currentUser?.role || 'Administrator'"
+                                        (ngModelChange)="onRoleSwitch($event)">
+                                    <option *ngFor="let r of availableRoles" [value]="r">{{ r }}</option>
+                                </select>
+                            </div>
+
                             <!-- Menu items -->
                             <div class="p-2 space-y-1">
                                 <a routerLink="/master/passcode"
@@ -537,6 +549,21 @@ export class AppTopbar implements OnInit, OnDestroy {
 
     toggleDarkMode() {
         this.layoutService.layoutConfig.update((state) => ({ ...state, darkTheme: !state.darkTheme }));
+    }
+
+    availableRoles: UserRole[] = [
+        'Administrator',
+        'Corporate',
+        'Warehouse Manager',
+        'Warehouse Supervisor',
+        'Pick Operator',
+        'Safety Officer',
+        'Receptionist',
+        'Driver'
+    ];
+
+    onRoleSwitch(role: UserRole): void {
+        this.wmsService.setCurrentRole(role);
     }
 
     getUserInitials(): string {

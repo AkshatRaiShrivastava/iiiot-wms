@@ -1,0 +1,50 @@
+﻿[
+    {
+        "Id":  "B80BE577-8361-4861-8252-53F583804578",
+        "DockDoorId":  "gate-01",
+        "StagingLocatorCode":  "STAGE-LANE-01",
+        "StagingLaneName":  "Outbound Cold Staging Lane 1",
+        "ProximitySequence":  1,
+        "Site":  "CFS Bhiwandi",
+        "Status":  "Active",
+        "CreatedAt":  "\/Date(1792626416881)\/",
+        "CreatedBy":  "usr-01",
+        "IsDeleted":  false
+    },
+    {
+        "Id":  "BEEC8155-877B-47F4-893F-5013AEAC4D51",
+        "DockDoorId":  "gate-04",
+        "StagingLocatorCode":  "STAGE-LANE-04",
+        "StagingLaneName":  "Outbound Ambient Staging Lane 4",
+        "ProximitySequence":  4,
+        "Site":  "CFS Bhiwandi",
+        "Status":  "Active",
+        "CreatedAt":  "\/Date(1792626416881)\/",
+        "CreatedBy":  "usr-01",
+        "IsDeleted":  false
+    },
+    {
+        "Id":  "DEDFF8F6-F14B-4E50-BF96-59A1C9C81C3F",
+        "DockDoorId":  "gate-02",
+        "StagingLocatorCode":  "STAGE-LANE-02",
+        "StagingLaneName":  "Outbound Express Staging Lane 2",
+        "ProximitySequence":  2,
+        "Site":  "CFS Bhiwandi",
+        "Status":  "Active",
+        "CreatedAt":  "\/Date(1792626416881)\/",
+        "CreatedBy":  "usr-01",
+        "IsDeleted":  false
+    },
+    {
+        "Id":  "E08FCB10-72B5-425E-8186-22F56DC5BF31",
+        "DockDoorId":  "gate-03",
+        "StagingLocatorCode":  "STAGE-LANE-03",
+        "StagingLaneName":  "Outbound Freezer Staging Lane 3",
+        "ProximitySequence":  3,
+        "Site":  "CFS Bhiwandi",
+        "Status":  "Active",
+        "CreatedAt":  "\/Date(1792626416881)\/",
+        "CreatedBy":  "usr-01",
+        "IsDeleted":  false
+    }
+]

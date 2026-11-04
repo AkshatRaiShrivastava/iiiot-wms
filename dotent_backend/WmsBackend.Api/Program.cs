@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Configure Kestrel to listen on port 8082
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.ListenLocalhost(8082);
+    options.ListenAnyIP(8082);
 });
 
 // Configure EF Core (In-Memory by default, or SQL Server if connection string exists)

@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { RouterModule, ActivatedRoute } from '@angular/router';
 import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
@@ -24,7 +24,12 @@ import type {
   CrossdockEvaluateResultDto,
   PickTask,
   WmsTaskTypeRule,
-  WmsSoftAllocation
+  WmsSoftAllocation,
+  WmsPickingRule,
+  WmsStrategyAssignment,
+  PickingRuleSimulateRequestDto,
+  PickingRuleSimulateResultDto,
+  SimulatedPickDetailDto
 } from '../../core/models/wms.types';
 
 import { TableModule } from 'primeng/table';
@@ -71,6 +76,23 @@ export class OrderWaveComponent implements OnInit {
   siteTrips: WmsTrip[] = [];
   siteStrategies: WmsPickingStrategy[] = [];
   siteCrossdockRules: WmsCrossdockRule[] = [];
+  siteStrategyAssignments: WmsStrategyAssignment[] = [];
+  sitePickingRules: WmsPickingRule[] = [];
+
+  // Phase 6: WMS Rules Simulator State
+  showRulesSimulatorModal: boolean = false;
+  isSimulatingRules: boolean = false;
+  rulesSimulatorReq: PickingRuleSimulateRequestDto = {
+    site: 'CFS Bhiwandi',
+    skuCode: 'SKU-FZ-MEAT-01',
+    requestedQty: 15,
+    customerTier: 'Gold',
+    orderType: 'STANDARD_OUTBOUND',
+    zoneRestriction: '',
+    customSortCriteria: 'FEFO',
+    customConsistency: 'ALLOW_MULTI_LOT'
+  };
+  rulesSimulatorResult: PickingRuleSimulateResultDto | null = null;
 
   // Phase 2: Trips & Consolidation State
   loadingTrips = false;
@@ -248,10 +270,23 @@ export class OrderWaveComponent implements OnInit {
 
   constructor(
     private wmsService: WmsService,
-    private apiService: ApiService
+    private apiService: ApiService,
+    private route: ActivatedRoute
   ) {}
 
   async ngOnInit(): Promise<void> {
+    this.route.queryParams.subscribe((params) => {
+      const tab = params['tab'];
+      if (tab && ['demand', 'deliveries', 'templates', 'waves', 'pickslips', 'trips', 'strategies'].includes(tab)) {
+        this.activeTab = tab as any;
+      }
+    });
+    this.wmsService.orderWaveActiveTab$.subscribe((tab) => {
+      if (tab && ['demand', 'deliveries', 'templates', 'waves', 'pickslips', 'trips', 'strategies'].includes(tab)) {
+        this.activeTab = tab;
+      }
+    });
+
     this.wmsService.currentSite$.subscribe((s) => {
       this.currentSite = s;
       this.updateData();
@@ -968,17 +1003,51 @@ export class OrderWaveComponent implements OnInit {
     this.loadingStrategies = true;
     this.loadingCrossdock = true;
     try {
-      const [strat, cross] = await Promise.all([
+      const [strat, cross, asgns, rules] = await Promise.all([
         this.wmsService.getPickingStrategies(this.currentSite),
-        this.wmsService.getCrossdockRules()
+        this.wmsService.getCrossdockRules(),
+        this.apiService.getStrategyAssignments(),
+        this.apiService.getPickingRules()
       ]);
       this.siteStrategies = strat;
       this.siteCrossdockRules = cross;
+      this.siteStrategyAssignments = asgns;
+      this.sitePickingRules = rules;
     } catch (err) {
-      console.warn('Error loading strategies/crossdock', err);
+      console.warn('Error loading strategies/crossdock/rules', err);
     } finally {
       this.loadingStrategies = false;
       this.loadingCrossdock = false;
+    }
+  }
+
+  openRulesSimulator(skuCode?: string): void {
+    const defaultSku = skuCode || (this.siteOrders.length > 0 && this.siteOrders[0].lines && this.siteOrders[0].lines.length > 0
+      ? this.siteOrders[0].lines[0].skuCode
+      : 'SKU-FZ-MEAT-01');
+    this.rulesSimulatorReq = {
+      site: this.currentSite,
+      skuCode: defaultSku,
+      requestedQty: 15,
+      customerTier: 'Gold',
+      orderType: 'STANDARD_OUTBOUND',
+      zoneRestriction: '',
+      customSortCriteria: 'FEFO',
+      customConsistency: 'ALLOW_MULTI_LOT'
+    };
+    this.rulesSimulatorResult = null;
+    this.showRulesSimulatorModal = true;
+  }
+
+  async runRulesSimulation(): Promise<void> {
+    if (!this.rulesSimulatorReq.skuCode) return;
+    this.isSimulatingRules = true;
+    try {
+      this.rulesSimulatorResult = await this.apiService.simulatePickingRule(this.rulesSimulatorReq);
+    } catch (err: any) {
+      console.error('Rules simulation failed:', err);
+    } finally {
+      this.isSimulatingRules = false;
     }
   }
 

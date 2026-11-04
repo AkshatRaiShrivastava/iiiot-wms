@@ -134,6 +134,18 @@
           {{ totalRtvCount }}
         </span>
       </button>
+
+      <a
+        routerLink="/outbound-qc"
+        class="ml-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer no-underline transition-all"
+        title="Open Dedicated Outbound Pre-Ship Quality & Security Audit Console"
+      >
+        <i class="pi pi-shield"></i>
+        <span>Outbound Pre-Ship QC Console &rarr;</span>
+        <span *ngIf="outboundDispatches.length > 0" class="px-1.5 py-0.2 rounded text-[10px] font-black bg-white text-blue-900">
+          {{ outboundDispatches.length }}
+        </span>
+      </a>
     </div>
 
     <!-- ========================================================================= -->
@@ -1140,16 +1152,27 @@
               </td>
               <td style="padding: 10px 12px; text-align: center;">
                 <div class="flex items-center justify-center gap-1.5">
-                  <!-- When RTV_AUTHORIZED: RF Mobile Pick Action -->
+                  <!-- When RTV_AUTHORIZED: Camera Scan & RF Mobile Pick Actions -->
+                  <button
+                    *ngIf="order.status === 'RTV_AUTHORIZED'"
+                    type="button"
+                    (click)="openCameraForRtvPick(order)"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] shadow-sm transition cursor-pointer border-none"
+                    title="Open Camera & Scan Pallet Barcode directly"
+                  >
+                    <i class="pi pi-camera"></i>
+                    <span>Camera Scan</span>
+                  </button>
+
                   <button
                     *ngIf="order.status === 'RTV_AUTHORIZED'"
                     type="button"
                     (click)="openRfPickModal(order)"
-                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shadow-sm transition cursor-pointer"
-                    title="Simulate Handheld RF Gun Pallet Pick"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shadow-sm transition cursor-pointer border-none"
+                    title="Open Handheld RF Gun Pallet Pick Terminal"
                   >
-                    <i class="pi pi-qrcode"></i>
-                    <span>RF Pick</span>
+                    <i class="pi pi-mobile"></i>
+                    <span>RF Gun</span>
                   </button>
 
                   <!-- When RTV_PICKED: Outbound Ship Confirm Action -->
@@ -1213,6 +1236,8 @@
       </div>
     </div>
   </div>
+
+
 
   <!-- ========================================================================= -->
   <!-- MODAL 1: LIVE INBOUND QC INSPECTION CONSOLE                               -->
@@ -2009,22 +2034,62 @@
             </div>
           </div>
 
-          <!-- Barcode Scanner Input & Simulator Trigger -->
-          <div class="flex flex-col gap-1 pt-2">
-            <label class="text-[11px] font-bold text-slate-300">SCAN BARCODE (OR SIMULATE LASER):</label>
+          <!-- Interactive Device Camera Card -->
+          <div class="p-3 bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0 shadow-sm">
+                <i class="pi pi-camera"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-slate-100">Live Device Camera Scanner</div>
+                <div class="text-[10px] text-slate-400">Point mobile camera or webcam at Pallet LPN / QR</div>
+              </div>
+            </div>
+            <app-qr-scanner
+              #rtvQrScanner
+              [buttonOnly]="true"
+              [buttonClass]="'px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow transition border-none'"
+              [tooltip]="'Open Camera to Scan Barcode'"
+              (scanDetected)="onRtvCameraBarcodeScanned($event)"
+              title="Scan RTV Pallet Barcode"
+              subtitle="Align Pallet LPN or Quarantine Barcode within the camera reticle"
+            ></app-qr-scanner>
+          </div>
+
+          <!-- Barcode Scanner Input & Dual Camera/Laser Triggers -->
+          <div class="flex flex-col gap-1 pt-1">
+            <div class="flex justify-between items-center">
+              <label class="text-[11px] font-bold text-slate-300">SCANNED PALLET BARCODE / LPN:</label>
+              <button
+                type="button"
+                (click)="rtvQrScanner?.openScannerDialog()"
+                class="text-[10px] text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1 cursor-pointer bg-transparent border-none p-0"
+              >
+                <i class="pi pi-camera"></i> Open Camera
+              </button>
+            </div>
             <div class="flex gap-2">
               <input
                 type="text"
                 [(ngModel)]="rfScannedBarcode"
-                placeholder="Scan or type pallet barcode..."
+                placeholder="Scan with camera, laser, or type..."
                 class="flex-1 bg-slate-900 text-emerald-400 border border-slate-700 rounded p-2 text-xs font-mono font-bold focus:outline-none focus:border-emerald-500"
               />
               <button
                 type="button"
-                (click)="simulateRfBarcodeScan()"
-                class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold text-xs flex items-center gap-1 cursor-pointer transition shadow"
+                (click)="rtvQrScanner?.openScannerDialog()"
+                class="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded font-bold text-xs flex items-center gap-1.5 cursor-pointer transition shadow border-none"
+                title="Open Camera Viewfinder"
               >
-                <i class="pi pi-barcode"></i> Scan
+                <i class="pi pi-camera"></i> Camera
+              </button>
+              <button
+                type="button"
+                (click)="simulateRfBarcodeScan()"
+                class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded font-bold text-xs flex items-center gap-1 cursor-pointer transition border border-slate-700"
+                title="Simulate Laser Scan"
+              >
+                <i class="pi pi-bolt"></i> Sim
               </button>
             </div>
           </div>
@@ -2292,4 +2357,6 @@
       </div>
     </ng-template>
   </p-dialog>
+
+
 </div>

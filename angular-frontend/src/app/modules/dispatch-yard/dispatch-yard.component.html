@@ -19,6 +19,14 @@
       >
         <app-icon name="refresh-cw" [size]="14"></app-icon> <span>Refresh</span>
       </button>
+      <a
+        routerLink="/outbound-qc"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold transition-all cursor-pointer no-underline shadow-xs"
+        title="Verify and Clear Outbound Shipments Before Vehicle Loading"
+      >
+        <i class="pi pi-shield text-xs text-blue-600 dark:text-blue-400"></i>
+        <span>Pre-Ship QC Audit &rarr;</span>
+      </a>
       <button 
         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm font-bold shadow-sm transition-all cursor-pointer" 
         (click)="showNewDispatchModal = true"

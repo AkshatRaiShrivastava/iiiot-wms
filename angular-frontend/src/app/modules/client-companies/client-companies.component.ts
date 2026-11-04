@@ -5,6 +5,13 @@ import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit, HostListener } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { ClientCompany } from '../../core/models/wms.types';
+import {
+  isValidGstin,
+  isValidPan,
+  isValidEmail,
+  isValidPhone,
+  isValidPinCode
+} from '../../core/utils/validation.utils';
 
 @Component({
   selector: 'app-client-companies',
@@ -24,6 +31,7 @@ export class ClientCompaniesComponent implements OnInit {
   showAddModal = false;
   editingClient: ClientCompany | null = null;
   clientCodeManuallyEdited = false;
+  validationError: string = '';
 
   // Search, Filter & Sort state
   searchTerm = '';
@@ -246,7 +254,42 @@ export class ClientCompaniesComponent implements OnInit {
     return `CLI-${words.join('-')}`;
   }
 
+  validateClientCompany(data: {
+    name?: string;
+    gstin?: string;
+    pan?: string;
+    pincode?: string;
+    email?: string;
+    phone?: string;
+  }): string | null {
+    if (!data.name || !data.name.trim()) {
+      return 'Company Name is required.';
+    }
+    if (!data.gstin || !isValidGstin(data.gstin)) {
+      return 'Invalid GSTIN: Must be a 15-character valid Indian GSTIN (e.g. 27AAAAA9999A1Z5) with valid state code (01-38).';
+    }
+    if (!data.pan || !isValidPan(data.pan)) {
+      return 'Invalid PAN: Must be a 10-character alphanumeric PAN (e.g. AAAAA1111A).';
+    }
+    if (!data.pincode || !isValidPinCode(data.pincode)) {
+      return 'Invalid Postal PIN: Must be a valid 6-digit Indian PIN code (e.g. 421302).';
+    }
+    if (data.email && data.email.trim() && !isValidEmail(data.email)) {
+      return 'Invalid Email: Please enter a valid email address (e.g. orders@company.com).';
+    }
+    if (data.phone && data.phone.trim() && !isValidPhone(data.phone)) {
+      return 'Invalid Phone: Please enter a valid 10-digit mobile or contact number.';
+    }
+    return null;
+  }
+
   onAdd(): void {
+    this.validationError = '';
+    const error = this.validateClientCompany(this.newClient);
+    if (error) {
+      this.validationError = error;
+      return;
+    }
     if (this.newClient.name) {
       const code = this.newClient.clientCode?.trim() || this.generateClientCode(this.newClient.name);
       this.wmsService.addClient({
@@ -270,6 +313,7 @@ export class ClientCompaniesComponent implements OnInit {
   }
 
   onOpenEdit(client: ClientCompany): void {
+    this.validationError = '';
     this.editingClient = client;
     this.editClientData = {
       clientCode: client.clientCode || this.generateClientCode(client.name),
@@ -294,6 +338,12 @@ export class ClientCompaniesComponent implements OnInit {
 
   onSaveEdit(): void {
     if (!this.editingClient) return;
+    this.validationError = '';
+    const error = this.validateClientCompany(this.editClientData);
+    if (error) {
+      this.validationError = error;
+      return;
+    }
     this.wmsService.updateClient({
       ...this.editingClient,
       ...this.editClientData,

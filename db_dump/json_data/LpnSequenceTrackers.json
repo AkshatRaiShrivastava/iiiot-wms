@@ -1,0 +1,14 @@
+﻿{
+    "Id":  "SEQ-BHW-2026",
+    "FacilityCode":  "BHW",
+    "Year":  2026,
+    "LastSequence":  226,
+    "Status":  "Active",
+    "CreatedAt":  "2026-10-03 06:47:29",
+    "CreatedBy":  "usr-01",
+    "UpdatedAt":  "2026-10-31 09:19:27",
+    "UpdatedBy":  "usr-01",
+    "IsDeleted":  false,
+    "DeletedAt":  null,
+    "DeletedBy":  null
+}

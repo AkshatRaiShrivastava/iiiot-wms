@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
+import { isValidVehiclePlate } from '../../core/utils/validation.utils';
 import { ApiService } from '../../core/services/api.service';
 import type { DispatchItem, SiteName, WmsDockStagingMapping, TrailerLoadingStop } from '../../core/models/wms.types';
 import { DialogModule } from 'primeng/dialog';
@@ -307,6 +308,10 @@ export class DispatchYardComponent implements OnInit {
 
   async onExecuteDockShipment(): Promise<void> {
     if (!this.selectedDispatchForDockShip) return;
+    if (this.dockShipVehicle && !isValidVehiclePlate(this.dockShipVehicle)) {
+      alert('Invalid Vehicle Number: Must be a valid RTO registration plate (e.g. MH-04-AB-1234).');
+      return;
+    }
     this.isExecutingShipment = true;
     try {
       const payload = {

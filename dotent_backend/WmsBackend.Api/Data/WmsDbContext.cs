@@ -114,10 +114,16 @@ public class WmsDbContext : DbContext
     public DbSet<WmsOrderCartonAllocation> OrderCartonAllocations => Set<WmsOrderCartonAllocation>();
     public DbSet<WmsCrossdockRule> CrossdockRules => Set<WmsCrossdockRule>();
     public DbSet<WmsPickingStrategy> PickingStrategies => Set<WmsPickingStrategy>();
+    public DbSet<WmsStrategyAssignment> StrategyAssignments => Set<WmsStrategyAssignment>();
     public DbSet<WmsTrip> Trips => Set<WmsTrip>();
     public DbSet<WmsTripStop> TripStops => Set<WmsTripStop>();
     public DbSet<WmsComplianceLabelRule> ComplianceLabelRules => Set<WmsComplianceLabelRule>();
     public DbSet<WmsOutboundCallbackLog> OutboundCallbackLogs => Set<WmsOutboundCallbackLog>();
+
+    // Oracle WMS Cartonization & Container Configuration
+    public DbSet<WmsContainerLoadRelationship> ContainerLoadRelationships => Set<WmsContainerLoadRelationship>();
+    public DbSet<WmsCartonGroup> CartonGroups => Set<WmsCartonGroup>();
+    public DbSet<WmsCartonizationRule> CartonizationRules => Set<WmsCartonizationRule>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -160,6 +166,7 @@ public class WmsDbContext : DbContext
         {
             e.ToTable("WmsCartonBoxMaster");
             e.HasKey(b => b.BoxTypeCode);
+            e.Property(b => b.MaxVolumeM3).ValueGeneratedOnAddOrUpdate();
         });
 
         modelBuilder.Entity<CartonLineItem>(e =>
@@ -172,6 +179,24 @@ public class WmsDbContext : DbContext
         {
             e.ToTable("WmsDockStagingMappings");
             e.HasKey(m => m.Id);
+        });
+
+        modelBuilder.Entity<WmsContainerLoadRelationship>(e =>
+        {
+            e.ToTable("WmsContainerLoadRelationships");
+            e.HasKey(r => r.Id);
+        });
+
+        modelBuilder.Entity<WmsCartonGroup>(e =>
+        {
+            e.ToTable("WmsCartonGroups");
+            e.HasKey(g => g.Id);
+        });
+
+        modelBuilder.Entity<WmsCartonizationRule>(e =>
+        {
+            e.ToTable("WmsCartonizationRules");
+            e.HasKey(r => r.Id);
         });
 
         modelBuilder.Entity<WmsPickingRule>(e =>

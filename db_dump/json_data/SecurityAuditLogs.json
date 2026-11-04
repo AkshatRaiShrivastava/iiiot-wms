@@ -1,0 +1,16 @@
+﻿{
+    "Id":  "d32056cb-8752-45f4-adf5-539973378b75",
+    "Action":  "ROLE_PERMISSION_ELEVATION",
+    "TargetType":  "Role",
+    "TargetId":  "role-qa-lead",
+    "TargetName":  "QA Inspection Lead",
+    "OldValueJson":  null,
+    "NewValueJson":  null,
+    "Remarks":  "Granted override permission for temperature breach disposition",
+    "ChangedByUserId":  "usr-01",
+    "ChangedByUserName":  "Vikram Sharma",
+    "ChangedByUserRole":  "Superuser",
+    "IpAddress":  "::1",
+    "Timestamp":  "2026-10-14T11:33:28.2827036Z",
+    "CreatedAt":  "2026-10-14 11:33:28"
+}

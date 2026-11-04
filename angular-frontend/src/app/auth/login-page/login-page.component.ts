@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
+import { isValidEmail } from '../../core/utils/validation.utils';
 import type { SiteName, UserRole, UserProfile } from '../../core/models/wms.types';
 
 import { CommonModule } from '@angular/common';
@@ -197,6 +198,10 @@ export class LoginPageComponent {
     this.resetErrMsg = '';
     if (!this.resetEmailInput.trim()) {
       this.resetErrMsg = 'Please enter your registered email address.';
+      return;
+    }
+    if (!isValidEmail(this.resetEmailInput)) {
+      this.resetErrMsg = 'Please enter a valid email address format (e.g. user@company.com).';
       return;
     }
 

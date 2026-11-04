@@ -1,445 +1,1185 @@
-<div class="flex flex-col gap-5 w-full p-4 lg:p-6 bg-slate-50 dark:bg-slate-900 min-h-screen">
-  <!-- Header -->
+<div class="flex flex-col gap-5 w-full p-4 lg:p-6 bg-slate-50 min-h-screen">
+  <!-- Top Header Row -->
   <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
     <div>
-      <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Products / SKU Master Registry</h2>
-      <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Temperature requirements, weight criteria, UOM presentations &amp; FEFO allocation flags</p>
-    </div>
-    <button class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="showModal = true">
-      <app-icon name="plus" [size]="16"></app-icon> Add New SKU
-    </button>
-  </div>
-
-  <!-- KPI Metrics Grid (Strictly One Line) -->
-  <div class="grid grid-cols-4 gap-3.5 w-full">
-    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-indigo-600 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="resetFilters()">
-      <div class="flex justify-between items-center gap-1">
-        <span class="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase truncate">Total SKUs</span>
-        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">Catalog</span>
+      <div class="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-md bg-indigo-50 text-indigo-700 uppercase tracking-wider mb-1">
+        <span>PRODUCT &amp; REGULATORY CATALOG</span>
       </div>
-      <div class="text-2xl font-black text-slate-900 dark:text-slate-100 mt-0.5">{{ skus.length }}</div>
-      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Registered Material Items</span>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 m-0">
+        SKU Master &amp; Regulatory Packaging Registry
+      </h1>
+      <p class="text-sm text-slate-500 mt-0.5 m-0">
+        Complete 35-Column Product Master: Packaging Hierarchy, Cold-Chain Thermal Bounds, GST/HSN Compliance, Auto-ID &amp; Audit Traceability.
+      </p>
     </div>
 
-    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-emerald-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="setStatusFilter('Active')">
-      <div class="flex justify-between items-center gap-1">
-        <span class="text-xs font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase truncate">Active Items</span>
-        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">Orderable</span>
-      </div>
-      <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">{{ activeCount }}</div>
-      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Active in Inventory</span>
-    </div>
-
-    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-blue-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="setFefoFilter('enabled')">
-      <div class="flex justify-between items-center gap-1">
-        <span class="text-xs font-bold tracking-wider text-blue-600 dark:text-blue-400 uppercase truncate">FEFO Managed</span>
-        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">Expiry Rules</span>
-      </div>
-      <div class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-0.5">{{ fefoCount }}</div>
-      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">Perishable Date Control</span>
-    </div>
-
-    <div class="min-w-0 bg-white dark:bg-slate-800 border-l-4 border-l-amber-500 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col gap-1" (click)="setTempFilter('Freezer (-18°C)')">
-      <div class="flex justify-between items-center gap-1">
-        <span class="text-xs font-bold tracking-wider text-amber-600 dark:text-amber-400 uppercase truncate">Cold Chain / Freezer</span>
-        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">Deep Cold</span>
-      </div>
-      <div class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5">{{ coldChainCount }}</div>
-      <span class="text-xs text-slate-500 dark:text-slate-400 block truncate">-18°C Chamber Regulated</span>
+    <div class="flex items-center gap-3">
+      <button
+        type="button"
+        (click)="openAddModal()"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors cursor-pointer border-none"
+      >
+        <app-icon name="plus" [size]="14"></app-icon>
+        <span>Add New SKU Master</span>
+      </button>
     </div>
   </div>
 
-  <!-- Standardized Filter Toolbar & Search Bar (Pure Tailwind CSS) -->
-  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm p-3 flex flex-col gap-2.5">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap">
-      <div class="relative flex-1 min-w-[240px]">
-        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+  <!-- Summary KPI Scorecards in Strictly ONE LINE (matching Item-Wise Inventory pattern) -->
+  <div class="kpi-cards-row flex flex-row flex-nowrap gap-4 w-full overflow-x-auto pb-1">
+    <!-- Card 1: Total SKUs -->
+    <div
+      class="kpi-card flex-1 min-w-[220px] bg-white border-l-4 border-indigo-600 border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow transition-shadow cursor-pointer"
+      (click)="setStatusFilter('ALL')"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 uppercase truncate">Total SKUs</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-700 whitespace-nowrap shrink-0">Catalog</span>
+      </div>
+      <div class="text-2xl font-black text-slate-900 mt-1 truncate">{{ totalSkusCount }}</div>
+      <div class="text-xs text-slate-500 mt-1 truncate">Registered Product Items</div>
+    </div>
+
+    <!-- Card 2: Active SKUs -->
+    <div
+      class="kpi-card flex-1 min-w-[220px] bg-white border-l-4 border-emerald-500 border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow transition-shadow cursor-pointer"
+      (click)="setStatusFilter('Active')"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 uppercase truncate">Active SKUs</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">Available</span>
+      </div>
+      <div class="text-2xl font-black text-emerald-600 mt-1 truncate">{{ activeSkusCount }}</div>
+      <div class="text-xs text-slate-500 mt-1 truncate">Orderable &amp; In Stock</div>
+    </div>
+
+    <!-- Card 3: Inactive SKUs -->
+    <div
+      class="kpi-card flex-1 min-w-[220px] bg-white border-l-4 border-slate-500 border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow transition-shadow cursor-pointer"
+      (click)="setStatusFilter('Inactive')"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 uppercase truncate">Inactive / Discontinued</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-700 whitespace-nowrap shrink-0">Archived</span>
+      </div>
+      <div class="text-2xl font-black text-slate-700 mt-1 truncate">{{ inactiveSkusCount }}</div>
+      <div class="text-xs text-slate-500 mt-1 truncate">Phase-out / Discontinued</div>
+    </div>
+
+    <!-- Card 4: Cold-Chain Items -->
+    <div
+      class="kpi-card flex-1 min-w-[220px] bg-white border-l-4 border-cyan-500 border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow transition-shadow cursor-pointer"
+      (click)="setTempClassFilter('FROZEN')"
+    >
+      <div class="flex justify-between items-center gap-1">
+        <span class="text-xs font-bold tracking-wider text-slate-500 uppercase truncate">Cold-Chain Items</span>
+        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 whitespace-nowrap shrink-0">Thermal</span>
+      </div>
+      <div class="text-2xl font-black text-cyan-600 mt-1 truncate">{{ coldChainCount }}</div>
+      <div class="text-xs text-slate-500 mt-1 truncate">Chilled &amp; Frozen Controlled</div>
+    </div>
+  </div>
+
+  <!-- Search & Filter Controls (Identical pattern to Item-Wise Inventory) -->
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col gap-3">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <!-- Search Input -->
+      <div class="relative flex-1 max-w-lg">
+        <span class="absolute left-3.5 top-2.5 text-slate-400 text-sm">🔍</span>
         <input
           type="text"
-          class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
-          [(ngModel)]="searchTerm"
-          placeholder="Search by SKU Code, Description, Client Owner, Presentation, UOM, Temp Zone..."
+          class="w-full h-10 pl-9 pr-4 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
+          [(ngModel)]="searchQuery"
+          placeholder="Search by SKU Code, Item Description, Category, HSN, Barcode..."
         />
       </div>
 
-      <div class="flex items-center gap-2.5 flex-wrap">
-        <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
-          Total: {{ filteredSkus.length }} / {{ skus.length }}
-        </span>
+      <!-- Single Filter Popover Button -->
+      <div class="relative">
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer"
+          [ngClass]="activeFiltersCount > 0 ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'"
+          (click)="toggleFilterPopover()"
+          title="Filter SKU Items"
+        >
+          <app-icon name="sliders" [size]="14"></app-icon>
+          <span>Filter</span>
+          <span *ngIf="activeFiltersCount > 0" class="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-indigo-600 text-white">{{ activeFiltersCount }}</span>
+        </button>
 
-        <!-- Filter Popover Component -->
-        <div class="filter-popover-container relative">
-          <button
-            type="button"
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700/60"
-            [ngClass]="activeFiltersCount > 0 ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
-            (click)="toggleFilterPopover()"
-            title="Filter Products & SKUs"
-          >
-            <app-icon name="sliders" [size]="14"></app-icon>
-            <span>Filter</span>
-            <span *ngIf="activeFiltersCount > 0" class="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">{{ activeFiltersCount }}</span>
-          </button>
+        <!-- Backdrop overlay to dismiss popover when clicking outside -->
+        <div *ngIf="showFilterPopover" class="fixed inset-0 z-40" (click)="showFilterPopover = false"></div>
 
-          <!-- Filter Popover Panel -->
-          <div *ngIf="showFilterPopover" class="absolute right-0 top-[calc(100%+0.5rem)] w-[320px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 flex flex-col">
-            <div class="flex justify-between items-center px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-t-xl">
-              <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Filter Products &amp; SKUs</span>
-              <button type="button" class="text-[11px] font-semibold text-slate-500 hover:text-rose-500 underline bg-transparent border-0 cursor-pointer" (click)="resetFilters()">Reset All</button>
-            </div>
+        <!-- Filter Dropdown Popover Panel -->
+        <div *ngIf="showFilterPopover" class="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-4 space-y-4">
+          <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Filter SKU Catalog</span>
+            <button type="button" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer" (click)="resetFilters()">Reset All</button>
+          </div>
 
-            <div class="p-3.5 flex flex-col gap-3.5 max-h-[420px] overflow-y-auto">
-              <!-- Catalog Status Section -->
-              <div class="flex flex-col gap-1.5">
-                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Catalog Status</label>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
-                    [ngClass]="statusFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
-                    (click)="setStatusFilter('ALL')"
-                  >
-                    All ({{ skus.length }})
-                  </button>
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
-                    [ngClass]="statusFilter === 'Active' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
-                    (click)="setStatusFilter('Active')"
-                  >
-                    Active ({{ activeCount }})
-                  </button>
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
-                    [ngClass]="statusFilter === 'Inactive' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
-                    (click)="setStatusFilter('Inactive')"
-                  >
-                    Inactive ({{ skus.length - activeCount }})
-                  </button>
-                </div>
-              </div>
-
-              <!-- FEFO Allocation Section -->
-              <div class="flex flex-col gap-1.5">
-                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">FEFO Expiry Rule</label>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
-                    [ngClass]="fefoFilter === 'ALL' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
-                    (click)="setFefoFilter('ALL')"
-                  >
-                    All ({{ skus.length }})
-                  </button>
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
-                    [ngClass]="fefoFilter === 'enabled' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
-                    (click)="setFefoFilter('enabled')"
-                  >
-                    FEFO Active ({{ fefoCount }})
-                  </button>
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
-                    [ngClass]="fefoFilter === 'disabled' ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
-                    (click)="setFefoFilter('disabled')"
-                  >
-                    Velocity ({{ skus.length - fefoCount }})
-                  </button>
-                </div>
-              </div>
-
-              <!-- Temperature Zone Section -->
-              <div class="flex flex-col gap-1.5">
-                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Temperature Zone</label>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    *ngFor="let t of uniqueTempZones"
-                    type="button"
-                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
-                    [ngClass]="tempFilter === t ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
-                    (click)="setTempFilter(t)"
-                  >
-                    {{ t === 'ALL' ? 'All Zones' : t }}
-                  </button>
-                </div>
-              </div>
-
-              <!-- Client Owner Section -->
-              <div class="flex flex-col gap-1.5">
-                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Client Owner</label>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    *ngFor="let c of uniqueClients"
-                    type="button"
-                    class="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
-                    [ngClass]="clientFilter === c ? '!bg-indigo-600 !text-white !border-indigo-600' : ''"
-                    (click)="setClientFilter(c)"
-                  >
-                    {{ c === 'ALL' ? 'All Clients (' + (uniqueClients.length - 1) + ')' : c }}
-                  </button>
-                </div>
+          <div class="space-y-3">
+            <!-- Lifecycle Status Section -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Lifecycle Status</label>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors cursor-pointer"
+                  [ngClass]="statusFilter === 'ALL' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setStatusFilter('ALL')"
+                >
+                  All ({{ totalSkusCount }})
+                </button>
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors cursor-pointer"
+                  [ngClass]="statusFilter === 'Active' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setStatusFilter('Active')"
+                >
+                  Active ({{ activeSkusCount }})
+                </button>
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors cursor-pointer"
+                  [ngClass]="statusFilter === 'Inactive' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setStatusFilter('Inactive')"
+                >
+                  Inactive ({{ inactiveSkusCount }})
+                </button>
               </div>
             </div>
 
-            <div class="p-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 rounded-b-xl flex justify-end">
-              <button
-                type="button"
-                class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
-                (click)="showFilterPopover = false"
-              >
-                Apply Filters
-              </button>
+            <!-- Thermal Regime Section -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Thermal Regime</label>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  *ngFor="let t of thermalOptions"
+                  type="button"
+                  class="px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer"
+                  [ngClass]="tempClassFilter === t ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setTempClassFilter(t)"
+                >
+                  {{ t === 'ALL' ? 'All Regimes' : t }}
+                </button>
+              </div>
             </div>
+
+            <!-- Product Category Section -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Product Category</label>
+              <div class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                <button
+                  *ngFor="let cat of categories"
+                  type="button"
+                  class="px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer"
+                  [ngClass]="categoryFilter === cat ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setCategoryFilter(cat)"
+                >
+                  {{ cat === 'ALL' ? 'All Categories' : cat }}
+                </button>
+              </div>
+            </div>
+
+            <!-- ABC Velocity Class Section -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">ABC Velocity Class</label>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button
+                  *ngFor="let abc of abcOptions"
+                  type="button"
+                  class="px-2 py-1 text-xs font-medium rounded-md border text-center transition-colors cursor-pointer"
+                  [ngClass]="abcFilter === abc ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  (click)="setAbcFilter(abc)"
+                >
+                  {{ abc === 'ALL' ? 'All' : 'Class ' + abc }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
+              (click)="showFilterPopover = false"
+            >
+              Apply Filters
+            </button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Active Filter Chips Bar -->
-    <div *ngIf="activeFiltersCount > 0" class="flex items-center flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-700/60">
-      <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-1">Active Filters:</span>
-      <span *ngIf="statusFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+    <!-- Active Filter Tags Bar -->
+    <div *ngIf="activeFiltersCount > 0" class="flex items-center flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+      <span class="text-xs font-bold text-slate-500 mr-1">Active Filters:</span>
+      <span *ngIf="statusFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
         Status: {{ statusFilter }}
-        <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold cursor-pointer" (click)="statusFilter = 'ALL'">✕</button>
+        <button type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer" (click)="setStatusFilter('ALL')">✕</button>
       </span>
-      <span *ngIf="fefoFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
-        FEFO: {{ fefoFilter === 'enabled' ? 'Active' : 'Velocity' }}
-        <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold cursor-pointer" (click)="fefoFilter = 'ALL'">✕</button>
+      <span *ngIf="tempClassFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+        Thermal: {{ tempClassFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer" (click)="setTempClassFilter('ALL')">✕</button>
       </span>
-      <span *ngIf="tempFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
-        Zone: {{ tempFilter }}
-        <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold cursor-pointer" (click)="tempFilter = 'ALL'">✕</button>
+      <span *ngIf="categoryFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+        Category: {{ categoryFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer" (click)="setCategoryFilter('ALL')">✕</button>
       </span>
-      <span *ngIf="clientFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
-        Client: {{ clientFilter }}
-        <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold cursor-pointer" (click)="clientFilter = 'ALL'">✕</button>
+      <span *ngIf="abcFilter !== 'ALL'" class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+        ABC: Class {{ abcFilter }}
+        <button type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer" (click)="setAbcFilter('ALL')">✕</button>
       </span>
-      <button type="button" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline ml-2 cursor-pointer" (click)="resetFilters()">Clear All</button>
+      <button type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-800 ml-2 cursor-pointer" (click)="resetFilters()">Clear All</button>
     </div>
   </div>
 
-  <!-- SKU Table Card (Pure Tailwind CSS) -->
-  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+  <!-- MAIN SKU MASTER CARD WITH DARK NAVY BLUE TABLE HEADER (#183256) -->
+  <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <!-- Card Subheader Toolbar -->
+    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+          Enterprise Product Registry
+        </span>
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+          {{ filteredSkus.length }} of {{ totalSkusCount }} Displayed
+        </span>
+        <span *ngIf="activeFiltersCount > 0" class="text-[11px] font-semibold text-indigo-600">
+          ({{ activeFiltersCount }} filters applied)
+        </span>
+      </div>
+
+      <!-- Quick Status Filter Pills -->
+      <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5 gap-0.5 border border-slate-300">
+        <button
+          type="button"
+          class="px-2.5 py-0.5 text-xs font-semibold rounded transition-all duration-150 border-none cursor-pointer"
+          [ngClass]="statusFilter === 'ALL' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'bg-transparent text-slate-600 hover:text-slate-900'"
+          (click)="setStatusFilter('ALL')"
+        >
+          All ({{ totalSkusCount }})
+        </button>
+        <button
+          type="button"
+          class="px-2.5 py-0.5 text-xs font-semibold rounded transition-all duration-150 border-none cursor-pointer"
+          [ngClass]="statusFilter === 'Active' ? 'bg-white text-emerald-600 shadow-sm font-bold' : 'bg-transparent text-slate-600 hover:text-emerald-600'"
+          (click)="setStatusFilter('Active')"
+        >
+          Active ({{ activeSkusCount }})
+        </button>
+        <button
+          type="button"
+          class="px-2.5 py-0.5 text-xs font-semibold rounded transition-all duration-150 border-none cursor-pointer"
+          [ngClass]="statusFilter === 'Inactive' ? 'bg-white text-slate-800 shadow-sm font-bold' : 'bg-transparent text-slate-600 hover:text-slate-800'"
+          (click)="setStatusFilter('Inactive')"
+        >
+          Inactive ({{ inactiveSkusCount }})
+        </button>
+      </div>
+    </div>
+
+    <!-- 35-COLUMN REGULATORY DATA TABLE WITH DARK NAVY BLUE HEADER -->
     <div class="overflow-x-auto">
-      <table class="w-full text-left text-xs border-collapse">
-        <thead>
-          <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
-            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('code')">
-              SKU Code <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('code') }}</span>
+      <p-table
+        [value]="filteredSkus"
+        [paginator]="filteredSkus.length > 10"
+        [rows]="10"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        styleClass="p-datatable-sm p-datatable-striped"
+        responsiveLayout="scroll"
+      >
+        <ng-template pTemplate="header">
+          <!-- Exact Dark Navy Blue Table Header (#183256) -->
+          <tr class="bg-[#183256] text-white text-xs border-b border-[#0f233d]">
+            <!-- 1. SKU_Code -->
+            <th pSortableColumn="code" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>SKU_Code</span>
+                <p-sortIcon field="code" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('description')">
-              Description <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('description') }}</span>
+
+            <!-- 2. Description -->
+            <th pSortableColumn="description" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Description</span>
+                <p-sortIcon field="description" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('clientName')">
-              Client Owner <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('clientName') }}</span>
+
+            <!-- 3. Client_ID -->
+            <th pSortableColumn="clientId" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Client_ID</span>
+                <p-sortIcon field="clientId" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('presentation')">
-              Presentation &amp; UOM <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('presentation') }}</span>
+
+            <!-- 4. Client_Name -->
+            <th pSortableColumn="clientName" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Client_Name</span>
+                <p-sortIcon field="clientName" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 text-right cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('unit_cost')">
-              Unit Cost <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('unit_cost') }}</span>
+
+            <!-- 5. Category -->
+            <th pSortableColumn="category" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Category</span>
+                <p-sortIcon field="category" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 whitespace-nowrap">
-              Dimensions (L×W×H) &amp; Vol
+
+            <!-- 6. HSN_Code -->
+            <th pSortableColumn="hsnCode" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>HSN_Code</span>
+                <p-sortIcon field="hsnCode" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('weightKg')">
-              Weight Criteria (Net / Gross) <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('weightKg') }}</span>
+
+            <!-- 7. GST_% -->
+            <th pSortableColumn="gstPct" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>GST_%</span>
+                <p-sortIcon field="gstPct" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('weightTolerancePct')">
-              Tolerance <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('weightTolerancePct') }}</span>
+
+            <!-- 8. Base_UoM -->
+            <th pSortableColumn="baseUoM" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Base_UoM</span>
+                <p-sortIcon field="baseUoM" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('tempRequirement')">
-              Temperature Zone <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('tempRequirement') }}</span>
+
+            <!-- 9. Unit_Net_Wt_KG -->
+            <th pSortableColumn="unitNetWtKg" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-right bg-[#183256]">
+              <div class="flex items-center justify-end gap-1.5">
+                <span>Unit_Net_Wt_KG</span>
+                <p-sortIcon field="unitNetWtKg" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('fefoEnabled')">
-              FEFO <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('fefoEnabled') }}</span>
+
+            <!-- 10. Units_per_Case -->
+            <th pSortableColumn="unitsPerCase" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>Units_per_Case</span>
+                <p-sortIcon field="unitsPerCase" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none whitespace-nowrap" (click)="toggleSort('status')">
-              Status <span class="text-slate-400 text-[10px] ml-0.5">{{ getSortIcon('status') }}</span>
+
+            <!-- 11. Cases_per_Pallet -->
+            <th pSortableColumn="casesPerPallet" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>Cases_per_Pallet</span>
+                <p-sortIcon field="casesPerPallet" class="text-white/80"></p-sortIcon>
+              </div>
             </th>
-            <th class="py-3 px-3.5 text-center whitespace-nowrap">Actions</th>
+
+            <!-- 12. Units_per_Pallet -->
+            <th pSortableColumn="unitsPerPallet" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>Units_per_Pallet</span>
+                <p-sortIcon field="unitsPerPallet" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 13. Case_Gross_Wt_KG -->
+            <th pSortableColumn="caseGrossWtKg" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-right bg-[#183256]">
+              <div class="flex items-center justify-end gap-1.5">
+                <span>Case_Gross_Wt_KG</span>
+                <p-sortIcon field="caseGrossWtKg" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 14. Case_Dims_LxWxH_cm -->
+            <th class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">Case_Dims_LxWxH_cm</th>
+
+            <!-- 15. Temp_Class -->
+            <th pSortableColumn="tempClass" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Temp_Class</span>
+                <p-sortIcon field="tempClass" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 16. Storage_Min_C -->
+            <th pSortableColumn="storageMinC" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>Storage_Min_C</span>
+                <p-sortIcon field="storageMinC" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 17. Storage_Max_C -->
+            <th pSortableColumn="storageMaxC" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>Storage_Max_C</span>
+                <p-sortIcon field="storageMaxC" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 18. Allowed_Zones -->
+            <th pSortableColumn="allowedZones" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Allowed_Zones</span>
+                <p-sortIcon field="allowedZones" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 19. Shelf_Life_Days -->
+            <th pSortableColumn="shelfLifeDays" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>Shelf_Life_Days</span>
+                <p-sortIcon field="shelfLifeDays" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 20. Min_RSL_at_Receipt_% -->
+            <th pSortableColumn="minRslAtReceiptPct" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>Min_RSL_at_Receipt_%</span>
+                <p-sortIcon field="minRslAtReceiptPct" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 21. Rotation_Rule -->
+            <th pSortableColumn="rotationRule" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>Rotation_Rule</span>
+                <p-sortIcon field="rotationRule" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 22. Lot_Tracked -->
+            <th class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">Lot_Tracked</th>
+
+            <!-- 23. Serial_Tracked -->
+            <th class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">Serial_Tracked</th>
+
+            <!-- 24. Hazmat_Class -->
+            <th pSortableColumn="hazmatClass" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Hazmat_Class</span>
+                <p-sortIcon field="hazmatClass" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 25. UN_Number -->
+            <th class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">UN_Number</th>
+
+            <!-- 26. Fragile -->
+            <th class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">Fragile</th>
+
+            <!-- 27. EAN13_Barcode -->
+            <th pSortableColumn="ean13Barcode" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>EAN13_Barcode</span>
+                <p-sortIcon field="ean13Barcode" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 28. RFID_Tag_Enabled -->
+            <th class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">RFID_Tag_Enabled</th>
+
+            <!-- 29. ABC_Class -->
+            <th pSortableColumn="abcClass" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>ABC_Class</span>
+                <p-sortIcon field="abcClass" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 30. Min_Qty -->
+            <th pSortableColumn="minQty" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-right bg-[#183256]">
+              <div class="flex items-center justify-end gap-1.5">
+                <span>Min_Qty</span>
+                <p-sortIcon field="minQty" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 31. Max_Qty -->
+            <th pSortableColumn="maxQty" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-right bg-[#183256]">
+              <div class="flex items-center justify-end gap-1.5">
+                <span>Max_Qty</span>
+                <p-sortIcon field="maxQty" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 32. Reorder_Qty -->
+            <th pSortableColumn="reorderQty" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-right bg-[#183256]">
+              <div class="flex items-center justify-end gap-1.5">
+                <span>Reorder_Qty</span>
+                <p-sortIcon field="reorderQty" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 33. Unit_Price_INR -->
+            <th pSortableColumn="unitPriceInr" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-right bg-[#183256]">
+              <div class="flex items-center justify-end gap-1.5">
+                <span>Unit_Price_INR</span>
+                <p-sortIcon field="unitPriceInr" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 34. Stocked_At -->
+            <th pSortableColumn="stockedAt" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Stocked_At</span>
+                <p-sortIcon field="stockedAt" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 35. Status -->
+            <th pSortableColumn="status" class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-center bg-[#183256]">
+              <div class="flex items-center justify-center gap-1.5">
+                <span>Status</span>
+                <p-sortIcon field="status" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- 4 Standard Audit Columns -->
+            <th pSortableColumn="createdBy" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Created_By</span>
+                <p-sortIcon field="createdBy" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+            <th pSortableColumn="createdAt" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Created_At</span>
+                <p-sortIcon field="createdAt" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+            <th pSortableColumn="updatedBy" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Updated_By</span>
+                <p-sortIcon field="updatedBy" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+            <th pSortableColumn="updatedAt" class="py-3 px-3.5 text-white font-bold whitespace-nowrap bg-[#183256]">
+              <div class="flex items-center gap-1.5">
+                <span>Updated_At</span>
+                <p-sortIcon field="updatedAt" class="text-white/80"></p-sortIcon>
+              </div>
+            </th>
+
+            <!-- Actions -->
+            <th class="py-3 px-3.5 text-white font-bold whitespace-nowrap text-right bg-[#183256]">Actions</th>
           </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
-          <tr *ngFor="let s of filteredSkus" class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
-            <td class="py-2.5 px-3.5 font-mono font-bold text-slate-900 dark:text-slate-100 text-xs whitespace-nowrap">{{ s.code }}</td>
-            <td class="py-2.5 px-3.5">
-              <div class="text-xs font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">{{ s.description }}</div>
-              <div *ngIf="s.category" class="text-[11px] text-slate-500 dark:text-slate-400">{{ s.category }}</div>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-sku>
+          <tr class="hover:bg-slate-50 text-slate-800 transition-colors">
+            <!-- 1. SKU_Code -->
+            <td class="py-2.5 px-3.5 font-mono font-bold text-indigo-700 whitespace-nowrap">
+              {{ sku.code }}
             </td>
-            <td class="py-2.5 px-3.5 text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ s.clientName }}</td>
-            <td class="py-2.5 px-3.5 text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ s.presentation }} ({{ s.uom }})</td>
+
+            <!-- 2. Description -->
+            <td class="py-2.5 px-3.5 font-semibold text-slate-900 whitespace-nowrap max-w-xs truncate" [title]="sku.description">
+              {{ sku.description }}
+            </td>
+
+            <!-- 3. Client_ID -->
+            <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+              {{ sku.clientId }}
+            </td>
+
+            <!-- 4. Client_Name -->
+            <td class="py-2.5 px-3.5 text-slate-700 whitespace-nowrap">
+              {{ sku.clientName }}
+            </td>
+
+            <!-- 5. Category -->
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                {{ sku.category }}
+              </span>
+            </td>
+
+            <!-- 6. HSN_Code -->
+            <td class="py-2.5 px-3.5 font-mono font-bold text-slate-700 whitespace-nowrap">
+              {{ sku.hsnCode }}
+            </td>
+
+            <!-- 7. GST_% -->
+            <td class="py-2.5 px-3.5 text-center font-bold font-mono text-emerald-600 whitespace-nowrap">
+              {{ sku.gstPct }}%
+            </td>
+
+            <!-- 8. Base_UoM -->
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                {{ sku.baseUoM || sku.uom }}
+              </span>
+            </td>
+
+            <!-- 9. Unit_Net_Wt_KG -->
+            <td class="py-2.5 px-3.5 text-right font-mono font-bold whitespace-nowrap">
+              {{ sku.unitNetWtKg }} kg
+            </td>
+
+            <!-- 10. Units_per_Case -->
+            <td class="py-2.5 px-3.5 text-center font-bold font-mono whitespace-nowrap">
+              {{ sku.unitsPerCase }}
+            </td>
+
+            <!-- 11. Cases_per_Pallet -->
+            <td class="py-2.5 px-3.5 text-center font-bold font-mono whitespace-nowrap">
+              {{ sku.casesPerPallet }}
+            </td>
+
+            <!-- 12. Units_per_Pallet -->
+            <td class="py-2.5 px-3.5 text-center font-black font-mono text-indigo-700 whitespace-nowrap">
+              {{ sku.unitsPerPallet }}
+            </td>
+
+            <!-- 13. Case_Gross_Wt_KG -->
+            <td class="py-2.5 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap">
+              {{ sku.caseGrossWtKg }} kg
+            </td>
+
+            <!-- 14. Case_Dims_LxWxH_cm -->
+            <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+              {{ sku.caseDimsLxWxHCm }}
+            </td>
+
+            <!-- 15. Temp_Class -->
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold" [ngClass]="getTempClassBadge(sku.tempClass)">
+                {{ sku.tempClass }}
+              </span>
+            </td>
+
+            <!-- 16. Storage_Min_C -->
+            <td class="py-2.5 px-3.5 text-center font-mono font-bold text-slate-800 whitespace-nowrap">
+              {{ sku.storageMinC }}°C
+            </td>
+
+            <!-- 17. Storage_Max_C -->
+            <td class="py-2.5 px-3.5 text-center font-mono font-bold text-slate-800 whitespace-nowrap">
+              {{ sku.storageMaxC }}°C
+            </td>
+
+            <!-- 18. Allowed_Zones -->
+            <td class="py-2.5 px-3.5 font-mono text-[11px] text-indigo-700 font-bold whitespace-nowrap">
+              {{ sku.allowedZones }}
+            </td>
+
+            <!-- 19. Shelf_Life_Days -->
+            <td class="py-2.5 px-3.5 text-center font-bold font-mono whitespace-nowrap">
+              {{ sku.shelfLifeDays }} d
+            </td>
+
+            <!-- 20. Min_RSL_at_Receipt_% -->
+            <td class="py-2.5 px-3.5 text-center font-mono font-bold text-emerald-600 whitespace-nowrap">
+              {{ sku.minRslAtReceiptPct }}%
+            </td>
+
+            <!-- 21. Rotation_Rule -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-black bg-indigo-50 text-indigo-700 border border-indigo-200">
+                {{ sku.rotationRule }}
+              </span>
+            </td>
+
+            <!-- 22. Lot_Tracked -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span *ngIf="sku.lotTracked" class="text-emerald-600 font-bold">✓ Yes</span>
+              <span *ngIf="!sku.lotTracked" class="text-slate-400">✕ No</span>
+            </td>
+
+            <!-- 23. Serial_Tracked -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span *ngIf="sku.serialTracked" class="text-emerald-600 font-bold">✓ Yes</span>
+              <span *ngIf="!sku.serialTracked" class="text-slate-400">✕ No</span>
+            </td>
+
+            <!-- 24. Hazmat_Class -->
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span
+                class="px-2 py-0.5 rounded text-[10px] font-semibold"
+                [ngClass]="sku.hazmatClass !== 'Non-Hazmat' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'text-slate-500'"
+              >
+                {{ sku.hazmatClass }}
+              </span>
+            </td>
+
+            <!-- 25. UN_Number -->
+            <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+              {{ sku.unNumber || '—' }}
+            </td>
+
+            <!-- 26. Fragile -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span *ngIf="sku.fragile" class="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-50 text-amber-700 border border-amber-200">
+                ⚠️ Fragile
+              </span>
+              <span *ngIf="!sku.fragile" class="text-slate-400 text-xs">—</span>
+            </td>
+
+            <!-- 27. EAN13_Barcode -->
+            <td class="py-2.5 px-3.5 font-mono text-xs text-slate-700 whitespace-nowrap">
+              {{ sku.ean13Barcode }}
+            </td>
+
+            <!-- 28. RFID_Tag_Enabled -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span *ngIf="sku.rfidTagEnabled" class="px-2 py-0.5 text-[10px] font-bold rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                📡 RFID
+              </span>
+              <span *ngIf="!sku.rfidTagEnabled" class="text-slate-400 text-xs">No</span>
+            </td>
+
+            <!-- 29. ABC_Class -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-black border" [ngClass]="getAbcBadge(sku.abcClass)">
+                Class {{ sku.abcClass }}
+              </span>
+            </td>
+
+            <!-- 30. Min_Qty -->
+            <td class="py-2.5 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap">
+              {{ sku.minQty }}
+            </td>
+
+            <!-- 31. Max_Qty -->
+            <td class="py-2.5 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap">
+              {{ sku.maxQty }}
+            </td>
+
+            <!-- 32. Reorder_Qty -->
+            <td class="py-2.5 px-3.5 text-right font-mono font-bold text-amber-600 whitespace-nowrap">
+              {{ sku.reorderQty }}
+            </td>
+
+            <!-- 33. Unit_Price_INR -->
+            <td class="py-2.5 px-3.5 text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
+              ₹{{ sku.unitPriceInr | number:'1.2-2' }}
+            </td>
+
+            <!-- 34. Stocked_At -->
+            <td class="py-2.5 px-3.5 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
+              {{ sku.stockedAt }}
+            </td>
+
+            <!-- 35. Status -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <p-tag
+                [value]="sku.status"
+                [severity]="getStatusSeverity(sku.status)"
+                styleClass="text-[11px] font-bold"
+              ></p-tag>
+            </td>
+
+            <!-- 4 AUDIT COLUMNS -->
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                <i class="pi pi-user text-[10px]"></i>
+                {{ sku.createdBy || 'usr-01' }}
+              </span>
+            </td>
+            <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+              {{ sku.createdAt }}
+            </td>
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                <i class="pi pi-user-edit text-[10px]"></i>
+                {{ sku.updatedBy || 'usr-01' }}
+              </span>
+            </td>
+            <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+              {{ sku.updatedAt }}
+            </td>
+
+            <!-- Actions -->
             <td class="py-2.5 px-3.5 text-right whitespace-nowrap">
-              <strong class="text-xs text-emerald-600 dark:text-emerald-400 font-bold">₹{{ (s.unit_cost ?? s.unitCost ?? s.unitPrice ?? 0) | number:'1.2-2' }}</strong>
-              <div class="text-[11px] text-slate-400">/ {{ s.uom || 'Unit' }}</div>
-            </td>
-            <td class="py-2.5 px-3.5 whitespace-nowrap">
-              <div class="font-mono text-[11px] text-slate-700 dark:text-slate-300">
-                {{ (s.unit_length ?? s.unitLength ?? 0.3) | number:'1.2-2' }}m × {{ (s.unit_width ?? s.unitWidth ?? 0.2) | number:'1.2-2' }}m × {{ (s.unit_height ?? s.unitHeight ?? 0.2) | number:'1.2-2' }}m
-              </div>
-              <span class="text-[11px] text-blue-600 dark:text-blue-400 font-medium">Vol: {{ (s.unit_volume ?? s.unitVolume ?? ((s.unit_length ?? 0.3)*(s.unit_width ?? 0.2)*(s.unit_height ?? 0.2))) | number:'1.3-4' }} m³</span>
-            </td>
-            <td class="py-2.5 px-3.5 whitespace-nowrap">
-              <strong class="text-xs text-slate-900 dark:text-slate-100">{{ s.unit_weight ?? s.weightKg ?? 10 }} kg</strong>
-              <span class="text-[11px] text-slate-500 dark:text-slate-400 block"> Gross: {{ s.grossWeightKg ?? (s.weightKg ? s.weightKg * 1.05 : 10.5) | number:'1.1-2' }} kg (Tare: {{ s.tareWeightKg ?? 0.5 }}kg)</span>
-            </td>
-            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
-              <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">±{{ s.weightTolerancePct ?? 2.0 }}%</span>
-            </td>
-            <td class="py-2.5 px-3.5 whitespace-nowrap">
-              <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-md bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800">{{ s.tempRequirement }}</span>
-            </td>
-            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
-              <span
-                class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                [ngClass]="s.fefoEnabled ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'"
-              >
-                {{ s.fefoEnabled ? 'FEFO Active' : 'Velocity' }}
-              </span>
-            </td>
-            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
-              <span
-                class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                [ngClass]="s.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'"
-              >
-                {{ s.status }}
-              </span>
-            </td>
-            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
-              <button
-                type="button"
-                class="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
-                (click)="onDelete(s.id)"
-                title="Delete SKU Product"
-              >
-                <app-icon name="trash" [size]="14"></app-icon>
-              </button>
-            </td>
-          </tr>
-          <tr *ngIf="filteredSkus.length === 0">
-            <td colspan="12" class="text-center py-10">
-              <div class="flex flex-col items-center justify-center gap-1 text-slate-400">
-                <app-icon name="box" [size]="32" class="text-slate-300 dark:text-slate-600 mb-1"></app-icon>
-                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-200">No SKU Products Found</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400">No products match the selected filter criteria or search query.</p>
+              <div class="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-semibold rounded border border-slate-200 hover:bg-slate-100 text-slate-700 cursor-pointer"
+                  (click)="openEditModal(sku)"
+                  title="Edit SKU Master"
+                >
+                  <i class="pi pi-pencil text-[10px]"></i>
+                </button>
+                <button
+                  type="button"
+                  class="px-2 py-1 text-xs font-semibold rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer"
+                  (click)="onDelete(sku.id)"
+                  title="Delete SKU Master"
+                >
+                  <i class="pi pi-trash text-[10px]"></i>
+                </button>
               </div>
             </td>
           </tr>
-        </tbody>
-      </table>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="40" class="text-center py-12 text-slate-400">
+              <i class="pi pi-box text-3xl mb-2 text-slate-300 block"></i>
+              No SKU records found matching search or filter criteria.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
     </div>
   </div>
 
-  <!-- Add SKU Product Modal (Pure Tailwind CSS) -->
-  <div *ngIf="showModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="showModal = false">
-    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col" (click)="$event.stopPropagation()">
-      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
-        <div>
-          <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Material Master Setup</span>
-          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">Add New SKU Product &amp; Unit Dimensions</h3>
-        </div>
-        <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer" (click)="showModal = false">
-          <app-icon name="x" [size]="18"></app-icon>
+  <!-- PRIME NG DIALOG: 35-Field SKU Master Modal -->
+  <p-dialog
+    [(visible)]="showModal"
+    [modal]="true"
+    [header]="isEditMode ? 'Edit SKU Master: ' + formModel.code : 'Add New SKU Master (35-Column Regulatory Specs)'"
+    [style]="{ width: '850px', maxWidth: '96vw' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div class="flex flex-col gap-4 text-xs py-2">
+      <!-- Validation Error Alert Banner -->
+      <div *ngIf="validationError" class="p-3 rounded-lg bg-rose-50 border border-rose-300 text-rose-700 text-xs font-semibold flex items-center gap-2 shadow-sm">
+        <i class="pi pi-exclamation-triangle text-rose-500 text-sm"></i>
+        <span>{{ validationError }}</span>
+      </div>
+
+      <!-- Section Navigation Pills -->
+      <div class="flex flex-wrap gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+        <button
+          type="button"
+          (click)="activeModalTab = 'general'"
+          class="px-3 py-1.5 rounded-lg font-bold transition-all border-none cursor-pointer flex items-center gap-1.5"
+          [ngClass]="activeModalTab === 'general' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
+        >
+          <span>1. Identity &amp; Tax</span>
+        </button>
+        <button
+          type="button"
+          (click)="activeModalTab = 'packaging'"
+          class="px-3 py-1.5 rounded-lg font-bold transition-all border-none cursor-pointer flex items-center gap-1.5"
+          [ngClass]="activeModalTab === 'packaging' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
+        >
+          <span>2. Packaging Hierarchy</span>
+        </button>
+        <button
+          type="button"
+          (click)="activeModalTab = 'thermal'"
+          class="px-3 py-1.5 rounded-lg font-bold transition-all border-none cursor-pointer flex items-center gap-1.5"
+          [ngClass]="activeModalTab === 'thermal' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
+        >
+          <span>3. Thermal &amp; Zones</span>
+        </button>
+        <button
+          type="button"
+          (click)="activeModalTab = 'quality'"
+          class="px-3 py-1.5 rounded-lg font-bold transition-all border-none cursor-pointer flex items-center gap-1.5"
+          [ngClass]="activeModalTab === 'quality' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
+        >
+          <span>4. Quality &amp; Hazmat</span>
+        </button>
+        <button
+          type="button"
+          (click)="activeModalTab = 'inventory'"
+          class="px-3 py-1.5 rounded-lg font-bold transition-all border-none cursor-pointer flex items-center gap-1.5"
+          [ngClass]="activeModalTab === 'inventory' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'"
+        >
+          <span>5. Auto-ID &amp; Planning</span>
         </button>
       </div>
 
-      <div class="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
+      <!-- TAB 1: Core Identifiers, Client & GST Tax -->
+      <div *ngIf="activeModalTab === 'general'" class="space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">SKU Code *</label>
-            <input type="text" [(ngModel)]="newSku.code" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. SKU-FZN-PEAS-10K" />
+            <label class="font-bold text-slate-700 block mb-1">SKU Code *</label>
+            <input type="text" pInputText [(ngModel)]="formModel.code" class="w-full text-xs font-mono font-bold uppercase" placeholder="e.g. SKU-FZ-MEAT-01" required />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Product Description *</label>
-            <input type="text" [(ngModel)]="newSku.description" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Frozen Green Peas 10kg" />
+            <label class="font-bold text-slate-700 block mb-1">Description *</label>
+            <input type="text" pInputText [(ngModel)]="formModel.description" class="w-full text-xs font-semibold" placeholder="e.g. Frozen Meat Cut A1 (20kg Box)" required />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Presentation / Pack Size</label>
-            <input type="text" [(ngModel)]="newSku.presentation" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Box of 10kg" />
+            <label class="font-bold text-slate-700 block mb-1">Client Owner *</label>
+            <select [(ngModel)]="formModel.clientId" (change)="onClientSelect()" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+              <option *ngFor="let c of clientOptions" [value]="c.id">{{ c.name }} ({{ c.id }})</option>
+            </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Unit of Measurement (UOM) *</label>
-            <select [(ngModel)]="newSku.uom" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option *ngFor="let uom of uomOptions" [value]="uom">
-                {{ uom }}
-              </option>
+            <label class="font-bold text-slate-700 block mb-1">Product Category *</label>
+            <select [(ngModel)]="formModel.category" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+              <option *ngFor="let cat of categoryOptions" [value]="cat">{{ cat }}</option>
             </select>
           </div>
         </div>
 
-        <!-- Item Dimensions and Cost Section (Unit/Each Level) -->
-        <div class="bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 space-y-3">
-          <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 uppercase tracking-wider">
-            <app-icon name="layers" [size]="14"></app-icon> Item Dimensions &amp; Cost (Unit / Each UOM Level)
-          </h4>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Unit Cost (₹) *</label>
-              <input type="number" [(ngModel)]="newSku.unit_cost" class="w-full h-9 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. 350.00" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Unit Weight (kg) *</label>
-              <input type="number" [(ngModel)]="newSku.unit_weight" (ngModelChange)="calculateVolume()" class="w-full h-9 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. 10.0" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Length (m)</label>
-              <input type="number" step="0.01" [(ngModel)]="newSku.unit_length" (ngModelChange)="calculateVolume()" class="w-full h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-xs text-slate-900 dark:text-slate-100" placeholder="0.35" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Width (m)</label>
-              <input type="number" step="0.01" [(ngModel)]="newSku.unit_width" (ngModelChange)="calculateVolume()" class="w-full h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-xs text-slate-900 dark:text-slate-100" placeholder="0.25" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Height (m)</label>
-              <input type="number" step="0.01" [(ngModel)]="newSku.unit_height" (ngModelChange)="calculateVolume()" class="w-full h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-xs text-slate-900 dark:text-slate-100" placeholder="0.20" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Volume (m³)</label>
-              <input type="number" step="0.001" [(ngModel)]="newSku.unit_volume" class="w-full h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-xs text-slate-900 dark:text-slate-100" placeholder="0.0175" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Packaging Weight & Scale Criteria Section -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Gross Weight (kg)</label>
-            <input type="number" [(ngModel)]="newSku.grossWeightKg" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. 10.8" />
+            <label class="font-bold text-slate-700 block mb-1">HSN Code *</label>
+            <input type="text" pInputText [(ngModel)]="formModel.hsnCode" class="w-full text-xs font-mono" placeholder="e.g. 02023000" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Tare Weight (kg)</label>
-            <input type="number" [(ngModel)]="newSku.tareWeightKg" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. 0.8" />
+            <label class="font-bold text-slate-700 block mb-1">GST Slab Rate (%) *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.gstPct" step="0.5" class="w-full text-xs font-mono" placeholder="e.g. 12" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Base UoM *</label>
+            <select [(ngModel)]="formModel.baseUoM" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+              <option *ngFor="let uom of uomOptions" [value]="uom">{{ uom }}</option>
+            </select>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Scale Tolerance (%)</label>
-            <input type="number" [(ngModel)]="newSku.weightTolerancePct" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. 2.0" />
+            <label class="font-bold text-slate-700 block mb-1">Unit Price (INR ₹) *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.unitPriceInr" step="10" class="w-full text-xs font-mono" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Temperature Zone</label>
-            <select [(ngModel)]="newSku.tempRequirement" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option *ngFor="let opt of tempZoneOptions" [value]="opt">{{ opt }}</option>
+            <label class="font-bold text-slate-700 block mb-1">Lifecycle Status *</label>
+            <select [(ngModel)]="formModel.status" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+              <option value="Active">Active (Orderable &amp; In Stock)</option>
+              <option value="Inactive">Inactive (Phase-out / Discontinued)</option>
             </select>
           </div>
         </div>
       </div>
 
-      <div class="p-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex justify-end items-center gap-2">
-        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer" (click)="showModal = false">Cancel</button>
-        <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer" (click)="onAdd()">Save SKU Product</button>
+      <!-- TAB 2: Packaging Hierarchy & Weights -->
+      <div *ngIf="activeModalTab === 'packaging'" class="space-y-3">
+        <div class="p-3 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-indigo-900">
+          <div>
+            <div class="font-bold">Packaging Hierarchy Breakdown</div>
+            <div class="text-[11px] text-indigo-700">Tertiary cases yield total unit pallet density</div>
+          </div>
+          <div class="text-right font-mono font-bold text-xs">
+            1 Pallet = {{ formModel.casesPerPallet }} Cases = {{ formModel.unitsPerCase * formModel.casesPerPallet }} Units
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Units per Case *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.unitsPerCase" (input)="formModel.unitsPerPallet = formModel.unitsPerCase * formModel.casesPerPallet" class="w-full text-xs font-mono font-bold" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Cases per Pallet *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.casesPerPallet" (input)="formModel.unitsPerPallet = formModel.unitsPerCase * formModel.casesPerPallet" class="w-full text-xs font-mono font-bold" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Units per Pallet (Total)</label>
+            <input type="number" pInputText [(ngModel)]="formModel.unitsPerPallet" class="w-full text-xs font-mono font-bold text-indigo-700 bg-slate-50" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Unit Net Weight (kg) *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.unitNetWtKg" step="0.1" class="w-full text-xs font-mono" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Case Gross Weight (kg) *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.caseGrossWtKg" step="0.1" class="w-full text-xs font-mono" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Case Dimensions (LxWxH cm)</label>
+            <input type="text" pInputText [(ngModel)]="formModel.caseDimsLxWxHCm" placeholder="e.g. 40 × 30 × 25 cm" class="w-full text-xs font-mono" />
+          </div>
+        </div>
+
+        <!-- Oracle WMS Master Container & Cartonization Section -->
+        <div class="mt-4 pt-3 border-t border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+              <span>📦 Master Container Item &amp; Cartonization Flags</span>
+            </span>
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700">
+              <input type="checkbox" [(ngModel)]="formModel.isContainer" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4" />
+              <span>Is Master Container / LPN Physical Box</span>
+            </label>
+          </div>
+
+          <div *ngIf="formModel.isContainer" class="p-3 bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 rounded-xl grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="font-bold text-slate-700 block mb-1 text-[11px]">Container Type</label>
+              <select [(ngModel)]="formModel.containerType" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+                <option value="CTN">CTN (Carton Box)</option>
+                <option value="PLT">PLT (Pallet)</option>
+                <option value="TOT">TOT (Tote / Bin)</option>
+                <option value="DRUM">DRUM (Drum / Barrel)</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1 text-[11px]">Carton Group</label>
+              <select [(ngModel)]="formModel.cartonGroup" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 font-mono">
+                <option value="STANDARD_CARTONS">STANDARD_CARTONS</option>
+                <option value="CUST_A_PACK">CUST_A_PACK</option>
+                <option value="HEAVY_DUTY_PALLETS">HEAVY_DUTY_PALLETS</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1 text-[11px]">Interior Volume (m³)</label>
+              <input type="number" step="0.001" pInputText [(ngModel)]="formModel.interiorVolumeM3" class="w-full text-xs font-mono font-bold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1 text-[11px]">Max Weight Capacity (kg)</label>
+              <input type="number" step="0.1" pInputText [(ngModel)]="formModel.maxWeightCapacityKg" class="w-full text-xs font-mono font-bold" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Thermal Bounds & Zone Allocation -->
+      <div *ngIf="activeModalTab === 'thermal'" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Thermal Class *</label>
+            <select [(ngModel)]="formModel.tempClass" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+              <option *ngFor="let tc of tempClassOptions" [value]="tc">{{ tc }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Storage Min (°C) *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.storageMinC" step="1" class="w-full text-xs font-mono" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Storage Max (°C) *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.storageMaxC" step="1" class="w-full text-xs font-mono" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Allowed Warehouse Zones *</label>
+            <input type="text" pInputText [(ngModel)]="formModel.allowedZones" placeholder="e.g. A1, FRZ-01, Z0" class="w-full text-xs font-mono" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Stocked At (Warehouse Site) *</label>
+            <select [(ngModel)]="formModel.stockedAt" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+              <option *ngFor="let wh of warehouseOptions" [value]="wh">{{ wh }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: Quality, Rotation & Hazmat -->
+      <div *ngIf="activeModalTab === 'quality'" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Total Shelf Life (Days) *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.shelfLifeDays" class="w-full text-xs font-mono" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Min RSL at Receipt (%) *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.minRslAtReceiptPct" min="1" max="100" class="w-full text-xs font-mono" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Rotation Rule *</label>
+            <select [(ngModel)]="formModel.rotationRule" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+              <option *ngFor="let r of rotationRuleOptions" [value]="r">{{ r }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Hazmat Classification *</label>
+            <select [(ngModel)]="formModel.hazmatClass" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+              <option *ngFor="let h of hazmatOptions" [value]="h">{{ h }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">UN Number (if Hazmat)</label>
+            <input type="text" pInputText [(ngModel)]="formModel.unNumber" placeholder="e.g. UN-3373" class="w-full text-xs font-mono" />
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="formModel.lotTracked" class="w-4 h-4 rounded text-indigo-600" />
+            <span>Lot / Batch Tracked</span>
+          </label>
+          <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="formModel.serialTracked" class="w-4 h-4 rounded text-indigo-600" />
+            <span>Serial Number Tracked</span>
+          </label>
+          <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="formModel.fragile" class="w-4 h-4 rounded text-amber-600" />
+            <span>Fragile Handling</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 5: Auto-ID Barcode & Inventory Reorder Planning -->
+      <div *ngIf="activeModalTab === 'inventory'" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">EAN-13 Primary Barcode *</label>
+            <input type="text" pInputText [(ngModel)]="formModel.ean13Barcode" placeholder="e.g. 8901234567890" class="w-full text-xs font-mono font-bold" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">ABC Velocity Classification *</label>
+            <select [(ngModel)]="formModel.abcClass" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+              <option *ngFor="let abc of abcClassOptions" [value]="abc">Class {{ abc }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Min Safety Stock (Units) *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.minQty" class="w-full text-xs font-mono" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Max Capacity (Units) *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.maxQty" class="w-full text-xs font-mono" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Economic Reorder Qty *</label>
+            <input type="number" pInputText [(ngModel)]="formModel.reorderQty" class="w-full text-xs font-mono font-bold text-amber-600" />
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+          <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="formModel.rfidTagEnabled" class="w-4 h-4 rounded text-indigo-600" />
+            <span>Enable RFID UHF Gen2 Scanning &amp; Pallet Verification</span>
+          </label>
+        </div>
       </div>
     </div>
-  </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex justify-between items-center gap-2 w-full pt-2 border-t border-slate-100">
+        <span class="text-[11px] text-slate-400">
+          Traceability: Auto-stamps created/updated by {{ wmsService.currentUser?.username || 'usr-01' }}
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="showModal = false"
+            class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="onSave()"
+            class="px-5 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm cursor-pointer border-none"
+          >
+            {{ isEditMode ? 'Update SKU Master' : 'Save SKU Master' }}
+          </button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
 </div>

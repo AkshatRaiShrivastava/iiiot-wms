@@ -1,47 +1,40 @@
-.system-config-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+:host {
+  display: block;
+  width: 100%;
 }
 
-.page-title {
-  font-size: 20px;
-  font-weight: 800;
-  color: #0F172A;
-  margin: 0;
+/* PrimeNG Data Table Navy Header Overrides matching Screenshot */
+:host ::ng-deep .gst-regions-p-table .p-datatable-thead > tr > th {
+  background-color: #17345f !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  font-size: 0.75rem !important;
+  letter-spacing: 0.03em;
+  padding: 0.85rem 1rem !important;
+  border-bottom: 2px solid #0d1e38 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  white-space: nowrap;
 }
 
-.page-desc {
-  font-size: 13px;
-  color: #64748B;
-  margin: 0;
+:host ::ng-deep .gst-regions-p-table .p-datatable-thead > tr > th:last-child {
+  border-right: none !important;
 }
 
-.grid-3col {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 20px;
+:host ::ng-deep .gst-regions-p-table .p-datatable-thead > tr > th .p-sortable-column-icon {
+  color: #93c5fd !important;
+  font-size: 0.65rem !important;
+  margin-left: 0.35rem;
 }
 
-.table-card {
-  padding: 0 !important;
-  overflow: hidden;
+/* Paginator Styling */
+:host ::ng-deep .gst-regions-p-table .p-paginator {
+  padding: 0.65rem 1rem;
+  border-top: 1px solid #f1f5f9;
+  font-size: 0.75rem;
+  background-color: #fafafa;
 }
 
-.card-header-row {
-  padding: 14px;
-  font-weight: 700;
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.region-name, .doc-type, .cargo-name {
-  font-weight: 700;
-}
-
-.code-font {
-  font-family: monospace;
-  font-size: 12px;
+:host-context(.dark) ::ng-deep .gst-regions-p-table .p-paginator {
+  background-color: #0f172a;
+  border-top-color: #1e293b;
 }

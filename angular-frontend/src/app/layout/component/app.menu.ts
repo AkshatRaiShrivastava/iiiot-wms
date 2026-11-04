@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
+import type { UserRole } from '../../core/models/wms.types';
 import { RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { DataserviceService } from '../../_services/dataservice.service';
@@ -17,8 +19,10 @@ import { AppMenuitem } from './app.menuitem';
         </ng-container>
     </ul> `
 })
-export class AppMenu implements OnInit {
+export class AppMenu implements OnInit, OnDestroy {
     model: MenuItem[] = [];
+    private sub = new Subscription();
+    private activeRole: string = '';
 
     constructor(
         private dataService: DataserviceService,
@@ -26,36 +30,254 @@ export class AppMenu implements OnInit {
     ) {}
 
     ngOnInit() {
-        this.dataService.getMenu().subscribe({
+        this.sub.add(
+            this.wmsService.currentUser$.subscribe((user) => {
+                const role = user?.role || 'Administrator';
+                if (role !== this.activeRole || this.model.length === 0) {
+                    this.activeRole = role;
+                    this.loadMenuForRole(role);
+                }
+            })
+        );
+    }
+
+    ngOnDestroy() {
+        this.sub.unsubscribe();
+    }
+
+    public loadMenuForRole(role: string): void {
+        this.dataService.getMenu(role).subscribe({
             next: (menuData: any) => {
                 const mapped = Array.isArray(menuData) && menuData.length > 0 ? this.mapMenuItems(menuData) : [];
-                this.model = mapped.length > 0 ? mapped : this.getDefaultMenu();
-                this.ensureOrderCreationItem();
+                this.model = mapped.length > 0 ? mapped : this.getFilteredDefaultMenu(role);
+                this.ensureOutboundPipelineCategory(role);
             },
             error: () => {
-                this.model = this.getDefaultMenu();
-                this.ensureOrderCreationItem();
+                this.model = this.getFilteredDefaultMenu(role);
+                this.ensureOutboundPipelineCategory(role);
             }
         });
     }
 
-    private ensureOrderCreationItem(): void {
-        const fulCat = this.model.find(m => m.label === 'Fulfillment & Warehouse Ops');
-        if (fulCat && fulCat.items) {
-            const hasOrderCreation = fulCat.items.some(it => 
-                it.routerLink && (
-                    (Array.isArray(it.routerLink) && it.routerLink[0] === '/order-creation') || 
-                    it.routerLink === '/order-creation'
-                )
-            );
-            if (!hasOrderCreation) {
-                fulCat.items.unshift({
-                    label: 'Sales Order Creation & Demand',
-                    icon: 'pi pi-fw pi-shopping-bag',
-                    routerLink: ['/order-creation']
-                });
+    private ensureOutboundPipelineCategory(role: string): void {
+        const canViewAnyOutbound = 
+            role === 'Administrator' || 
+            role === 'Facility Warehouse Admin' ||
+            this.wmsService.canViewModule(8, role as UserRole) || 
+            this.wmsService.canViewModule(9, role as UserRole) ||
+            this.wmsService.canViewModule(26, role as UserRole) ||
+            this.wmsService.canViewModule(32, role as UserRole);
+
+        if (!canViewAnyOutbound) return;
+
+        const outboundCategory = this.buildOutboundPipelineCategory(role);
+
+        // Ensure category is placed right after Operations Command
+        const existingIndex = this.model.findIndex(m => m.label && m.label.includes('Outbound Fulfillment'));
+        if (existingIndex >= 0) {
+            this.model[existingIndex] = outboundCategory;
+        } else {
+            const opsIndex = this.model.findIndex(m => m.label && m.label.includes('Operations Command'));
+            if (opsIndex >= 0) {
+                this.model.splice(opsIndex + 1, 0, outboundCategory);
+            } else {
+                this.model.unshift(outboundCategory);
             }
         }
+
+        // Clean up redundant outbound entries from Fulfillment & Warehouse Ops
+        const fulCat = this.model.find(m => m.label === 'Fulfillment & Warehouse Ops');
+        if (fulCat && fulCat.items) {
+            const outboundLinks = ['/order-creation', '/order-wave', '/picking-packing', '/outbound-qc'];
+            fulCat.items = fulCat.items.filter(it => {
+                const link = Array.isArray(it.routerLink) ? it.routerLink[0] : (it.routerLink || '');
+                return !outboundLinks.includes(link);
+            });
+        }
+    }
+
+    public buildOutboundPipelineCategory(role: string): MenuItem {
+        return {
+            label: 'Outbound Fulfillment Pipeline',
+            items: [
+                {
+                    label: 'Stage 1: Order Ingestion & Demand',
+                    icon: 'pi pi-fw pi-shopping-cart',
+                    items: [
+                        {
+                            label: 'Sales Order Creation & Entry',
+                            icon: 'pi pi-fw pi-plus-circle',
+                            routerLink: ['/order-creation']
+                        },
+                        {
+                            label: 'Order Demand Pool & Backlog',
+                            icon: 'pi pi-fw pi-inbox',
+                            routerLink: ['/order-wave'],
+                            queryParams: { tab: 'demand' },
+                            command: () => this.wmsService.setOrderWaveActiveTab('demand')
+                        }
+                    ]
+                },
+                {
+                    label: 'Stage 2: Wave Planning & Allocation',
+                    icon: 'pi pi-fw pi-sliders-h',
+                    items: [
+                        {
+                            label: 'Wave Release Workbench',
+                            icon: 'pi pi-fw pi-play-circle',
+                            routerLink: ['/order-wave'],
+                            queryParams: { tab: 'waves' },
+                            command: () => this.wmsService.setOrderWaveActiveTab('waves')
+                        },
+                        {
+                            label: 'Detailing & Allocation Rules',
+                            icon: 'pi pi-fw pi-calculator',
+                            routerLink: ['/order-wave'],
+                            queryParams: { tab: 'strategies' },
+                            command: () => this.wmsService.setOrderWaveActiveTab('strategies')
+                        },
+                        {
+                            label: 'Wave Templates Master',
+                            icon: 'pi pi-fw pi-file',
+                            routerLink: ['/order-wave'],
+                            queryParams: { tab: 'templates' },
+                            command: () => this.wmsService.setOrderWaveActiveTab('templates')
+                        },
+                        {
+                            label: 'Pick Slips & Packaging Routing',
+                            icon: 'pi pi-fw pi-sitemap',
+                            routerLink: ['/order-wave'],
+                            queryParams: { tab: 'pickslips' },
+                            command: () => this.wmsService.setOrderWaveActiveTab('pickslips')
+                        }
+                    ]
+                },
+                {
+                    label: 'Stage 3: Directed Floor Picking',
+                    icon: 'pi pi-fw pi-compass',
+                    items: [
+                        {
+                            label: 'Pick Task Register & Dispatch',
+                            icon: 'pi pi-fw pi-list',
+                            routerLink: ['/picking-packing'],
+                            queryParams: { tab: 'PickTasks' },
+                            command: () => this.wmsService.setPickingPackingActiveSubTab('PickTasks')
+                        },
+                        {
+                            label: 'Handheld Mobile RF Terminal',
+                            icon: 'pi pi-fw pi-qrcode',
+                            routerLink: ['/picking-packing'],
+                            queryParams: { tab: 'MobilePick' },
+                            command: () => this.wmsService.setPickingPackingActiveSubTab('MobilePick')
+                        }
+                    ]
+                },
+                {
+                    label: 'Stage 4: Outbound Pre-Pack QC Audit',
+                    icon: 'pi pi-fw pi-shield',
+                    items: [
+                        {
+                            label: 'Staging Pre-Pack QC Queue',
+                            icon: 'pi pi-fw pi-check-circle',
+                            routerLink: ['/outbound-qc'],
+                            queryParams: { tab: 'queue' },
+                            command: () => this.wmsService.setOutboundQcActiveTab('queue')
+                        },
+                        {
+                            label: 'Damaged & Quarantined Holds',
+                            icon: 'pi pi-fw pi-exclamation-triangle',
+                            routerLink: ['/outbound-qc'],
+                            queryParams: { tab: 'damage' },
+                            command: () => this.wmsService.setOutboundQcActiveTab('damage')
+                        },
+                        {
+                            label: 'QC Audit Trail & COA Records',
+                            icon: 'pi pi-fw pi-file-edit',
+                            routerLink: ['/outbound-qc'],
+                            queryParams: { tab: 'history' },
+                            command: () => this.wmsService.setOutboundQcActiveTab('history')
+                        }
+                    ]
+                },
+                {
+                    label: 'Stage 5: Cartonization & Pack Station',
+                    icon: 'pi pi-fw pi-box',
+                    items: [
+                        {
+                            label: 'Pack Station Console & Dual Scale',
+                            icon: 'pi pi-fw pi-desktop',
+                            routerLink: ['/picking-packing'],
+                            queryParams: { tab: 'PackStation' },
+                            command: () => this.wmsService.setPickingPackingActiveSubTab('PackStation')
+                        },
+                        {
+                            label: 'Box Master & Packaging Specs',
+                            icon: 'pi pi-fw pi-box',
+                            routerLink: ['/setup-engine'],
+                            queryParams: { tab: 'outbound' },
+                            command: () => this.wmsService.setSetupActiveCategory('outbound')
+                        }
+                    ]
+                },
+                {
+                    label: 'Stage 6: Multi-Stop Trips & Dock Scheduling',
+                    icon: 'pi pi-fw pi-calendar-plus',
+                    items: [
+                        {
+                            label: 'Multi-Stop Trip Consolidation',
+                            icon: 'pi pi-fw pi-map',
+                            routerLink: ['/order-wave'],
+                            queryParams: { tab: 'trips' },
+                            command: () => this.wmsService.setOrderWaveActiveTab('trips')
+                        },
+                        {
+                            label: 'Dock Door Appointment Calendar',
+                            icon: 'pi pi-fw pi-calendar',
+                            routerLink: ['/dock-calendar']
+                        }
+                    ]
+                },
+                {
+                    label: 'Stage 7: Staging, Trailer Loading & Yard Gate',
+                    icon: 'pi pi-fw pi-truck',
+                    items: [
+                        {
+                            label: 'Outbound Staging & Trailer Loading',
+                            icon: 'pi pi-fw pi-th-large',
+                            routerLink: ['/dispatch-yard']
+                        },
+                        {
+                            label: 'Security Gate & Yard Check-Out',
+                            icon: 'pi pi-fw pi-send',
+                            routerLink: ['/dispatch-yard']
+                        }
+                    ]
+                },
+                {
+                    label: 'Stage 8: Ship Confirm & EDI 856 ASN',
+                    icon: 'pi pi-fw pi-file-export',
+                    items: [
+                        {
+                            label: 'Confirm Shipment & Stock Relief',
+                            icon: 'pi pi-fw pi-check-square',
+                            routerLink: ['/dispatch-yard']
+                        },
+                        {
+                            label: 'EDI 856 Despatch Advice (ASN) Hub',
+                            icon: 'pi pi-fw pi-share-alt',
+                            routerLink: ['/integration-hub']
+                        },
+                        {
+                            label: 'Completed Deliveries & Invoicing',
+                            icon: 'pi pi-fw pi-receipt',
+                            routerLink: ['/order-wave'],
+                            queryParams: { tab: 'deliveries' },
+                            command: () => this.wmsService.setOrderWaveActiveTab('deliveries')
+                        }
+                    ]
+                }
+            ]
+        };
     }
 
     private mapMenuItems(items: any[]): MenuItem[] {
@@ -72,6 +294,12 @@ export class AppMenu implements OnInit {
                     command = () => this.wmsService.setPutawayActiveTab(tabParam);
                 } else if (linkPath === '/qc-inspection') {
                     command = () => this.wmsService.setQcActiveTab(tabParam);
+                } else if (linkPath === '/outbound-qc') {
+                    command = () => this.wmsService.setOutboundQcActiveTab(tabParam as any);
+                } else if (linkPath === '/order-wave') {
+                    command = () => this.wmsService.setOrderWaveActiveTab(tabParam as any);
+                } else if (linkPath === '/picking-packing') {
+                    command = () => this.wmsService.setPickingPackingActiveSubTab(tabParam as any);
                 } else if (linkPath === '/alerts') {
                     command = () => this.wmsService.setAlertsActiveTab(tabParam);
                 } else if (linkPath === '/users-rbac') {
@@ -149,6 +377,78 @@ export class AppMenu implements OnInit {
             }, {} as { [key: string]: any });
     }
 
+    private getFilteredDefaultMenu(role: string): MenuItem[] {
+        const fullDefault = this.getDefaultMenu();
+        if (role === 'Administrator' || role === 'Facility Warehouse Admin') {
+            return fullDefault;
+        }
+
+        const moduleMap: { [route: string]: number } = {
+            '/dashboard': 1,
+            '/role-dashboard': 31,
+            '/dock-calendar': 2,
+            '/calendar-dock': 2,
+            '/inbound-grn': 3,
+            '/po-creation': 25,
+            '/asn-management': 27,
+            '/putaway': 4,
+            '/dispatch-yard': 6,
+            '/item-wise-inventory': 30,
+            '/fua-storage': 5,
+            '/inventory': 7,
+            '/qc-inspection': 26,
+            '/outbound-qc': 26,
+            '/order-creation': 32,
+            '/order-wave': 8,
+            '/picking-packing': 9,
+            '/cycle-count': 10,
+            '/iot-sensor': 11,
+            '/heatmap': 28,
+            '/video-analytics': 12,
+            '/analytics-ai': 13,
+            '/alerts': 14,
+            '/clients': 15,
+            '/sku-master': 16,
+            '/locations': 17,
+            '/carriers-drivers': 18,
+            '/reports': 19,
+            '/users-rbac': 20,
+            '/system-config': 21,
+            '/integration-hub': 22,
+            '/setup-engine': 23,
+            '/control-board': 24,
+            '/superuser': 29
+        };
+
+        const filterItems = (items: MenuItem[]): MenuItem[] => {
+            return items
+                .map(item => {
+                    if (item.items && item.items.length > 0) {
+                        const childItems = filterItems(item.items);
+                        return { ...item, items: childItems };
+                    }
+                    return item;
+                })
+                .filter(item => {
+                    if (item.items !== undefined) {
+                        return item.items.length > 0;
+                    }
+                    const link = Array.isArray(item.routerLink) ? item.routerLink[0] : (item.routerLink || '');
+                    const modId = moduleMap[link];
+                    if (!modId) return true;
+                    return this.wmsService.canViewModule(modId, role as UserRole);
+                });
+        };
+
+        return fullDefault
+            .map(category => {
+                if (!category.items) return category;
+                const filteredItems = filterItems(category.items);
+                return { ...category, items: filteredItems };
+            })
+            .filter(category => category.items && category.items.length > 0);
+    }
+
     private getDefaultMenu(): MenuItem[] {
         return [
             {
@@ -174,6 +474,7 @@ export class AppMenu implements OnInit {
                     { label: 'Dispatch Gate & Yard Ops', icon: 'pi pi-fw pi-send', routerLink: ['/dispatch-yard'] }
                 ]
             },
+            this.buildOutboundPipelineCategory('Administrator'),
             {
                 label: 'Inventory & Stock Management',
                 items: [
@@ -186,8 +487,8 @@ export class AppMenu implements OnInit {
                 label: 'Quality & Compliance (QC)',
                 items: [
                     {
-                        label: 'Quality Control & Inspection Hub',
-                        icon: 'pi pi-fw pi-shield',
+                        label: 'Inbound Quality & Quarantine Hub',
+                        icon: 'pi pi-fw pi-box',
                         routerLink: ['/qc-inspection'],
                         items: [
                             { label: 'Inbound QC Inspection Queue', icon: 'pi pi-fw pi-box', routerLink: ['/qc-inspection'], command: () => this.wmsService.setQcActiveTab('inbound-qc') },
@@ -195,15 +496,22 @@ export class AppMenu implements OnInit {
                             { label: 'Scrap & RTV Disposition', icon: 'pi pi-fw pi-trash', routerLink: ['/qc-inspection'], command: () => this.wmsService.setQcActiveTab('disposition') },
                             { label: 'QC Audit Logs & COA Records', icon: 'pi pi-fw pi-file-edit', routerLink: ['/qc-inspection'], command: () => this.wmsService.setQcActiveTab('audit-logs') }
                         ]
+                    },
+                    {
+                        label: 'Outbound Pre-Ship QC Audit',
+                        icon: 'pi pi-fw pi-shield',
+                        routerLink: ['/outbound-qc'],
+                        items: [
+                            { label: 'Pre-Pack QC Inspection Queue', icon: 'pi pi-fw pi-check-square', routerLink: ['/outbound-qc'], queryParams: { tab: 'queue' }, command: () => this.wmsService.setOutboundQcActiveTab('queue') },
+                            { label: 'Damaged & Quarantined Holds', icon: 'pi pi-fw pi-exclamation-triangle', routerLink: ['/outbound-qc'], queryParams: { tab: 'damage' }, command: () => this.wmsService.setOutboundQcActiveTab('damage') },
+                            { label: 'Outbound Audit History & COA', icon: 'pi pi-fw pi-file-edit', routerLink: ['/outbound-qc'], queryParams: { tab: 'history' }, command: () => this.wmsService.setOutboundQcActiveTab('history') }
+                        ]
                     }
                 ]
             },
             {
                 label: 'Fulfillment & Warehouse Ops',
                 items: [
-                    { label: 'Sales Order Creation & Demand', icon: 'pi pi-fw pi-shopping-bag', routerLink: ['/order-creation'] },
-                    { label: 'Order Pipeline & Waves', icon: 'pi pi-fw pi-list', routerLink: ['/order-wave'] },
-                    { label: 'Picking & Pack Verify', icon: 'pi pi-fw pi-check-square', routerLink: ['/picking-packing'] },
                     { label: 'Cycle Counting & Audits', icon: 'pi pi-fw pi-sync', routerLink: ['/cycle-count'] },
                     { label: 'IoT Telemetry Network', icon: 'pi pi-fw pi-wifi', routerLink: ['/iot-sensor'] },
                     { label: 'Warehouse Heatmap Analytics', icon: 'pi pi-fw pi-map', routerLink: ['/heatmap'] },

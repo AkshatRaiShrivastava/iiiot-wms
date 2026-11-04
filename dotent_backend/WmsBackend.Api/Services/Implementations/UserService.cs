@@ -37,6 +37,25 @@ public class UserService : IUserService
             throw new ArgumentException("Username and Name are required.");
         }
 
+        if (!string.IsNullOrWhiteSpace(profile.Email))
+        {
+            var emailRegex = new System.Text.RegularExpressions.Regex(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$");
+            if (!emailRegex.IsMatch(profile.Email.Trim()))
+            {
+                throw new ArgumentException($"Invalid Email address format: '{profile.Email}'.");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(profile.Phone))
+        {
+            var cleanPhone = System.Text.RegularExpressions.Regex.Replace(profile.Phone, @"[\s\-\(\)\.]", "");
+            var phoneRegex = new System.Text.RegularExpressions.Regex(@"^(?:\+91|0)?[6-9]\d{9}$|^\+?[1-9]\d{7,14}$");
+            if (!phoneRegex.IsMatch(cleanPhone))
+            {
+                throw new ArgumentException($"Invalid Phone number format: '{profile.Phone}'. Must be a valid 10-digit mobile number.");
+            }
+        }
+
         var cleanUsername = profile.Username.Trim();
         var cleanName = profile.Name.Trim();
 

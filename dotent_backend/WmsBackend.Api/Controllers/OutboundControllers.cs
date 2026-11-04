@@ -253,10 +253,28 @@ public class CartonsController : ApiControllerBase<CartonItem>
     }
 
     [HttpGet("box-masters")]
+    [HttpGet("/api/v1/packing/box-masters")]
     public async Task<IActionResult> GetBoxMasters()
     {
         var masters = await _outboundService.GetCartonBoxMastersAsync();
         return Ok(new { data = masters });
+    }
+
+    [HttpPost("box-masters")]
+    [HttpPost("/api/v1/packing/box-masters")]
+    public async Task<IActionResult> SaveBoxMaster([FromBody] WmsCartonBoxMaster box)
+    {
+        var saved = await _outboundService.SaveCartonBoxMasterAsync(box);
+        return Ok(new { message = "Carton box master saved successfully", data = saved });
+    }
+
+    [HttpDelete("box-masters/{code}")]
+    [HttpDelete("/api/v1/packing/box-masters/{code}")]
+    public async Task<IActionResult> DeleteBoxMaster(string code)
+    {
+        var success = await _outboundService.DeleteCartonBoxMasterAsync(code);
+        if (!success) return NotFound(new { message = $"Carton box master '{code}' not found" });
+        return Ok(new { message = "Carton box master deleted successfully" });
     }
 
     [HttpGet("{id}")]
@@ -272,6 +290,13 @@ public class CartonsController : ApiControllerBase<CartonItem>
     {
         var packed = await _outboundService.PackCartonAsync(id, request.ActualWeightKg, request.PackedBy);
         return Ok(new { message = "Carton weighed and packed successfully", data = packed });
+    }
+
+    [HttpGet("pack-checklist/{orderId}")]
+    public async Task<IActionResult> GetPackChecklist(string orderId)
+    {
+        var checklist = await _outboundService.GetPackStationChecklistAsync(orderId);
+        return Ok(new { data = checklist });
     }
 }
 
@@ -740,9 +765,318 @@ public class ComplianceLabelsController : ControllerBase
     }
 
     [HttpPost("render")]
-    public async Task<IActionResult> Render([FromBody] ComplianceLabelRenderRequestDto request)
+    public async Task<IActionResult> Render([FromBody] ComplianceLabelRenderRequestDto? request)
     {
+        request ??= new ComplianceLabelRenderRequestDto();
         var result = await _outboundService.RenderComplianceLabelAsync(request);
         return Ok(new { data = result, message = result.Message });
+    }
+}
+
+// =========================================================================
+// 16. WMS PICKING RULES & SIMULATOR CONTROLLER (PHASE 3)
+// =========================================================================
+[Route("api/v1/picking-rules")]
+public class PickingRulesController : ControllerBase
+{
+    private readonly IOutboundService _outboundService;
+
+    public PickingRulesController(IOutboundService outboundService)
+    {
+        _outboundService = outboundService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var rules = await _outboundService.GetAllPickingRulesAsync();
+        return Ok(new { data = rules });
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(string id)
+    {
+        var rule = await _outboundService.GetPickingRuleByIdAsync(id);
+        if (rule == null) return NotFound(new { message = $"Picking rule '{id}' not found" });
+        return Ok(new { data = rule });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] WmsPickingRule rule)
+    {
+        var created = await _outboundService.CreatePickingRuleAsync(rule);
+        return Ok(new { message = "Picking rule created successfully", data = created });
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(string id, [FromBody] WmsPickingRule rule)
+    {
+        rule.RuleId = id;
+        var updated = await _outboundService.UpdatePickingRuleAsync(rule);
+        return Ok(new { message = "Picking rule updated successfully", data = updated });
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var success = await _outboundService.DeletePickingRuleAsync(id);
+        if (!success) return NotFound(new { message = $"Picking rule '{id}' not found" });
+        return Ok(new { message = "Picking rule disabled successfully" });
+    }
+
+    [HttpPost("simulate")]
+    public async Task<IActionResult> Simulate([FromBody] PickingRuleSimulateRequestDto request)
+    {
+        var result = await _outboundService.SimulatePickingRuleAsync(request);
+        return Ok(new { data = result, message = result.Message });
+    }
+}
+
+// =========================================================================
+// 17. WMS STRATEGY ASSIGNMENTS CONTROLLER (PHASE 3)
+// =========================================================================
+[Route("api/v1/strategy-assignments")]
+public class StrategyAssignmentsController : ControllerBase
+{
+    private readonly IOutboundService _outboundService;
+
+    public StrategyAssignmentsController(IOutboundService outboundService)
+    {
+        _outboundService = outboundService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var assignments = await _outboundService.GetAllStrategyAssignmentsAsync();
+        return Ok(new { data = assignments });
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(string id)
+    {
+        var assignment = await _outboundService.GetStrategyAssignmentByIdAsync(id);
+        if (assignment == null) return NotFound(new { message = $"Strategy assignment '{id}' not found" });
+        return Ok(new { data = assignment });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] WmsStrategyAssignment assignment)
+    {
+        var created = await _outboundService.CreateStrategyAssignmentAsync(assignment);
+        return Ok(new { message = "Strategy assignment created successfully", data = created });
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(string id, [FromBody] WmsStrategyAssignment assignment)
+    {
+        assignment.Id = id;
+        var updated = await _outboundService.UpdateStrategyAssignmentAsync(assignment);
+        return Ok(new { message = "Strategy assignment updated successfully", data = updated });
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var success = await _outboundService.DeleteStrategyAssignmentAsync(id);
+        if (!success) return NotFound(new { message = $"Strategy assignment '{id}' not found" });
+        return Ok(new { message = "Strategy assignment deleted successfully" });
+    }
+}
+
+// =========================================================================
+// 18. CONTAINER-LOAD RELATIONSHIPS CONTROLLER (ORACLE WMS PACKING)
+// =========================================================================
+[Route("api/v1/container-load-relationships")]
+[Route("api/v1/packing/container-load-relationships")]
+public class ContainerLoadRelationshipsController : ControllerBase
+{
+    private readonly IOutboundService _outboundService;
+
+    public ContainerLoadRelationshipsController(IOutboundService outboundService)
+    {
+        _outboundService = outboundService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var items = await _outboundService.GetAllContainerLoadRelationshipsAsync();
+        return Ok(new { data = items });
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(string id)
+    {
+        var item = await _outboundService.GetContainerLoadRelationshipByIdAsync(id);
+        if (item == null) return NotFound(new { message = $"Container-Load Relationship '{id}' not found" });
+        return Ok(new { data = item });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] WmsContainerLoadRelationship rel)
+    {
+        var saved = await _outboundService.SaveContainerLoadRelationshipAsync(rel);
+        return Ok(new { message = "Container-Load relationship saved successfully", data = saved });
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(string id, [FromBody] WmsContainerLoadRelationship rel)
+    {
+        rel.Id = id;
+        var saved = await _outboundService.SaveContainerLoadRelationshipAsync(rel);
+        return Ok(new { message = "Container-Load relationship updated successfully", data = saved });
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var success = await _outboundService.DeleteContainerLoadRelationshipAsync(id);
+        if (!success) return NotFound(new { message = $"Container-Load relationship '{id}' not found" });
+        return Ok(new { message = "Container-Load relationship deleted successfully" });
+    }
+}
+
+// =========================================================================
+// 19. CARTON GROUPS CONTROLLER (ORACLE WMS PACKAGING)
+// =========================================================================
+[Route("api/v1/carton-groups")]
+[Route("api/v1/packing/carton-groups")]
+public class CartonGroupsController : ControllerBase
+{
+    private readonly IOutboundService _outboundService;
+
+    public CartonGroupsController(IOutboundService outboundService)
+    {
+        _outboundService = outboundService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var items = await _outboundService.GetAllCartonGroupsAsync();
+        return Ok(new { data = items });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] WmsCartonGroup group)
+    {
+        var saved = await _outboundService.SaveCartonGroupAsync(group);
+        return Ok(new { message = "Carton group saved successfully", data = saved });
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(string id, [FromBody] WmsCartonGroup group)
+    {
+        group.Id = id;
+        var saved = await _outboundService.SaveCartonGroupAsync(group);
+        return Ok(new { message = "Carton group updated successfully", data = saved });
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var success = await _outboundService.DeleteCartonGroupAsync(id);
+        if (!success) return NotFound(new { message = $"Carton group '{id}' not found" });
+        return Ok(new { message = "Carton group deleted successfully" });
+    }
+}
+
+// =========================================================================
+// 20. CARTONIZATION RULES CONTROLLER (ORACLE WMS RULES ENGINE)
+// =========================================================================
+[Route("api/v1/cartonization-rules")]
+[Route("api/v1/packing/cartonization-rules")]
+public class CartonizationRulesController : ControllerBase
+{
+    private readonly IOutboundService _outboundService;
+
+    public CartonizationRulesController(IOutboundService outboundService)
+    {
+        _outboundService = outboundService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var items = await _outboundService.GetAllCartonizationRulesAsync();
+        return Ok(new { data = items });
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(string id)
+    {
+        var item = await _outboundService.GetCartonizationRuleByIdAsync(id);
+        if (item == null) return NotFound(new { message = $"Cartonization rule '{id}' not found" });
+        return Ok(new { data = item });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] WmsCartonizationRule rule)
+    {
+        var saved = await _outboundService.SaveCartonizationRuleAsync(rule);
+        return Ok(new { message = "Cartonization rule saved successfully", data = saved });
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(string id, [FromBody] WmsCartonizationRule rule)
+    {
+        rule.Id = id;
+        var saved = await _outboundService.SaveCartonizationRuleAsync(rule);
+        return Ok(new { message = "Cartonization rule updated successfully", data = saved });
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var success = await _outboundService.DeleteCartonizationRuleAsync(id);
+        if (!success) return NotFound(new { message = $"Cartonization rule '{id}' not found" });
+        return Ok(new { message = "Cartonization rule deleted successfully" });
+    }
+}
+
+// =========================================================================
+// 21. MOBILE RF PACKING OPERATIONS CONTROLLER (PACK, UNPACK, SPLIT, BULK-PACK)
+// =========================================================================
+[Route("api/v1/packing")]
+public class PackingController : ControllerBase
+{
+    private readonly IOutboundService _outboundService;
+
+    public PackingController(IOutboundService outboundService)
+    {
+        _outboundService = outboundService;
+    }
+
+    [HttpPost("pack")]
+    public async Task<IActionResult> MobilePack([FromBody] MobilePackRequestDto dto)
+    {
+        var result = await _outboundService.ExecuteMobilePackAsync(dto);
+        if (!result.Success) return BadRequest(new { message = result.Message, data = result });
+        return Ok(new { message = result.Message, data = result });
+    }
+
+    [HttpPost("unpack")]
+    public async Task<IActionResult> MobileUnpack([FromBody] MobileUnpackRequestDto dto)
+    {
+        var result = await _outboundService.ExecuteMobileUnpackAsync(dto);
+        if (!result.Success) return BadRequest(new { message = result.Message, data = result });
+        return Ok(new { message = result.Message, data = result });
+    }
+
+    [HttpPost("split")]
+    public async Task<IActionResult> MobileSplit([FromBody] MobileSplitRequestDto dto)
+    {
+        var result = await _outboundService.ExecuteMobileSplitAsync(dto);
+        if (!result.Success) return BadRequest(new { message = result.Message, data = result });
+        return Ok(new { message = result.Message, data = result });
+    }
+
+    [HttpPost("bulk-pack")]
+    public async Task<IActionResult> MobileBulkPack([FromBody] MobileBulkPackRequestDto dto)
+    {
+        var result = await _outboundService.ExecuteMobileBulkPackAsync(dto);
+        if (!result.Success) return BadRequest(new { message = result.Message, data = result });
+        return Ok(new { message = result.Message, data = result });
     }
 }

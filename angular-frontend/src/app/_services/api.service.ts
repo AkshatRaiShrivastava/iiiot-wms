@@ -30,7 +30,10 @@ import type {
   providedIn: 'root',
 })
 export class ApiService {
-  private readonly backendUrl = 'http://localhost:8082/api/v1';
+  private get backendUrl(): string {
+    const host = typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost';
+    return 'http://' + host + ':8082/api/v1';
+  }
 
   private getHeaders(extraHeaders?: Record<string, string>): Record<string, string> {
     const headers: Record<string, string> = {

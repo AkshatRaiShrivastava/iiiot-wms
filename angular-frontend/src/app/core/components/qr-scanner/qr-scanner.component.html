@@ -8,8 +8,8 @@
   (click)="openScannerDialog()"
 >
   <span class="inline-flex items-center gap-1.5 font-bold text-xs">
-    <i class="pi pi-qrcode text-indigo-600 dark:text-indigo-400"></i>
-    <span>Scan Camera</span>
+    <i class="pi pi-camera text-indigo-600 dark:text-indigo-400"></i>
+    <span>Camera Scan</span>
   </span>
 </button>
 
@@ -30,10 +30,10 @@
   </div>
   <button 
     type="button" 
-    class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+    class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1"
     (click)="$event.stopPropagation(); openScannerDialog()"
   >
-    <i class="pi pi-camera mr-1"></i> Open Camera
+    <i class="pi pi-camera"></i> Open Camera
   </button>
 </div>
 
@@ -45,6 +45,7 @@
   [resizable]="false" 
   header="Live Warehouse QR & Barcode Camera Scanner" 
   [style]="{ width: '92vw', maxWidth: '580px' }"
+  (onShow)="onDialogShow()"
   (onHide)="onScannerDialogHide()"
 >
   <div class="flex flex-col gap-3 py-1 text-slate-800 dark:text-slate-200 text-xs">
@@ -60,6 +61,9 @@
           <option *ngFor="let cam of cameraDevices" [value]="cam.deviceId">
             {{ cam.label || ('Camera ' + cam.deviceId.slice(0, 8)) }}
           </option>
+          <option *ngIf="cameraDevices.length === 0" value="">
+            Default System Webcam
+          </option>
         </select>
       </div>
 
@@ -67,9 +71,9 @@
         type="button" 
         (click)="restartCamera()" 
         [disabled]="scannerBooting"
-        class="px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] hover:bg-slate-300 transition-colors cursor-pointer"
+        class="px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] hover:bg-slate-300 transition-colors cursor-pointer inline-flex items-center gap-1"
       >
-        <i class="pi pi-refresh mr-1"></i> Restart
+        <i class="pi pi-refresh"></i> Restart
       </button>
     </div>
 
@@ -94,25 +98,69 @@
       <canvas #scannerCanvas class="hidden"></canvas>
     </div>
 
-    <!-- Status Bar Footer -->
-    <div class="flex items-center justify-between text-xs pt-1">
-      <span class="text-slate-500">
-        <i class="pi pi-info-circle mr-1"></i> Hold bin tag, LPN barcode, or QR in view
-      </span>
-      <span class="font-bold text-indigo-600 dark:text-indigo-400 font-mono text-[11px]">
-        {{ scannerStatus }}
-      </span>
+    <!-- Quick Barcode Simulation Buttons -->
+    <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
+          ⚡ One-Click Test Barcode Scan
+        </span>
+        <span class="text-[10px] text-slate-400">Click to simulate camera reading</span>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          (click)="simulateScan('SKU-FZ-MEAT-01')"
+          class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] font-bold cursor-pointer transition-colors"
+        >
+          📦 SKU-FZ-MEAT-01
+        </button>
+        <button
+          type="button"
+          (click)="simulateScan('TEST-SOFT-DEL-SKU-99')"
+          class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] font-bold cursor-pointer transition-colors"
+        >
+          📦 TEST-SOFT-DEL-SKU-99
+        </button>
+        <button
+          type="button"
+          (click)="simulateScan('LPN-BULK-ORD-2026-001-P1-847')"
+          class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 font-mono text-[11px] font-bold cursor-pointer transition-colors"
+        >
+          🏷️ LPN-BULK-ORD-2026-001
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1 border-t border-slate-200 dark:border-slate-700">
+        <input
+          type="text"
+          [(ngModel)]="manualCodeInput"
+          (keyup.enter)="submitManualScan()"
+          placeholder="Or paste barcode / LPN..."
+          class="flex-1 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs text-slate-900 dark:text-white outline-none"
+        />
+        <button
+          type="button"
+          (click)="submitManualScan()"
+          class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer shadow-xs whitespace-nowrap"
+        >
+          Scan
+        </button>
+      </div>
     </div>
 
-    <div class="flex justify-end pt-2 border-t border-slate-200 dark:border-slate-700">
+    <!-- Status Bar Footer -->
+    <div class="flex items-center justify-between text-xs pt-1">
+      <span class="text-slate-500 font-medium truncate max-w-[380px]">
+        <i class="pi pi-info-circle mr-1"></i> {{ scannerStatus || 'Hold bin tag, LPN barcode, or QR in camera view' }}
+      </span>
       <button 
         type="button" 
-        (click)="showScannerDialog = false" 
-        class="px-4 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer"
+        (click)="closeDialog()"
+        class="px-3 py-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-300 cursor-pointer"
       >
-        Cancel
+        Close
       </button>
     </div>
   </div>
 </p-dialog>
-

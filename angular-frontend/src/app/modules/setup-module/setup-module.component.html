@@ -159,6 +159,105 @@
         </div>
       </div>
 
+      <!-- WMS Directed Picking Rules Engine Architecture Banner -->
+      <div *ngIf="activeScreenId === 'wmsRules'" class="p-4 rounded-xl bg-gradient-to-r from-blue-50/80 to-indigo-50/80 dark:from-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-800 text-xs flex flex-col gap-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="font-bold text-xs text-blue-900 dark:text-blue-200 flex items-center gap-2">
+            <span>⚙️ WMS Directed Picking Rules Engine (3-Pillar Allocation Matrix)</span>
+          </div>
+          <a
+            routerLink="/order-wave"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer no-underline transition-all"
+          >
+            <i class="pi pi-play"></i>
+            <span>Open Rules Engine Simulator</span>
+          </a>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-blue-100 dark:border-blue-900/40">
+            <div class="font-bold text-slate-800 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 inline-flex items-center justify-center text-[10px] font-black">1</span>
+              <span>Restrictions ("Where" Criteria)</span>
+            </div>
+            <div class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+              Enforces hard boundary filtering. Material is only allocated from compliant subinventory zones and exact temperature operating windows (&deg;C).
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-blue-100 dark:border-blue-900/40">
+            <div class="font-bold text-slate-800 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 inline-flex items-center justify-center text-[10px] font-black">2</span>
+              <span>Sort Criteria ("Priority" Order)</span>
+            </div>
+            <div class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+              Prioritizes valid candidates using <strong>FEFO</strong> (First Expired First Out), <strong>FIFO</strong> (Oldest Receipt), <strong>LIFO</strong>, or <strong>Pick Velocity</strong> to maximize throughput.
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-blue-100 dark:border-blue-900/40">
+            <div class="font-bold text-slate-800 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 inline-flex items-center justify-center text-[10px] font-black">3</span>
+              <span>Consistency ("Grouping" Logic)</span>
+            </div>
+            <div class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+              Mandates single-lot or single-bin integrity per order line (<strong>SINGLE_LOT_ONLY</strong>) to eliminate split batch dispatches for pharmaceutical and retail compliance.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Strategy Assignment Hierarchical Matrix Banner -->
+      <div *ngIf="activeScreenId === 'strategyAssignment'" class="p-4 rounded-xl bg-gradient-to-r from-amber-50/80 to-orange-50/80 dark:from-amber-950/30 dark:to-orange-950/30 border border-amber-200 dark:border-amber-800 text-xs flex flex-col gap-2">
+        <div class="font-bold text-xs text-amber-900 dark:text-amber-200 flex items-center gap-2">
+          <span>🎯 Strategy Search Order &amp; Assignment Hierarchy</span>
+        </div>
+        <div class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+          The WMS Strategy Engine evaluates allocation rules sequentially from lowest <strong>Priority</strong> number (most specific) to highest (fallback). Specific assignments (Customer Tier + Item Category) override universal corporate defaults.
+        </div>
+      </div>
+
+      <!-- Cartonization Rules Engine Banner -->
+      <div *ngIf="activeScreenId === 'cartonizationRules'" class="p-4 rounded-xl bg-gradient-to-r from-teal-50/80 to-emerald-50/80 dark:from-teal-950/30 dark:to-emerald-950/30 border border-teal-200 dark:border-teal-800 text-xs flex flex-col gap-2">
+        <div class="font-bold text-xs text-teal-900 dark:text-teal-200 flex items-center justify-between">
+          <span class="flex items-center gap-2">📦 Oracle WMS Cartonization Rules &amp; Outbound Strategy Routing</span>
+          <span class="px-2 py-0.5 rounded text-[10px] font-black bg-teal-200 dark:bg-teal-900 text-teal-800 dark:text-teal-200">STRATEGY SEARCH ORDER</span>
+        </div>
+        <div class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+          Cartonization rules direct order lines into specific packaging based on Customer Requirements, Carrier service levels, and Order Types. If a rule matches, its target container overrides default volumetric calculations.
+        </div>
+      </div>
+
+      <!-- Container-Item Load Relationships Banner -->
+      <div *ngIf="activeScreenId === 'containerItem'" class="p-4 rounded-xl bg-gradient-to-r from-purple-50/80 to-indigo-50/80 dark:from-purple-950/30 dark:to-indigo-950/30 border border-purple-200 dark:border-purple-800 text-xs flex flex-col gap-2">
+        <div class="font-bold text-xs text-purple-900 dark:text-purple-200 flex items-center justify-between">
+          <span class="flex items-center gap-2">📐 Container-Load Relationships (Hard Quantity Limit Override)</span>
+          <span class="px-2 py-0.5 rounded text-[10px] font-black bg-purple-200 dark:bg-purple-900 text-purple-800 dark:text-purple-200">STEP 2 MATRIX</span>
+        </div>
+        <div class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+          Defines the absolute physical limit of items that can fit inside a given container box regardless of cubic volume. Ideal for fragile, crushable, or awkward goods (e.g. max 4 tubs of 5L ice cream or max 12 meat cases).
+        </div>
+      </div>
+
+      <!-- Carton Groups Banner -->
+      <div *ngIf="activeScreenId === 'cartonGroups'" class="p-4 rounded-xl bg-gradient-to-r from-sky-50/80 to-blue-50/80 dark:from-sky-950/30 dark:to-blue-950/30 border border-sky-200 dark:border-sky-800 text-xs flex flex-col gap-2">
+        <div class="font-bold text-xs text-sky-900 dark:text-sky-200 flex items-center justify-between">
+          <span class="flex items-center gap-2">🏷️ Carton Groups (Restricted Packaging Sets)</span>
+          <span class="px-2 py-0.5 rounded text-[10px] font-black bg-sky-200 dark:bg-sky-900 text-sky-800 dark:text-sky-200">MASTER CLASSIFICATION</span>
+        </div>
+        <div class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+          Groups boxes into discrete packaging classes (e.g. <code>CUST_A_PACK</code> for branded retail shippables, <code>STANDARD_CARTONS</code> for general fulfillment, <code>HEAVY_DUTY_PALLETS</code> for freight).
+        </div>
+      </div>
+
+      <!-- Carton Box Masters Banner -->
+      <div *ngIf="activeScreenId === 'boxMasters'" class="p-4 rounded-xl bg-gradient-to-r from-amber-50/80 to-yellow-50/80 dark:from-amber-950/30 dark:to-yellow-950/30 border border-amber-200 dark:border-amber-800 text-xs flex flex-col gap-2">
+        <div class="font-bold text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between">
+          <span class="flex items-center gap-2">📏 Carton Box Masters (3D Physical Dimensions &amp; Capacity Specifications)</span>
+          <span class="px-2 py-0.5 rounded text-[10px] font-black bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200">CONTAINER CATALOG</span>
+        </div>
+        <div class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+          Defines exact outer and interior dimensions (Length &times; Width &times; Height in meters), maximum cubic capacity (m&sup3;), tare weight, and maximum weight payload for 3D orientation fitting algorithms.
+        </div>
+      </div>
+
       <!-- Enterprise Oracle WMS 3-Tier Device Topology & Milestone Routing Architecture Banner -->
       <div *ngIf="activeCategoryKey === 'devices'" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 rounded-xl border border-indigo-800/40 shadow-md">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
@@ -1201,8 +1300,363 @@
           </div>
         </ng-container>
 
-        <!-- 12. Generic Form Fallback for all other screens -->
-        <ng-container *ngIf="activeScreenId !== 'organizations' && activeScreenId !== 'locationHierarchy' && activeScreenId !== 'subinventories' && activeScreenId !== 'zones' && activeScreenId !== 'aisleRacks' && activeScreenId !== 'rackLayers' && activeScreenId !== 'locators' && activeScreenId !== 'poApprovalMatrix' && activeScreenId !== 'deviceSpatialMappings' && activeScreenId !== 'flowLabelAssignments' && activeScreenId !== 'deviceSessions'">
+        <!-- 12. Dedicated WMS Directed Picking Rules Form (3-Tab Pillar Matrix) -->
+        <ng-container *ngIf="activeScreenId === 'wmsRules'">
+          <div class="flex flex-col gap-3">
+            <!-- 3-Pillar Tab Navigation -->
+            <div class="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+              <button
+                type="button"
+                class="flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer text-center"
+                [ngClass]="ruleActiveTab === 'restrictions' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                (click)="ruleActiveTab = 'restrictions'"
+              >
+                📍 1. Restrictions ("Where")
+              </button>
+              <button
+                type="button"
+                class="flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer text-center"
+                [ngClass]="ruleActiveTab === 'sortCriteria' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                (click)="ruleActiveTab = 'sortCriteria'"
+              >
+                🔢 2. Sort Criteria ("Priority")
+              </button>
+              <button
+                type="button"
+                class="flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer text-center"
+                [ngClass]="ruleActiveTab === 'consistency' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                (click)="ruleActiveTab = 'consistency'"
+              >
+                📦 3. Consistency ("Grouping")
+              </button>
+            </div>
+
+            <!-- Tab 1: Restrictions ("Where" Criteria) -->
+            <div *ngIf="ruleActiveTab === 'restrictions'" class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+              <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-slate-700">
+                Pillar 1: Spatial &amp; Environmental Restrictions
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Rule Code *</label>
+                  <input type="text" pInputText [(ngModel)]="newRecord['ruleCode']" placeholder="e.g. RULE-FEFO-COLD" class="w-full text-xs font-mono font-bold" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Rule Name *</label>
+                  <input type="text" pInputText [(ngModel)]="newRecord['name']" placeholder="e.g. Strict Cold Chain FEFO" class="w-full text-xs" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Zone / Subinventory Restriction</label>
+                  <input type="text" pInputText [(ngModel)]="newRecord['zoneRestriction']" placeholder="e.g. CHILL-01 or FREEZER-01" class="w-full text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Strategy Type</label>
+                  <select [(ngModel)]="newRecord['strategyType']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <option value="OUTBOUND_ALLOCATION">Outbound Allocation</option>
+                    <option value="CROSS_DOCK">Cross-Dock Directed</option>
+                    <option value="REPLENISHMENT">Internal Replenishment</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Required Min Temp (&deg;C)</label>
+                  <input type="number" step="0.5" pInputText [(ngModel)]="newRecord['requiredTemperatureMin']" placeholder="e.g. -25.0" class="w-full text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Required Max Temp (&deg;C)</label>
+                  <input type="number" step="0.5" pInputText [(ngModel)]="newRecord['requiredTemperatureMax']" placeholder="e.g. -18.0" class="w-full text-xs font-mono" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 2: Sort Criteria ("Priority" Order) -->
+            <div *ngIf="ruleActiveTab === 'sortCriteria'" class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+              <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-slate-700">
+                Pillar 2: Candidate Prioritization &amp; Velocity Sorting
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Primary Sort Criteria *</label>
+                  <select [(ngModel)]="newRecord['sortCriteriaPrimary']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold">
+                    <option value="FEFO">FEFO (First Expired, First Out - Expiry ASC)</option>
+                    <option value="FIFO">FIFO (First In, First Out - Receipt Date ASC)</option>
+                    <option value="LIFO">LIFO (Last In, First Out - Receipt Date DESC)</option>
+                    <option value="PICK_VELOCITY">PICK VELOCITY (High-Velocity Golden Zone First)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Secondary Sort Tie-Breaker</label>
+                  <select [(ngModel)]="newRecord['sortCriteriaSecondary']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <option value="PICK_PATH_ASC">Ascending Travel Sequence (S-Shape)</option>
+                    <option value="BIN_CODE_ASC">Aisle-Bay-Level Alphanumeric ASC</option>
+                    <option value="QUANTITY_DESC">Maximize Quantity per Pick</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Evaluation Priority Order (Lowest First)</label>
+                  <input type="number" pInputText [(ngModel)]="newRecord['priority']" placeholder="e.g. 10" class="w-full text-xs font-mono font-bold" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 3: Consistency ("Grouping" Logic) -->
+            <div *ngIf="ruleActiveTab === 'consistency'" class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+              <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-slate-700">
+                Pillar 3: Batch Integrity &amp; Consistency Constraints
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Consistency Constraint *</label>
+                  <select [(ngModel)]="newRecord['consistencyConstraint']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold">
+                    <option value="SINGLE_LOT_ONLY">SINGLE_LOT_ONLY (Mandate 1 Lot per Order Line - No Batch Splitting)</option>
+                    <option value="SINGLE_BIN_ONLY">SINGLE_BIN_ONLY (Single Locator Pick)</option>
+                    <option value="ALLOW_MULTI_LOT">ALLOW_MULTI_LOT (Standard Splitting Allowed)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Rule Lifecycle Status</label>
+                  <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold">
+                    <option value="Active">Active (Engine Enforced)</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 13. Dedicated Strategy Assignment Hierarchical Matrix Form -->
+        <ng-container *ngIf="activeScreenId === 'strategyAssignment'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-slate-700">
+              Strategy Search Order Assignment Matrix
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Assignment Code *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['assignmentCode']" placeholder="e.g. ASGN-GOLD-COLD" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Evaluation Priority Order (1 = Highest) *</label>
+                <input type="number" pInputText [(ngModel)]="newRecord['priority']" placeholder="e.g. 10" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Customer Classification Tier</label>
+                <select [(ngModel)]="newRecord['customerTier']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="ALL">ALL (Universal)</option>
+                  <option value="TIER_1_ENTERPRISE">TIER_1_ENTERPRISE (Gold SLA)</option>
+                  <option value="RETAIL_SUPERMARKET">RETAIL_SUPERMARKET</option>
+                  <option value="COMMERCIAL">COMMERCIAL Standard</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Item Product Category</label>
+                <select [(ngModel)]="newRecord['itemCategory']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="ALL">ALL Categories</option>
+                  <option value="FROZEN_PERISHABLE">FROZEN_PERISHABLE (-18&deg;C)</option>
+                  <option value="CHILLED_DAIRY">CHILLED_DAIRY (+2&deg;C to +8&deg;C)</option>
+                  <option value="DRY_AMBIENT">DRY_AMBIENT</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Order Processing Type</label>
+                <select [(ngModel)]="newRecord['orderType']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="ALL">ALL Order Types</option>
+                  <option value="COMMERCIAL_OUTBOUND">COMMERCIAL_OUTBOUND</option>
+                  <option value="ECOMMERCE_EXPRESS">ECOMMERCE_EXPRESS</option>
+                  <option value="CROSS_DOCK">CROSS_DOCK</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Target Strategy Code *</label>
+                <select [(ngModel)]="newRecord['strategyCode']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold">
+                  <option value="STRAT-TIER1-FEFO">STRAT-TIER1-FEFO (Tier-1 Enterprise Cold FEFO)</option>
+                  <option value="STRAT-RETAIL-BULK">STRAT-RETAIL-BULK (Retail Pallet/Case Bulk)</option>
+                  <option value="STRAT-DEFAULT-COMM">STRAT-DEFAULT-COMM (Default Commercial Standard)</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Business Assignment Description</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['description']" placeholder="e.g. Strict single lot FEFO for Tier 1 enterprise clients" class="w-full text-xs" />
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 14. Container-Item Relationship Form -->
+        <ng-container *ngIf="activeScreenId === 'containerItem'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-slate-700">
+              Container-Load Relationship Configuration
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">SKU Item Code *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['skuCode']" placeholder="e.g. SKU-FZ-MEAT-01" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Container Box Code *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['containerBoxCode']" placeholder="e.g. BOX_MED_02" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Max Units Per Container *</label>
+                <input type="number" pInputText [(ngModel)]="newRecord['maxUnitsPerContainer']" placeholder="e.g. 12" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Packaging UOM</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['uom']" placeholder="e.g. CS" class="w-full text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Engineering / Packaging Remarks</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['remarks']" placeholder="e.g. Hard limit override to prevent crushing" class="w-full text-xs" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Status</label>
+                <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 15. Cartonization Rules Form -->
+        <ng-container *ngIf="activeScreenId === 'cartonizationRules'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-slate-700">
+              Cartonization Strategy Rule Configuration
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Rule Code *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['ruleCode']" placeholder="e.g. RESTRICT_BOX_CUST_A" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Rule Name *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['ruleName']" placeholder="e.g. Customer A Branded Carton Rule" class="w-full text-xs" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Evaluation Priority Order (1 = Highest) *</label>
+                <input type="number" pInputText [(ngModel)]="newRecord['priority']" placeholder="e.g. 1" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Target Box Code *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['targetBoxCode']" placeholder="e.g. BOX_CUST_A" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Customer Name / Tier Filter</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['customerName']" placeholder="e.g. Reliance Retail (or leave empty for ANY)" class="w-full text-xs" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Carrier Filter</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['carrier']" placeholder="e.g. Blue Dart Air Express (or empty for ANY)" class="w-full text-xs" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Order Processing Type</label>
+                <select [(ngModel)]="newRecord['orderType']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="Universal">Universal (Any Order Type)</option>
+                  <option value="COMMERCIAL_OUTBOUND">COMMERCIAL_OUTBOUND</option>
+                  <option value="ECOMMERCE_EXPRESS">ECOMMERCE_EXPRESS</option>
+                  <option value="CROSS_DOCK">CROSS_DOCK</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Max Weight Limit (Kg)</label>
+                <input type="number" pInputText [(ngModel)]="newRecord['maxWeightKg']" placeholder="e.g. 30" class="w-full text-xs" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Status</label>
+                <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 16. Carton Groups Form -->
+        <ng-container *ngIf="activeScreenId === 'cartonGroups'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-slate-700">
+              Carton Packaging Group Configuration
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Group Code *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['groupCode']" placeholder="e.g. CUST_A_PACK" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Group Name *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['groupName']" placeholder="e.g. Special Customer Packaging Set" class="w-full text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Allowed Box Codes (comma-separated) *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['allowedBoxCodes']" placeholder="e.g. BOX_SMALL_01,BOX_MED_02,BOX_LARGE_03" class="w-full text-xs font-mono" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Description</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['description']" placeholder="e.g. Permitted standard box types for general items" class="w-full text-xs" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Status</label>
+                <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 17. Carton Box Masters Form -->
+        <ng-container *ngIf="activeScreenId === 'boxMasters'">
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+            <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-slate-700">
+              Carton Box Master Specifications (3D Dimensions &amp; Capacities)
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Box Type Code *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['boxTypeCode']" placeholder="e.g. BOX_MED_02" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Description *</label>
+                <input type="text" pInputText [(ngModel)]="newRecord['description']" placeholder="e.g. Medium Insulated Carton" class="w-full text-xs" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Outer Length (Meters) *</label>
+                <input type="number" step="0.01" pInputText [(ngModel)]="newRecord['lengthM']" placeholder="e.g. 0.45" class="w-full text-xs font-mono" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Outer Width (Meters) *</label>
+                <input type="number" step="0.01" pInputText [(ngModel)]="newRecord['widthM']" placeholder="e.g. 0.35" class="w-full text-xs font-mono" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Outer Height (Meters) *</label>
+                <input type="number" step="0.01" pInputText [(ngModel)]="newRecord['heightM']" placeholder="e.g. 0.30" class="w-full text-xs font-mono" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Max Weight Capacity (Kg) *</label>
+                <input type="number" step="0.1" pInputText [(ngModel)]="newRecord['maxWeightCapacityKg']" placeholder="e.g. 25.0" class="w-full text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Tare Weight (Kg)</label>
+                <input type="number" step="0.01" pInputText [(ngModel)]="newRecord['tareWeightKg']" placeholder="e.g. 1.2" class="w-full text-xs font-mono" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-1">Status</label>
+                <select [(ngModel)]="newRecord['status']" class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 18. Generic Form Fallback for all other screens -->
+        <ng-container *ngIf="activeScreenId !== 'organizations' && activeScreenId !== 'locationHierarchy' && activeScreenId !== 'subinventories' && activeScreenId !== 'zones' && activeScreenId !== 'aisleRacks' && activeScreenId !== 'rackLayers' && activeScreenId !== 'locators' && activeScreenId !== 'poApprovalMatrix' && activeScreenId !== 'deviceSpatialMappings' && activeScreenId !== 'flowLabelAssignments' && activeScreenId !== 'deviceSessions' && activeScreenId !== 'wmsRules' && activeScreenId !== 'strategyAssignment' && activeScreenId !== 'containerItem' && activeScreenId !== 'cartonizationRules' && activeScreenId !== 'cartonGroups' && activeScreenId !== 'boxMasters'">
           <div class="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div *ngFor="let key of RecordKeys" class="flex flex-col">

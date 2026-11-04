@@ -92,4 +92,44 @@ public interface IOutboundService
     // Phase 2: Customer Compliance Label Format Routing
     Task<IEnumerable<WmsComplianceLabelRule>> GetAllComplianceLabelRulesAsync();
     Task<ComplianceLabelRenderResultDto> RenderComplianceLabelAsync(ComplianceLabelRenderRequestDto request);
+
+    // Phase 3: Directed Picking Rules Engine, Strategy Assignments & Simulation
+    Task<IEnumerable<WmsPickingRule>> GetAllPickingRulesAsync();
+    Task<WmsPickingRule?> GetPickingRuleByIdAsync(string id);
+    Task<WmsPickingRule> CreatePickingRuleAsync(WmsPickingRule rule);
+    Task<WmsPickingRule> UpdatePickingRuleAsync(WmsPickingRule rule);
+    Task<bool> DeletePickingRuleAsync(string id);
+
+    Task<IEnumerable<WmsStrategyAssignment>> GetAllStrategyAssignmentsAsync();
+    Task<WmsStrategyAssignment?> GetStrategyAssignmentByIdAsync(string id);
+    Task<WmsStrategyAssignment> CreateStrategyAssignmentAsync(WmsStrategyAssignment assignment);
+    Task<WmsStrategyAssignment> UpdateStrategyAssignmentAsync(WmsStrategyAssignment assignment);
+    Task<bool> DeleteStrategyAssignmentAsync(string id);
+
+    Task<PickingRuleSimulateResultDto> SimulatePickingRuleAsync(PickingRuleSimulateRequestDto request);
+    Task<PackStationChecklistDto> GetPackStationChecklistAsync(string orderId);
+
+    // Phase 4: Oracle WMS Cartonization Rules, Container-Load Relationships & Mobile Packing
+    Task<IEnumerable<WmsContainerLoadRelationship>> GetAllContainerLoadRelationshipsAsync();
+    Task<WmsContainerLoadRelationship?> GetContainerLoadRelationshipByIdAsync(string id);
+    Task<WmsContainerLoadRelationship> SaveContainerLoadRelationshipAsync(WmsContainerLoadRelationship rel);
+    Task<bool> DeleteContainerLoadRelationshipAsync(string id);
+
+    Task<IEnumerable<WmsCartonGroup>> GetAllCartonGroupsAsync();
+    Task<WmsCartonGroup> SaveCartonGroupAsync(WmsCartonGroup group);
+    Task<bool> DeleteCartonGroupAsync(string id);
+
+    Task<IEnumerable<WmsCartonizationRule>> GetAllCartonizationRulesAsync();
+    Task<WmsCartonizationRule?> GetCartonizationRuleByIdAsync(string id);
+    Task<WmsCartonizationRule> SaveCartonizationRuleAsync(WmsCartonizationRule rule);
+    Task<bool> DeleteCartonizationRuleAsync(string id);
+
+    Task<WmsCartonBoxMaster> SaveCartonBoxMasterAsync(WmsCartonBoxMaster box);
+    Task<bool> DeleteCartonBoxMasterAsync(string boxCode);
+
+    Task<MobilePackingResponseDto> ExecuteMobilePackAsync(MobilePackRequestDto dto);
+    Task<MobilePackingResponseDto> ExecuteMobileUnpackAsync(MobileUnpackRequestDto dto);
+    Task<MobilePackingResponseDto> ExecuteMobileSplitAsync(MobileSplitRequestDto dto);
+    Task<MobilePackingResponseDto> ExecuteMobileBulkPackAsync(MobileBulkPackRequestDto dto);
 }
+

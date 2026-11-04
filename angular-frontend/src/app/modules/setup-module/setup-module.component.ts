@@ -69,6 +69,117 @@ export class SetupModuleComponent implements OnInit {
     });
 
     this.loadDeviceTopologyData();
+    this.loadPickingRulesAndStrategies();
+    this.loadCartonizationData();
+  }
+
+  loadCartonizationData(): void {
+    this.apiService.getContainerLoadRelationships().then((rels) => {
+      if (rels && rels.length > 0) {
+        this.records['containerItem'] = rels.map(r => ({
+          id: r.id,
+          skuCode: r.skuCode,
+          containerBoxCode: r.containerBoxCode,
+          maxUnitsPerContainer: r.maxUnitsPerContainer,
+          uom: r.uom || 'CS',
+          remarks: r.remarks || '',
+          status: r.isActive ? 'Active' : 'Inactive',
+          container: r.containerBoxCode,
+          item: r.skuCode,
+          maxQty: r.maxUnitsPerContainer
+        }));
+      }
+    }).catch(err => console.warn('Could not load container-load relationships:', err));
+
+    this.apiService.getCartonGroups().then((groups) => {
+      if (groups && groups.length > 0) {
+        this.records['cartonGroups'] = groups.map(g => ({
+          id: g.id,
+          groupCode: g.groupCode,
+          groupName: g.groupName,
+          allowedBoxCodes: g.allowedBoxCodes,
+          description: g.description || '',
+          status: g.isActive ? 'Active' : 'Inactive'
+        }));
+      }
+    }).catch(err => console.warn('Could not load carton groups:', err));
+
+    this.apiService.getCartonizationRules().then((rules) => {
+      if (rules && rules.length > 0) {
+        this.records['cartonizationRules'] = rules.map(r => ({
+          id: r.id,
+          ruleCode: r.ruleCode,
+          ruleName: r.ruleName,
+          priority: r.priority,
+          targetBoxCode: r.targetBoxCode || 'ANY',
+          customerName: r.customerName || 'Universal',
+          carrier: r.carrier || 'Universal',
+          orderType: r.orderType || 'Universal',
+          maxWeightKg: r.maxWeightKg,
+          status: r.isActive ? 'Active' : 'Inactive'
+        }));
+      }
+    }).catch(err => console.warn('Could not load cartonization rules:', err));
+
+    this.apiService.getCartonBoxMasters().then((boxes) => {
+      if (boxes && boxes.length > 0) {
+        this.records['boxMasters'] = boxes.map(b => ({
+          id: b.id,
+          boxTypeCode: b.boxTypeCode,
+          description: b.description,
+          dimensions: `${b.lengthM}m × ${b.widthM}m × ${b.heightM}m`,
+          lengthM: b.lengthM,
+          widthM: b.widthM,
+          heightM: b.heightM,
+          maxVolumeM3: b.maxVolumeM3 != null ? b.maxVolumeM3.toFixed(3) : '0.000',
+          maxWeightCapacityKg: `${b.maxWeightCapacityKg} kg`,
+          tareWeightKg: b.tareWeightKg,
+          status: b.isActive ? 'Active' : 'Inactive'
+        }));
+      }
+    }).catch(err => console.warn('Could not load carton box masters:', err));
+  }
+
+  loadPickingRulesAndStrategies(): void {
+    this.apiService.getPickingRules().then((rules) => {
+      if (rules && rules.length > 0) {
+        this.records['wmsRules'] = rules.map(r => ({
+          id: r.ruleId,
+          ruleCode: r.ruleCode,
+          name: r.ruleName,
+          strategyType: r.strategyType,
+          sortCriteria: r.sortCriteriaPrimary || 'FIFO',
+          sortCriteriaPrimary: r.sortCriteriaPrimary || 'FIFO',
+          sortCriteriaSecondary: r.sortCriteriaSecondary || 'PICK_PATH_ASC',
+          consistencyConstraint: r.consistencyConstraint || 'SINGLE_LOT_ONLY',
+          zoneRestriction: r.zoneRestriction || 'All Zones',
+          restriction: r.zoneRestriction ? `Zone: ${r.zoneRestriction}` : 'No Restriction',
+          tempRange: (r.requiredTemperatureMin != null && r.requiredTemperatureMax != null) ? `${r.requiredTemperatureMin}°C to ${r.requiredTemperatureMax}°C` : 'Any Temp',
+          requiredTemperatureMin: r.requiredTemperatureMin,
+          requiredTemperatureMax: r.requiredTemperatureMax,
+          priority: r.priorityOrder,
+          status: r.isActive ? 'Active' : 'Inactive'
+        }));
+      }
+    }).catch(err => console.warn('Could not load picking rules:', err));
+
+    this.apiService.getStrategyAssignments().then((asgns) => {
+      if (asgns && asgns.length > 0) {
+        this.records['strategyAssignment'] = asgns.map(a => ({
+          id: a.id,
+          assignmentCode: a.assignmentCode,
+          priority: a.priority,
+          customerTier: a.customerTier || 'ANY',
+          itemCategory: a.itemCategory || 'ALL',
+          orderType: a.orderType || 'ALL',
+          strategy: a.strategyCode,
+          strategyCode: a.strategyCode,
+          orgSub: `${a.site || 'CFS-BHIWANDI'} / ${a.customerTier || 'COMMERCIAL'}`,
+          description: a.description || '',
+          status: 'Active'
+        }));
+      }
+    }).catch(err => console.warn('Could not load strategy assignments:', err));
   }
 
   loadDeviceTopologyData(): void {
@@ -124,6 +235,7 @@ export class SetupModuleComponent implements OnInit {
   showCreateModal = false;
   editingRecord: any = null;
   newRecord: any = {};
+  ruleActiveTab: 'restrictions' | 'sortCriteria' | 'consistency' = 'restrictions';
   validationErrorMessage = '';
 
   fieldOptions: Record<string, string[]> = {
@@ -344,6 +456,9 @@ export class SetupModuleComponent implements OnInit {
         { id: 'wmsStrategies', name: 'WMS Strategies' },
         { id: 'strategyAssignment', name: 'Strategy Assignment' },
         { id: 'wmsRules', name: 'WMS Rules' },
+        { id: 'cartonizationRules', name: 'Cartonization Rules' },
+        { id: 'cartonGroups', name: 'Carton Groups' },
+        { id: 'boxMasters', name: 'Carton Box Masters' },
       ],
     },
     {
@@ -379,10 +494,11 @@ export class SetupModuleComponent implements OnInit {
       { id: '5', code: 'RCV-DOCK', description: 'Receiving Dock', type: 'Receiving', defaultCostGroup: 'COLD-STD', locatorControlled: 'No', status: 'Active' },
     ],
     zones: [
-      { id: '1', zoneCode: 'ZONE-A', storageLine: 'LINE-01', length_m: 20.0, width_m: 15.0, height_m: 10.0, volume_m3: 3000.0, max_weight_capacity_kg: 100000, total_capacity_units: 5000, description: 'Fast Pick Conveyor Line A', status: 'Active' },
-      { id: '2', zoneCode: 'ZONE-B', storageLine: 'LINE-02', length_m: 25.0, width_m: 18.0, height_m: 10.0, volume_m3: 4500.0, max_weight_capacity_kg: 150000, total_capacity_units: 7500, description: 'Bulk Storage Line B', status: 'Active' },
-      { id: '3', zoneCode: 'COLD-ZONE', storageLine: 'LINE-03', length_m: 15.0, width_m: 12.0, height_m: 8.0, volume_m3: 1440.0, max_weight_capacity_kg: 60000, total_capacity_units: 3000, description: 'Cold Chain Refrigerated Line 3', status: 'Active' },
-      { id: '4', zoneCode: 'MICRO_ZONE', storageLine: 'SL1', length_m: 10.0, width_m: 8.0, height_m: 6.0, volume_m3: 480.0, max_weight_capacity_kg: 20000, total_capacity_units: 1000, description: 'Micro-Item Carousel Line 1', status: 'Active' },
+      { id: '1', zoneCode: 'A1', zoneName: 'Blast Freezer A1', warehouseCode: 'WH-BHW', buildingCode: 'BHW-B1', zoneType: 'Freezer', tempClass: 'FROZEN', setpointC: -20, alarmLowC: -28, alarmHighC: -18, rhMaxPct: null, binCount: 30, status: 'Active', createdBy: 'usr-01', createdAt: '02 Nov 2026, 02:29 pm', updatedBy: 'usr-01', updatedAt: '02 Nov 2026, 02:29 pm' },
+      { id: '2', zoneCode: 'A2', zoneName: 'Chilled Vault A2', warehouseCode: 'WH-BHW', buildingCode: 'BHW-B1', zoneType: 'Chilled', tempClass: 'CHILL', setpointC: 4, alarmLowC: 2, alarmHighC: 8, rhMaxPct: 85, binCount: 60, status: 'Active', createdBy: 'usr-01', createdAt: '02 Nov 2026, 02:29 pm', updatedBy: 'usr-01', updatedAt: '02 Nov 2026, 02:29 pm' },
+      { id: '3', zoneCode: 'B1', zoneName: 'Cold Room B1', warehouseCode: 'WH-BHW', buildingCode: 'BHW-B2', zoneType: 'Cold Room', tempClass: 'CHILL', setpointC: 2, alarmLowC: 0, alarmHighC: 5, rhMaxPct: 90, binCount: 48, status: 'Active', createdBy: 'usr-01', createdAt: '02 Nov 2026, 02:29 pm', updatedBy: 'usr-01', updatedAt: '02 Nov 2026, 02:29 pm' },
+      { id: '4', zoneCode: 'C1', zoneName: 'Ambient High-Bay C1', warehouseCode: 'WH-BHW', buildingCode: 'BHW-B2', zoneType: 'Ambient', tempClass: 'DRY', setpointC: 22, alarmLowC: 15, alarmHighC: 28, rhMaxPct: 65, binCount: 120, status: 'Active', createdBy: 'usr-01', createdAt: '02 Nov 2026, 02:29 pm', updatedBy: 'usr-01', updatedAt: '02 Nov 2026, 02:29 pm' },
+      { id: '5', zoneCode: 'Z0', zoneName: 'Decommissioned Vault Z0', warehouseCode: 'WH-BHW', buildingCode: 'BHW-B3', zoneType: 'Freezer', tempClass: 'FROZEN', setpointC: -18, alarmLowC: -25, alarmHighC: -15, rhMaxPct: null, binCount: 15, status: 'Inactive', createdBy: 'usr-01', createdAt: '02 Nov 2026, 02:29 pm', updatedBy: 'usr-01', updatedAt: '02 Nov 2026, 02:29 pm' },
     ],
     aisleRacks: [
       { id: '1', aisleCode: 'AISLE-01', rackCode: 'RACK-02', length_m: 3.6, width_m: 1.0, height_m: 8.0, volume_m3: 28.8, max_weight_capacity_kg: 12000, total_capacity_units: 600, maxWeightKg: '12000 kg', status: 'Active' },
@@ -479,7 +595,26 @@ export class SetupModuleComponent implements OnInit {
       { id: '1', name: 'Storage Class', controlLevel: 'Item / Org', mandatory: 'Yes', status: 'Active' },
     ],
     containerItem: [
-      { id: '1', container: 'Pallet - EURO', item: 'SKU-FZN-PEAS-10K', maxQty: 480, status: 'Active' },
+      { id: '1', skuCode: 'SKU-FZ-MEAT-01', containerBoxCode: 'BOX_MED_02', maxUnitsPerContainer: 12, uom: 'CS', remarks: 'Max 12 cases per medium container', status: 'Active', container: 'BOX_MED_02', item: 'SKU-FZ-MEAT-01', maxQty: 12 },
+      { id: '2', skuCode: 'SKU-IC-VAN-5L', containerBoxCode: 'BOX_MED_02', maxUnitsPerContainer: 4, uom: 'TUBS', remarks: 'Fragile Ice Cream tub limit', status: 'Active', container: 'BOX_MED_02', item: 'SKU-IC-VAN-5L', maxQty: 4 },
+      { id: '3', skuCode: 'SKU-DY-MILK-200M', containerBoxCode: 'BOX_SMALL_01', maxUnitsPerContainer: 24, uom: 'EA', remarks: 'Small box limit', status: 'Active', container: 'BOX_SMALL_01', item: 'SKU-DY-MILK-200M', maxQty: 24 },
+    ],
+    cartonGroups: [
+      { id: '1', groupCode: 'CUST_A_PACK', groupName: 'Special Customer A Pack Group', allowedBoxCodes: 'BOX_CUST_A', description: 'Restricted custom packaging', status: 'Active' },
+      { id: '2', groupCode: 'STANDARD_CARTONS', groupName: 'Standard Distribution Cartons', allowedBoxCodes: 'BOX_SMALL_01,BOX_MED_02,BOX_LARGE_03', description: 'Standard warehouse boxes', status: 'Active' },
+      { id: '3', groupCode: 'HEAVY_DUTY_PALLETS', groupName: 'Euro and Heavy Pallets', allowedBoxCodes: 'PALLET-EUR-STD,PALLET-IND-HEAVY', description: 'Pallet sized containers', status: 'Active' },
+    ],
+    cartonizationRules: [
+      { id: '1', ruleCode: 'RESTRICT_BOX_CUST_A', ruleName: 'Direct Customer A to Custom Carton', priority: 1, targetBoxCode: 'BOX_CUST_A', customerName: 'Reliance Retail', carrier: 'Universal', orderType: 'Universal', status: 'Active' },
+      { id: '2', ruleCode: 'CARRIER_AIR_LIGHT', ruleName: 'Air Express Small Box Restriction', priority: 2, targetBoxCode: 'BOX_SMALL_01', customerName: 'Universal', carrier: 'Blue Dart Air Express', orderType: 'ECOMMERCE_EXPRESS', status: 'Active' },
+      { id: '3', ruleCode: 'BULK_PALLET_RULE', ruleName: 'Bulk Pallet Default Assignment', priority: 5, targetBoxCode: 'PALLET-EUR-STD', customerName: 'Universal', carrier: 'Universal', orderType: 'COMMERCIAL_OUTBOUND', status: 'Active' },
+    ],
+    boxMasters: [
+      { id: '1', boxTypeCode: 'BOX_SMALL_01', description: 'Small Cold Shipper (0.3m x 0.25m x 0.2m)', dimensions: '0.3m × 0.25m × 0.2m', maxVolumeM3: '0.015', maxWeightCapacityKg: '10.00 kg', status: 'Active' },
+      { id: '2', boxTypeCode: 'BOX_MED_02', description: 'Medium Insulated Carton (0.45m x 0.35m x 0.3m)', dimensions: '0.45m × 0.35m × 0.3m', maxVolumeM3: '0.047', maxWeightCapacityKg: '25.00 kg', status: 'Active' },
+      { id: '3', boxTypeCode: 'BOX_LARGE_03', description: 'Large Master Cold Carton (0.6m x 0.45m x 0.4m)', dimensions: '0.6m × 0.45m × 0.4m', maxVolumeM3: '0.108', maxWeightCapacityKg: '40.00 kg', status: 'Active' },
+      { id: '4', boxTypeCode: 'BOX_CUST_A', description: 'Customer Reliance Custom Carton', dimensions: '0.5m × 0.4m × 0.3m', maxVolumeM3: '0.060', maxWeightCapacityKg: '30.00 kg', status: 'Active' },
+      { id: '5', boxTypeCode: 'PALLET-EUR-STD', description: 'Euro Standard Wood Pallet (1.2m x 0.8m x 1.6m)', dimensions: '1.2m × 0.8m × 1.6m', maxVolumeM3: '1.536', maxWeightCapacityKg: '1000.00 kg', status: 'Active' },
     ],
     resources: [
       { id: '1', code: 'FL-01', type: 'Equipment', department: 'Chilled Ops', status: 'Active' },
@@ -611,7 +746,7 @@ export class SetupModuleComponent implements OnInit {
     deviceSessions: ['userName', 'userRole', 'terminalIdentifier', 'assignedEquipmentCode', 'currentSubinventory', 'loginTimestamp', 'isActive'],
     organizations: ['code', 'name', 'shortName', 'type', 'description', 'status', 'address', 'timezone', 'companyId', 'businessUnitId', 'parentWarehouseId', 'warehouseGroupId', 'defaultCostGroup', 'lpnPrefix', 'locatorControl', 'wmsEnabled'],
     subinventories: ['organization', 'code', 'type', 'description', 'defaultCostGroup', 'locatorControlled', 'status'],
-    zones: ['subinventory', 'zoneCode', 'storageLine', 'length_m', 'width_m', 'height_m', 'volume_m3', 'max_weight_capacity_kg', 'total_capacity_units', 'description', 'status'],
+    zones: ['zoneCode', 'zoneName', 'warehouseCode', 'buildingCode', 'zoneType', 'tempClass', 'setpointC', 'alarmLowC', 'alarmHighC', 'rhMaxPct', 'binCount', 'status', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'],
     aisleRacks: ['zone', 'aisleCode', 'rackCode', 'length_m', 'width_m', 'height_m', 'volume_m3', 'max_weight_capacity_kg', 'total_capacity_units', 'status'],
     rackLayers: ['rack', 'layerCode', 'type', 'length_m', 'width_m', 'height_m', 'volume_m3', 'max_weight_capacity_kg', 'total_capacity_units', 'status'],
     locators: ['layer', 'code', 'subinventory', 'length_m', 'width_m', 'height_m', 'volume_m3', 'max_weight_kg', 'capacityUnits', 'status'],
@@ -624,7 +759,10 @@ export class SetupModuleComponent implements OnInit {
     flexContext: ['contextName', 'appliesTo', 'segment', 'status'],
     categories: ['code', 'description', 'categorySet', 'status'],
     categorySets: ['name', 'controlLevel', 'mandatory', 'status'],
-    containerItem: ['container', 'item', 'maxQty', 'status'],
+    containerItem: ['skuCode', 'containerBoxCode', 'maxUnitsPerContainer', 'uom', 'remarks', 'status'],
+    cartonizationRules: ['ruleCode', 'ruleName', 'priority', 'targetBoxCode', 'customerName', 'carrier', 'orderType', 'status'],
+    cartonGroups: ['groupCode', 'groupName', 'allowedBoxCodes', 'description', 'status'],
+    boxMasters: ['boxTypeCode', 'description', 'dimensions', 'maxVolumeM3', 'maxWeightCapacityKg', 'status'],
     resources: ['code', 'type', 'department', 'status'],
     standardOperations: ['code', 'description', 'defaultUom', 'status'],
     departments: ['code', 'subinventory', 'shift', 'status'],
@@ -632,8 +770,8 @@ export class SetupModuleComponent implements OnInit {
     labelAssignment: ['flow', 'labelType', 'status'],
     strategySearchOrder: ['businessObject', 'searchLevel1', 'searchLevel2', 'searchLevel3', 'status'],
     wmsStrategies: ['name', 'businessObject', 'rules', 'status'],
-    strategyAssignment: ['orgSub', 'strategy', 'status'],
-    wmsRules: ['name', 'restriction', 'sortCriteria', 'status'],
+    strategyAssignment: ['assignmentCode', 'priority', 'customerTier', 'itemCategory', 'orderType', 'strategyCode', 'status'],
+    wmsRules: ['ruleCode', 'name', 'sortCriteriaPrimary', 'consistencyConstraint', 'zoneRestriction', 'tempRange', 'status'],
     receivingOptions: ['org', 'receiptNumbering', 'overReceiptTolerancePct', 'inspectionRequired', 'status'],
     poApprovalMatrix: ['ruleCode', 'level', 'minAmount', 'maxAmount', 'approverRole', 'site', 'autoApprovalAllowed', 'slaHours', 'status', 'description'],
     releaseRules: ['name', 'groupBy', 'priority', 'status'],
@@ -653,6 +791,12 @@ export class SetupModuleComponent implements OnInit {
 
   selectScreen(screenId: string): void {
     this.activeScreenId = screenId;
+    if (screenId === 'wmsRules' || screenId === 'strategyAssignment') {
+      this.loadPickingRulesAndStrategies();
+    }
+    if (['containerItem', 'cartonizationRules', 'cartonGroups', 'boxMasters'].includes(screenId)) {
+      this.loadCartonizationData();
+    }
   }
 
   get activeCategory(): SetupCategory | undefined {
@@ -1147,6 +1291,73 @@ export class SetupModuleComponent implements OnInit {
       this.newRecord['isActive'] = 'Yes';
     }
 
+    if (this.activeScreenId === 'wmsRules') {
+      this.ruleActiveTab = 'restrictions';
+      this.newRecord['ruleCode'] = 'RULE-' + Math.floor(1000 + Math.random() * 8999);
+      this.newRecord['name'] = 'FEFO Cold Chain Allocation';
+      this.newRecord['strategyType'] = 'OUTBOUND_ALLOCATION';
+      this.newRecord['priority'] = 10;
+      this.newRecord['sortCriteriaPrimary'] = 'FEFO';
+      this.newRecord['sortCriteriaSecondary'] = 'PICK_PATH_ASC';
+      this.newRecord['consistencyConstraint'] = 'SINGLE_LOT_ONLY';
+      this.newRecord['zoneRestriction'] = 'CHILL-01';
+      this.newRecord['requiredTemperatureMin'] = -25.0;
+      this.newRecord['requiredTemperatureMax'] = -18.0;
+      this.newRecord['status'] = 'Active';
+    }
+
+    if (this.activeScreenId === 'strategyAssignment') {
+      this.newRecord['assignmentCode'] = 'ASGN-' + Math.floor(1000 + Math.random() * 8999);
+      this.newRecord['priority'] = 10;
+      this.newRecord['customerTier'] = 'TIER_1_ENTERPRISE';
+      this.newRecord['itemCategory'] = 'FROZEN_PERISHABLE';
+      this.newRecord['orderType'] = 'COMMERCIAL_OUTBOUND';
+      this.newRecord['strategyCode'] = 'STRAT-TIER1-FEFO';
+      this.newRecord['site'] = 'CFS Bhiwandi';
+      this.newRecord['description'] = 'Priority allocation for enterprise frozen goods';
+      this.newRecord['status'] = 'Active';
+    }
+
+    if (this.activeScreenId === 'containerItem') {
+      this.newRecord['skuCode'] = 'SKU-FZ-MEAT-01';
+      this.newRecord['containerBoxCode'] = 'BOX_MED_02';
+      this.newRecord['maxUnitsPerContainer'] = 12;
+      this.newRecord['uom'] = 'CS';
+      this.newRecord['remarks'] = 'Standard max units per container';
+      this.newRecord['status'] = 'Active';
+    }
+
+    if (this.activeScreenId === 'cartonGroups') {
+      this.newRecord['groupCode'] = 'CUST_A_PACK';
+      this.newRecord['groupName'] = 'Customer Packaging Group';
+      this.newRecord['allowedBoxCodes'] = 'BOX_SMALL_01,BOX_MED_02';
+      this.newRecord['description'] = 'Allowed carton sizes for this group';
+      this.newRecord['status'] = 'Active';
+    }
+
+    if (this.activeScreenId === 'cartonizationRules') {
+      this.newRecord['ruleCode'] = 'CRULE-' + Math.floor(1000 + Math.random() * 8999);
+      this.newRecord['ruleName'] = 'Customer Tier 1 Carton Rule';
+      this.newRecord['priority'] = 1;
+      this.newRecord['targetBoxCode'] = 'BOX_MED_02';
+      this.newRecord['customerName'] = 'Reliance Retail';
+      this.newRecord['carrier'] = 'Universal';
+      this.newRecord['orderType'] = 'Universal';
+      this.newRecord['maxWeightKg'] = 25;
+      this.newRecord['status'] = 'Active';
+    }
+
+    if (this.activeScreenId === 'boxMasters') {
+      this.newRecord['boxTypeCode'] = 'BOX_CUSTOM_01';
+      this.newRecord['description'] = 'Custom Shipping Box';
+      this.newRecord['lengthM'] = 0.40;
+      this.newRecord['widthM'] = 0.30;
+      this.newRecord['heightM'] = 0.25;
+      this.newRecord['maxWeightCapacityKg'] = 20.0;
+      this.newRecord['tareWeightKg'] = 1.0;
+      this.newRecord['status'] = 'Active';
+    }
+
     this.showCreateModal = true;
   }
 
@@ -1154,6 +1365,14 @@ export class SetupModuleComponent implements OnInit {
     this.editingRecord = record;
     this.newRecord = { ...record };
     this.validationErrorMessage = '';
+    if (this.activeScreenId === 'wmsRules') {
+      this.ruleActiveTab = 'restrictions';
+      if (!this.newRecord['sortCriteriaPrimary']) this.newRecord['sortCriteriaPrimary'] = record.sortCriteria || 'FIFO';
+      if (!this.newRecord['consistencyConstraint']) this.newRecord['consistencyConstraint'] = 'SINGLE_LOT_ONLY';
+    }
+    if (this.activeScreenId === 'strategyAssignment') {
+      if (!this.newRecord['strategyCode']) this.newRecord['strategyCode'] = record.strategy || 'STRAT-TIER1-FEFO';
+    }
 
     if (this.newRecord['isDefault'] === true) this.newRecord['isDefault'] = 'Yes';
     if (this.newRecord['isDefault'] === false) this.newRecord['isDefault'] = 'No';
@@ -1436,12 +1655,138 @@ export class SetupModuleComponent implements OnInit {
     }
     this.records[this.activeScreenId] = [...currentList];
 
+    if (this.activeScreenId === 'wmsRules') {
+      const rulePayload: any = {
+        ruleId: this.editingRecord ? this.editingRecord.id : ('RULE-' + Date.now()),
+        ruleCode: this.newRecord['ruleCode'] || ('RULE-' + (this.newRecord['name'] || 'CUSTOM').toUpperCase().replace(/\s+/g, '-')),
+        ruleName: this.newRecord['name'] || this.newRecord['ruleName'] || 'Custom Rule',
+        strategyType: this.newRecord['strategyType'] || 'OUTBOUND_ALLOCATION',
+        priorityOrder: Number(this.newRecord['priority']) || 10,
+        site: this.newRecord['site'] || 'CFS Bhiwandi',
+        isActive: this.newRecord['status'] !== 'Inactive',
+        sortCriteriaPrimary: this.newRecord['sortCriteriaPrimary'] || 'FIFO',
+        sortCriteriaSecondary: this.newRecord['sortCriteriaSecondary'] || 'PICK_PATH_ASC',
+        consistencyConstraint: this.newRecord['consistencyConstraint'] || 'SINGLE_LOT_ONLY',
+        zoneRestriction: this.newRecord['zoneRestriction'] || '',
+        requiredTemperatureMin: this.newRecord['requiredTemperatureMin'] != null ? Number(this.newRecord['requiredTemperatureMin']) : null,
+        requiredTemperatureMax: this.newRecord['requiredTemperatureMax'] != null ? Number(this.newRecord['requiredTemperatureMax']) : null
+      };
+      this.apiService.savePickingRule(rulePayload).then(() => {
+        this.loadPickingRulesAndStrategies();
+      }).catch(err => console.error('Error saving picking rule:', err));
+    } else if (this.activeScreenId === 'strategyAssignment') {
+      const asgnPayload: any = {
+        id: this.editingRecord ? this.editingRecord.id : ('ASGN-' + Date.now()),
+        assignmentCode: this.newRecord['assignmentCode'] || ('ASGN-' + Math.floor(1000 + Math.random() * 8999)),
+        priority: Number(this.newRecord['priority']) || 10,
+        customerTier: this.newRecord['customerTier'] || 'ALL',
+        itemCategory: this.newRecord['itemCategory'] || 'ALL',
+        orderType: this.newRecord['orderType'] || 'ALL',
+        strategyId: this.newRecord['strategyId'] || 'STRAT-01',
+        strategyCode: this.newRecord['strategyCode'] || this.newRecord['strategy'] || 'STRAT-TIER1-FEFO',
+        site: this.newRecord['site'] || 'CFS Bhiwandi',
+        description: this.newRecord['description'] || ''
+      };
+      this.apiService.saveStrategyAssignment(asgnPayload).then(() => {
+        this.loadPickingRulesAndStrategies();
+      }).catch(err => console.error('Error saving strategy assignment:', err));
+    } else if (this.activeScreenId === 'containerItem') {
+      const relPayload: any = {
+        id: this.editingRecord ? this.editingRecord.id : ('CLR-' + Date.now()),
+        skuCode: this.newRecord['skuCode'] || this.newRecord['item'] || 'SKU-FZ-MEAT-01',
+        containerBoxCode: this.newRecord['containerBoxCode'] || this.newRecord['container'] || 'BOX_MED_02',
+        maxUnitsPerContainer: Number(this.newRecord['maxUnitsPerContainer'] || this.newRecord['maxQty']) || 12,
+        uom: this.newRecord['uom'] || 'CS',
+        remarks: this.newRecord['remarks'] || '',
+        isActive: this.newRecord['status'] !== 'Inactive'
+      };
+      this.apiService.saveContainerLoadRelationship(relPayload).then(() => {
+        this.loadCartonizationData();
+      }).catch(err => console.error('Error saving container load relationship:', err));
+    } else if (this.activeScreenId === 'cartonGroups') {
+      const grpPayload: any = {
+        id: this.editingRecord ? this.editingRecord.id : ('CGRP-' + Date.now()),
+        groupCode: this.newRecord['groupCode'] || ('GRP-' + Date.now()),
+        groupName: this.newRecord['groupName'] || 'New Carton Group',
+        allowedBoxCodes: this.newRecord['allowedBoxCodes'] || 'BOX_SMALL_01,BOX_MED_02',
+        description: this.newRecord['description'] || '',
+        isActive: this.newRecord['status'] !== 'Inactive'
+      };
+      this.apiService.saveCartonGroup(grpPayload).then(() => {
+        this.loadCartonizationData();
+      }).catch(err => console.error('Error saving carton group:', err));
+    } else if (this.activeScreenId === 'cartonizationRules') {
+      const rulePayload: any = {
+        id: this.editingRecord ? this.editingRecord.id : ('CRULE-' + Date.now()),
+        ruleCode: this.newRecord['ruleCode'] || ('CRULE-' + Date.now()),
+        ruleName: this.newRecord['ruleName'] || 'Custom Cartonization Rule',
+        priority: Number(this.newRecord['priority']) || 10,
+        targetBoxCode: this.newRecord['targetBoxCode'] || null,
+        customerName: this.newRecord['customerName'] || null,
+        carrier: this.newRecord['carrier'] || null,
+        orderType: this.newRecord['orderType'] || null,
+        maxWeightKg: this.newRecord['maxWeightKg'] != null ? Number(this.newRecord['maxWeightKg']) : null,
+        isActive: this.newRecord['status'] !== 'Inactive'
+      };
+      this.apiService.saveCartonizationRule(rulePayload).then(() => {
+        this.loadCartonizationData();
+      }).catch(err => console.error('Error saving cartonization rule:', err));
+    } else if (this.activeScreenId === 'boxMasters') {
+      const boxPayload: any = {
+        id: this.editingRecord ? this.editingRecord.id : ('BOX-' + Date.now()),
+        boxTypeCode: this.newRecord['boxTypeCode'] || ('BOX_' + Date.now()),
+        description: this.newRecord['description'] || 'Custom Shipping Carton',
+        lengthM: Number(this.newRecord['lengthM']) || 0.4,
+        widthM: Number(this.newRecord['widthM']) || 0.3,
+        heightM: Number(this.newRecord['heightM']) || 0.25,
+        maxWeightCapacityKg: Number(this.newRecord['maxWeightCapacityKg']) || 25,
+        tareWeightKg: Number(this.newRecord['tareWeightKg']) || 1.2,
+        isActive: this.newRecord['status'] !== 'Inactive'
+      };
+      this.apiService.saveCartonBoxMaster(boxPayload).then(() => {
+        this.loadCartonizationData();
+      }).catch(err => console.error('Error saving box master:', err));
+    }
+
     this.wmsService.saveMasterSetupRecord(this.activeScreenId, savedItem);
     this.showCreateModal = false;
     this.editingRecord = null;
   }
 
   deleteRecord(id: string): void {
+    if (this.activeScreenId === 'wmsRules') {
+      if (!confirm('Are you sure you want to delete this Picking Rule?')) return;
+      this.apiService.deletePickingRule(id).then(() => {
+        this.loadPickingRulesAndStrategies();
+      }).catch(e => console.warn(e));
+    } else if (this.activeScreenId === 'strategyAssignment') {
+      if (!confirm('Are you sure you want to delete this Strategy Assignment?')) return;
+      this.apiService.deleteStrategyAssignment(id).then(() => {
+        this.loadPickingRulesAndStrategies();
+      }).catch(e => console.warn(e));
+    }
+    if (this.activeScreenId === 'containerItem') {
+      if (!confirm('Are you sure you want to delete this Container-Load Relationship?')) return;
+      this.apiService.deleteContainerLoadRelationship(id).then(() => {
+        this.loadCartonizationData();
+      }).catch(e => console.warn(e));
+    } else if (this.activeScreenId === 'cartonGroups') {
+      if (!confirm('Are you sure you want to delete this Carton Group?')) return;
+      this.apiService.deleteCartonGroup(id).then(() => {
+        this.loadCartonizationData();
+      }).catch(e => console.warn(e));
+    } else if (this.activeScreenId === 'cartonizationRules') {
+      if (!confirm('Are you sure you want to delete this Cartonization Rule?')) return;
+      this.apiService.deleteCartonizationRule(id).then(() => {
+        this.loadCartonizationData();
+      }).catch(e => console.warn(e));
+    } else if (this.activeScreenId === 'boxMasters') {
+      if (!confirm('Are you sure you want to delete this Carton Box Master?')) return;
+      this.apiService.deleteCartonBoxMaster(id).then(() => {
+        this.loadCartonizationData();
+      }).catch(e => console.warn(e));
+    }
+
     if (this.activeScreenId === 'poApprovalMatrix') {
       if (confirm('Are you sure you want to delete this PO Approval Matrix rule?')) {
         this.wmsService.deletePoApprovalRule(id);

@@ -704,6 +704,38 @@ public class OutboundService : IOutboundService
                 _logger.LogWarning(ttEx, "Task type assignment evaluation skipped for wave {WaveId}", waveId);
             }
 
+            
+            // Oracle WMS Cartonization at Pick Release: Pre-calculate shipping containers (Pick-to-Carton)
+            try
+            {
+                var releasePickTasks = await _db.PickTasks.Where(t => t.WaveId == waveId).ToListAsync();
+                var waveOrders = releasePickTasks.Select(t => t.OrderId).Where(o => !string.IsNullOrEmpty(o)).Distinct().ToList();
+                var cartonMap = new Dictionary<string, string>();
+                foreach (var oId in waveOrders)
+                {
+                    var cRes = await CalculateCartonizationAsync(oId!);
+                    if (!string.IsNullOrEmpty(cRes?.SuggestedBoxCode))
+                        cartonMap[oId!] = cRes.SuggestedBoxCode;
+                }
+
+                foreach (var t in releasePickTasks)
+                {
+                    if (!string.IsNullOrEmpty(t.OrderId) && cartonMap.TryGetValue(t.OrderId, out var boxCode))
+                    {
+                        t.SuggestedBoxCode = boxCode;
+                        if (string.IsNullOrEmpty(t.ToLpn))
+                        {
+                            t.ToLpn = $"LPN-CARTON-{boxCode}-{t.TaskId.Substring(Math.Max(0, t.TaskId.Length - 4))}";
+                        }
+                    }
+                }
+                await _db.SaveChangesAsync();
+            }
+            catch (Exception cEx)
+            {
+                _logger.LogWarning(cEx, "Cartonization at Pick Release skipped for wave {WaveId}", waveId);
+            }
+
             // Oracle WMS Phase 4 Workload Packaging: Automatically generate Pick Slips for the allocated wave
             try
             {
@@ -882,6 +914,7 @@ public class OutboundService : IOutboundService
         {
             task.Status = "Complete";
             task.VisionStatus = "Matched";
+            task.ConfirmedQty = confirmedQty > 0 ? confirmedQty : task.Qty;
             if (!string.IsNullOrEmpty(operatorName)) task.OperatorName = operatorName;
             if (!string.IsNullOrEmpty(toLpn)) task.ToLpn = toLpn;
             task.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
@@ -1145,49 +1178,154 @@ public class OutboundService : IOutboundService
             var boxMaster = await _db.CartonBoxMasters.FirstOrDefaultAsync(b => b.BoxTypeCode == result.SuggestedBoxCode);
             result.Description = boxMaster?.Description ?? "Standard Outbound Shipping Container";
 
-            // Multi-Carton Bin Packing Evaluation (Best-Fit Decreasing)
+            // Multi-Carton Bin Packing Evaluation with Strategy Rules & Container-Load Relationships
+            var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId);
             var activeLines = await _db.OrderLines
                 .Where(l => l.OrderId == orderId && (l.IsDeleted == false || l.IsDeleted == null))
                 .ToListAsync();
 
             var skuCodes = activeLines.Select(l => l.SkuCode).Distinct().ToList();
             var skus = await _db.Skus.Where(s => skuCodes.Contains(s.Code)).ToDictionaryAsync(s => s.Code);
-            var boxMasters = await _db.CartonBoxMasters
+            var allBoxMasters = await _db.CartonBoxMasters
                 .Where(b => b.Status == "Active" && !b.IsDeleted)
                 .OrderByDescending(b => b.MaxVolumeM3)
                 .ToListAsync();
 
-            if (boxMasters.Any() && activeLines.Any())
+            // Step 1: Check Cartonization Strategy Rules (Customer / Carrier / OrderType)
+            var activeRules = await _db.CartonizationRules
+                .Where(r => r.IsActive && r.IsDeleted != true)
+                .OrderBy(r => r.Priority)
+                .ToListAsync();
+
+            WmsCartonizationRule? matchedRule = null;
+            if (order != null)
             {
-                var itemUnits = new List<CartonPackItemDto>();
+                matchedRule = activeRules.FirstOrDefault(r =>
+                    (string.IsNullOrWhiteSpace(r.CustomerName) || string.Equals(r.CustomerName, order.ClientName, StringComparison.OrdinalIgnoreCase)) &&
+                    (string.IsNullOrWhiteSpace(r.Carrier) || string.Equals(r.Carrier, order.Carrier, StringComparison.OrdinalIgnoreCase)) &&
+                    (string.IsNullOrWhiteSpace(r.OrderType) || string.Equals(r.OrderType, order.OrderType, StringComparison.OrdinalIgnoreCase))
+                );
+            }
+
+            var candidateBoxes = allBoxMasters;
+            if (matchedRule != null)
+            {
+                if (!string.IsNullOrWhiteSpace(matchedRule.TargetBoxCode))
+                {
+                    result.SuggestedBoxCode = matchedRule.TargetBoxCode;
+                    result.Description = $"Cartonization Rule '{matchedRule.RuleName}' applied. Target: {matchedRule.TargetBoxCode}";
+                    var targetBox = allBoxMasters.FirstOrDefault(b => b.BoxTypeCode == matchedRule.TargetBoxCode);
+                    if (targetBox != null)
+                    {
+                        candidateBoxes = new List<WmsCartonBoxMaster> { targetBox };
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(matchedRule.CartonGroup))
+                {
+                    var groupBoxes = allBoxMasters.Where(b => string.Equals(b.CartonGroup, matchedRule.CartonGroup, StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (groupBoxes.Any())
+                    {
+                        candidateBoxes = groupBoxes;
+                    }
+                }
+            }
+
+            // Step 2: Check Container-Load Relationships (Hard limit override per SKU)
+            var containerLoadRels = await _db.ContainerLoadRelationships
+                .Where(r => r.IsActive && r.IsDeleted != true && skuCodes.Contains(r.SkuCode))
+                .ToListAsync();
+            var clMap = containerLoadRels.ToDictionary(r => r.SkuCode, StringComparer.OrdinalIgnoreCase);
+
+            if (allBoxMasters.Any() && activeLines.Any())
+            {
+                var packages = new List<CartonPackageDetailDto>();
+                int pkgNum = 1;
+                var remainingLooseItems = new List<CartonPackItemDto>();
+
                 foreach (var line in activeLines)
                 {
                     skus.TryGetValue(line.SkuCode, out var sku);
                     var itemVol = (sku?.LengthM ?? 0.2) * (sku?.WidthM ?? 0.2) * (sku?.HeightM ?? 0.2);
                     var itemWt = sku?.WeightKg ?? 0.5;
 
-                    itemUnits.Add(new CartonPackItemDto
+                    if (clMap.TryGetValue(line.SkuCode, out var clRel) && clRel.MaxUnitsPerContainer > 0)
                     {
-                        SkuCode = line.SkuCode,
-                        Qty = line.OrderedQty,
-                        ItemVolumeM3 = itemVol * line.OrderedQty,
-                        ItemWeightKg = itemWt * line.OrderedQty
-                    });
+                        // Dedicated container-load packing
+                        var clBox = allBoxMasters.FirstOrDefault(b => b.BoxTypeCode == clRel.ContainerBoxCode)
+                                    ?? new WmsCartonBoxMaster
+                                    {
+                                        BoxTypeCode = clRel.ContainerBoxCode,
+                                        Description = clRel.ContainerDescription ?? clRel.ContainerBoxCode,
+                                        MaxVolumeM3 = 0.5m,
+                                        MaxWeightCapacityKg = 50m
+                                    };
+
+                        double remQty = line.OrderedQty;
+                        while (remQty > 0 && pkgNum <= 20)
+                        {
+                            double packQty = Math.Min(remQty, clRel.MaxUnitsPerContainer);
+                            remQty -= packQty;
+
+                            var pkg = new CartonPackageDetailDto
+                            {
+                                PackageNumber = pkgNum++,
+                                BoxTypeCode = clBox.BoxTypeCode,
+                                Description = $"{clBox.Description} (Container-Load: max {clRel.MaxUnitsPerContainer}/box)",
+                                MaxVolumeM3 = (double)clBox.MaxVolumeM3,
+                                MaxWeightKg = (double)clBox.MaxWeightCapacityKg,
+                                VolumeM3 = Math.Round(itemVol * packQty, 4),
+                                WeightKg = Math.Round(itemWt * packQty, 2),
+                                VolumeUtilizationPct = clBox.MaxVolumeM3 > 0
+                                    ? Math.Min(100, Math.Round(((itemVol * packQty) / (double)clBox.MaxVolumeM3) * 100, 1))
+                                    : 90
+                            };
+                            pkg.Items.Add(new CartonPackItemDto
+                            {
+                                SkuCode = line.SkuCode,
+                                Qty = packQty,
+                                ItemVolumeM3 = itemVol * packQty,
+                                ItemWeightKg = itemWt * packQty
+                            });
+                            packages.Add(pkg);
+                        }
+                    }
+                    else
+                    {
+                        remainingLooseItems.Add(new CartonPackItemDto
+                        {
+                            SkuCode = line.SkuCode,
+                            Qty = line.OrderedQty,
+                            ItemVolumeM3 = itemVol * line.OrderedQty,
+                            ItemWeightKg = itemWt * line.OrderedQty
+                        });
+                    }
                 }
 
-                var packages = new List<CartonPackageDetailDto>();
-                var remainingItems = new List<CartonPackItemDto>(itemUnits);
-
-                int pkgNum = 1;
-                while (remainingItems.Any() && pkgNum <= 10)
+                // Step 3: Best-Fit Decreasing with 3D Dimensional Fit for remaining loose items
+                static bool FitsInBox3D(SkuItem? sku, WmsCartonBoxMaster box)
                 {
-                    var remainingVol = remainingItems.Sum(i => i.ItemVolumeM3);
-                    var remainingWt = remainingItems.Sum(i => i.ItemWeightKg);
+                    if (sku == null) return true;
+                    var l = sku.LengthM ?? 0.2;
+                    var w = sku.WidthM ?? 0.2;
+                    var h = sku.HeightM ?? 0.2;
+                    var bL = (double)box.LengthM;
+                    var bW = (double)box.WidthM;
+                    var bH = (double)box.HeightM;
+                    if (bL <= 0 || bW <= 0 || bH <= 0) return true;
+                    var itemDims = new[] { l, w, h }.OrderBy(x => x).ToArray();
+                    var boxDims = new[] { bL, bW, bH }.OrderBy(x => x).ToArray();
+                    return itemDims[0] <= boxDims[0] && itemDims[1] <= boxDims[1] && itemDims[2] <= boxDims[2];
+                }
 
-                    var candidateBox = boxMasters
+                while (remainingLooseItems.Any() && pkgNum <= 20)
+                {
+                    var remainingVol = remainingLooseItems.Sum(i => i.ItemVolumeM3);
+                    var remainingWt = remainingLooseItems.Sum(i => i.ItemWeightKg);
+
+                    var candidateBox = candidateBoxes
                         .OrderBy(b => b.MaxVolumeM3)
                         .FirstOrDefault(b => b.MaxVolumeM3 >= (decimal)remainingVol && b.MaxWeightCapacityKg >= (decimal)remainingWt)
-                        ?? boxMasters.First();
+                        ?? candidateBoxes.First();
 
                     var pkg = new CartonPackageDetailDto
                     {
@@ -1201,26 +1339,30 @@ public class OutboundService : IOutboundService
                     double currentPkgVol = 0;
                     double currentPkgWt = 0;
 
-                    for (int i = remainingItems.Count - 1; i >= 0; i--)
+                    for (int i = remainingLooseItems.Count - 1; i >= 0; i--)
                     {
-                        var itm = remainingItems[i];
-                        if (currentPkgVol + itm.ItemVolumeM3 <= (double)candidateBox.MaxVolumeM3 &&
+                        var itm = remainingLooseItems[i];
+                        skus.TryGetValue(itm.SkuCode, out var sku);
+                        bool fits3D = FitsInBox3D(sku, candidateBox);
+
+                        if (fits3D &&
+                            currentPkgVol + itm.ItemVolumeM3 <= (double)candidateBox.MaxVolumeM3 &&
                             currentPkgWt + itm.ItemWeightKg <= (double)candidateBox.MaxWeightCapacityKg)
                         {
                             currentPkgVol += itm.ItemVolumeM3;
                             currentPkgWt += itm.ItemWeightKg;
                             pkg.Items.Add(itm);
-                            remainingItems.RemoveAt(i);
+                            remainingLooseItems.RemoveAt(i);
                         }
                     }
 
-                    if (!pkg.Items.Any() && remainingItems.Any())
+                    if (!pkg.Items.Any() && remainingLooseItems.Any())
                     {
-                        var itm = remainingItems[0];
+                        var itm = remainingLooseItems[0];
                         pkg.Items.Add(itm);
                         currentPkgVol += itm.ItemVolumeM3;
                         currentPkgWt += itm.ItemWeightKg;
-                        remainingItems.RemoveAt(0);
+                        remainingLooseItems.RemoveAt(0);
                     }
 
                     pkg.VolumeM3 = Math.Round(currentPkgVol, 4);
@@ -1426,6 +1568,19 @@ public class OutboundService : IOutboundService
             var allocations = await _db.SoftAllocations
                 .Where(sa => orderIds.Contains(sa.OrderId) && sa.AllocationStatus != "SHIPPED")
                 .ToListAsync();
+
+            // 1.5 SECURITY AUDIT GATE: Ensure no allocated inventory is on QC Hold / Quarantine
+            foreach (var alloc in allocations)
+            {
+                var fuaCheck = await _db.Fuas.FirstOrDefaultAsync(f => f.Id == alloc.AllocatedFuaId);
+                if (fuaCheck != null)
+                {
+                    if (fuaCheck.Status == "QC Hold" || fuaCheck.Status == "Quarantine" || fuaCheck.Status == "Quarantined" || fuaCheck.Status == "RTV_HOLD" || fuaCheck.MaterialStatus == "QC_HOLD" || fuaCheck.MaterialStatus == "QUARANTINE" || fuaCheck.MaterialStatus == "RETURNS_HOLD")
+                    {
+                        throw new InvalidOperationException($"Security Hold Violation: Allocated Item '{fuaCheck.SkuCode}' (LPN: {fuaCheck.Code}, Lot: {fuaCheck.Lot}) is currently on {fuaCheck.Status}/{fuaCheck.MaterialStatus}. Outbound shipment CANNOT be confirmed for quarantined or held inventory!");
+                    }
+                }
+            }
 
             int decrementedFuas = 0;
 
@@ -1840,14 +1995,17 @@ public class OutboundService : IOutboundService
 
     public async Task<ComplianceLabelRenderResultDto> RenderComplianceLabelAsync(ComplianceLabelRenderRequestDto request)
     {
+        request ??= new ComplianceLabelRenderRequestDto();
+
         var rules = await _db.ComplianceLabelRules
             .Where(r => r.IsActive && r.IsDeleted != true)
             .ToListAsync();
 
-        // Priority matching: CustomerId -> CustomerTier -> Carrier -> Default GS1
-        var matched = rules.FirstOrDefault(r => !string.IsNullOrEmpty(request.CustomerId) && r.CustomerId == request.CustomerId)
-                   ?? rules.FirstOrDefault(r => !string.IsNullOrEmpty(request.CustomerTier) && r.CustomerTier == request.CustomerTier)
-                   ?? rules.FirstOrDefault(r => !string.IsNullOrEmpty(request.Carrier) && r.Carrier == request.Carrier)
+        // Priority matching: CustomerId -> CustomerTier -> Format/Rule Match -> Carrier -> Default GS1
+        var matched = rules.FirstOrDefault(r => !string.IsNullOrEmpty(request.CustomerId) && !string.IsNullOrEmpty(r.CustomerId) && r.CustomerId.Equals(request.CustomerId, StringComparison.OrdinalIgnoreCase))
+                   ?? rules.FirstOrDefault(r => !string.IsNullOrEmpty(request.CustomerTier) && !string.IsNullOrEmpty(r.CustomerTier) && r.CustomerTier.Equals(request.CustomerTier, StringComparison.OrdinalIgnoreCase))
+                   ?? rules.FirstOrDefault(r => !string.IsNullOrEmpty(request.CustomerTier) && ((r.RuleCode != null && r.RuleCode.Contains(request.CustomerTier, StringComparison.OrdinalIgnoreCase)) || (r.FormatType != null && r.FormatType.Contains(request.CustomerTier, StringComparison.OrdinalIgnoreCase))))
+                   ?? rules.FirstOrDefault(r => !string.IsNullOrEmpty(request.Carrier) && !string.IsNullOrEmpty(r.Carrier) && r.Carrier.Equals(request.Carrier, StringComparison.OrdinalIgnoreCase))
                    ?? rules.FirstOrDefault(r => r.FormatType == "GS1_128_STANDARD")
                    ?? rules.FirstOrDefault();
 
@@ -1864,10 +2022,10 @@ public class OutboundService : IOutboundService
         }
 
         var zpl = matched.ZplTemplate ?? string.Empty;
-        var sscc = request.Sscc18 ?? $"00{new Random().Next(10000000, 99999999)}00000000";
-        var zip = request.DestinationZip ?? "421302";
-        var sku = request.SkuCode ?? "SKU-GENERIC";
-        var lot = request.LotNumber ?? "LOT-DEF";
+        var sscc = !string.IsNullOrEmpty(request.Sscc18) ? request.Sscc18 : $"(00)0085000{new Random().Next(10000000, 99999999)}00000000";
+        var zip = !string.IsNullOrEmpty(request.DestinationZip) ? request.DestinationZip : "421302";
+        var sku = !string.IsNullOrEmpty(request.SkuCode) ? request.SkuCode : "SKU-GENERIC";
+        var lot = !string.IsNullOrEmpty(request.LotNumber) ? request.LotNumber : "LOT-DEF";
 
         zpl = zpl.Replace("(00)008500012345678901", sscc)
                  .Replace("001085000123456780", sscc)
@@ -1885,4 +2043,793 @@ public class OutboundService : IOutboundService
             Message = $"Rendered compliant label using {matched.RuleName} ({matched.FormatType})."
         };
     }
+
+    // =========================================================================
+    // PHASE 3: DIRECTED PICKING RULES, STRATEGY ASSIGNMENTS & RULES SIMULATOR
+    // =========================================================================
+    public async Task<IEnumerable<WmsPickingRule>> GetAllPickingRulesAsync()
+    {
+        return await _db.PickingRules
+            .Where(r => r.IsActive)
+            .OrderBy(r => r.PriorityOrder)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WmsPickingRule?> GetPickingRuleByIdAsync(string id)
+    {
+        return await _db.PickingRules.FirstOrDefaultAsync(r => r.RuleId == id || r.RuleCode == id);
+    }
+
+    public async Task<WmsPickingRule> CreatePickingRuleAsync(WmsPickingRule rule)
+    {
+        if (string.IsNullOrEmpty(rule.RuleId)) rule.RuleId = $"RULE-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}";
+        rule.CreatedAt = DateTime.UtcNow;
+        _db.PickingRules.Add(rule);
+        await _db.SaveChangesAsync();
+        return rule;
+    }
+
+    public async Task<WmsPickingRule> UpdatePickingRuleAsync(WmsPickingRule rule)
+    {
+        _db.PickingRules.Update(rule);
+        await _db.SaveChangesAsync();
+        return rule;
+    }
+
+    public async Task<bool> DeletePickingRuleAsync(string id)
+    {
+        var rule = await _db.PickingRules.FirstOrDefaultAsync(r => r.RuleId == id || r.RuleCode == id);
+        if (rule == null) return false;
+        rule.IsActive = false;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<IEnumerable<WmsStrategyAssignment>> GetAllStrategyAssignmentsAsync()
+    {
+        return await _db.StrategyAssignments
+            .Where(sa => sa.IsDeleted != true)
+            .OrderBy(sa => sa.Priority)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WmsStrategyAssignment?> GetStrategyAssignmentByIdAsync(string id)
+    {
+        return await _db.StrategyAssignments.FirstOrDefaultAsync(sa => (sa.Id == id || sa.AssignmentCode == id) && sa.IsDeleted != true);
+    }
+
+    public async Task<WmsStrategyAssignment> CreateStrategyAssignmentAsync(WmsStrategyAssignment assignment)
+    {
+        if (string.IsNullOrEmpty(assignment.Id)) assignment.Id = $"ASGN-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}";
+        assignment.CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        assignment.IsDeleted = false;
+        _db.StrategyAssignments.Add(assignment);
+        await _db.SaveChangesAsync();
+        return assignment;
+    }
+
+    public async Task<WmsStrategyAssignment> UpdateStrategyAssignmentAsync(WmsStrategyAssignment assignment)
+    {
+        assignment.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        _db.StrategyAssignments.Update(assignment);
+        await _db.SaveChangesAsync();
+        return assignment;
+    }
+
+    public async Task<bool> DeleteStrategyAssignmentAsync(string id)
+    {
+        var assignment = await _db.StrategyAssignments.FirstOrDefaultAsync(sa => sa.Id == id || sa.AssignmentCode == id);
+        if (assignment == null) return false;
+        assignment.IsDeleted = true;
+        assignment.DeletedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<PickingRuleSimulateResultDto> SimulatePickingRuleAsync(PickingRuleSimulateRequestDto request)
+    {
+        var result = new PickingRuleSimulateResultDto
+        {
+            Site = request.Site ?? "CFS Bhiwandi",
+            SkuCode = request.SkuCode,
+            RequestedQty = request.RequestedQty
+        };
+
+        var sku = await _db.Skus.FirstOrDefaultAsync(s => s.Code == request.SkuCode);
+        if (sku == null)
+        {
+            result.Status = "ERROR";
+            result.Message = $"SKU Code '{request.SkuCode}' was not found in the warehouse master.";
+            return result;
+        }
+
+        result.SkuDescription = sku.Description ?? sku.Code;
+
+        // 1. Evaluate Strategy Assignments (Customer Tier -> Item Category -> Default)
+        var assignments = await _db.StrategyAssignments
+            .Where(sa => sa.IsActive && sa.IsDeleted != true)
+            .OrderBy(sa => sa.Priority)
+            .ToListAsync();
+
+        var customerTier = request.CustomerTier?.Trim();
+        var itemCategory = !string.IsNullOrEmpty(request.ItemCategory) ? request.ItemCategory.Trim() : sku.Category;
+
+        var matchedAssignment = assignments.FirstOrDefault(sa =>
+            !string.IsNullOrEmpty(customerTier) && string.Equals(sa.CustomerTier, customerTier, StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrEmpty(itemCategory) && string.Equals(sa.ItemCategory, itemCategory, StringComparison.OrdinalIgnoreCase))
+            ?? assignments.FirstOrDefault(sa => !string.IsNullOrEmpty(customerTier) && string.Equals(sa.CustomerTier, customerTier, StringComparison.OrdinalIgnoreCase))
+            ?? assignments.FirstOrDefault(sa => !string.IsNullOrEmpty(itemCategory) && string.Equals(sa.ItemCategory, itemCategory, StringComparison.OrdinalIgnoreCase))
+            ?? assignments.FirstOrDefault();
+
+        result.MatchedStrategyCode = matchedAssignment?.StrategyCode ?? "STRAT-COMM-FIFO";
+        var targetStrategyId = matchedAssignment?.StrategyId ?? string.Empty;
+        var strategy = await _db.PickingStrategies.FirstOrDefaultAsync(st => st.StrategyCode == result.MatchedStrategyCode || st.Id == targetStrategyId);
+        result.MatchedStrategyName = strategy?.StrategyName ?? "Universal Commercial FIFO Strategy";
+
+        // 2. Evaluate Picking Rule
+        var rules = await _db.PickingRules.Where(r => r.IsActive).OrderBy(r => r.PriorityOrder).ToListAsync();
+        var matchedRule = rules.FirstOrDefault(r => r.StrategyType == (strategy?.AllocationRule ?? "FIFO") || r.RuleCode == result.MatchedStrategyCode)
+                       ?? rules.FirstOrDefault();
+
+        result.AppliedRuleCode = matchedRule?.RuleCode ?? "RULE-DEFAULT";
+        result.AppliedRuleName = matchedRule?.RuleName ?? "Default Directed Picking Allocation Rule";
+
+        var sortRule = request.CustomSortCriteria ?? matchedRule?.SortCriteriaPrimary ?? strategy?.AllocationRule ?? "FIFO";
+        var consistencyRule = request.CustomConsistency ?? matchedRule?.ConsistencyConstraint ?? "ALLOW_MULTI_LOT";
+        var zoneRestriction = request.ZoneRestriction ?? matchedRule?.ZoneRestriction;
+
+        result.SortCriteriaPrimary = sortRule;
+        result.ConsistencyConstraint = consistencyRule;
+        result.ZoneRestriction = zoneRestriction;
+
+        // 3. Query candidate FUAs
+        var fuaQuery = _db.Fuas
+            .Where(f => f.SkuCode == request.SkuCode && f.Status == "Available" &&
+                        (f.MaterialStatus == "Clean_Available" || f.MaterialStatus == null) &&
+                        f.IsDeleted == false);
+
+        if (!string.IsNullOrEmpty(request.Site) && request.Site != "All Sites")
+        {
+            fuaQuery = fuaQuery.Where(f => f.Site == request.Site);
+        }
+
+        if (!string.IsNullOrEmpty(zoneRestriction))
+        {
+            fuaQuery = fuaQuery.Where(f => f.Zone != null && f.Zone.Contains(zoneRestriction));
+        }
+
+        if (!string.IsNullOrEmpty(request.RequiredLotNumber))
+        {
+            fuaQuery = fuaQuery.Where(f => f.Lot == request.RequiredLotNumber);
+        }
+
+        var fuaList = await fuaQuery.ToListAsync();
+
+        // Calculate available quantity taking soft allocations into account
+        var fuaIds = fuaList.Select(f => f.Id).ToList();
+        var softAllocs = await _db.SoftAllocations
+            .Where(sa => fuaIds.Contains(sa.AllocatedFuaId) && sa.AllocationStatus == "ALLOCATED" && !sa.IsDeleted)
+            .GroupBy(sa => sa.AllocatedFuaId)
+            .Select(g => new { FuaId = g.Key, Allocated = g.Sum(sa => sa.AllocatedQty) })
+            .ToDictionaryAsync(g => g.FuaId, g => g.Allocated);
+
+        var candidateFuas = fuaList
+            .Select(f => {
+                softAllocs.TryGetValue(f.Id, out var alloc);
+                return new { Fua = f, Available = Math.Max(0, f.Qty - alloc) };
+            })
+            .Where(x => x.Available > 0)
+            .ToList();
+
+        result.TotalAvailableQty = candidateFuas.Sum(x => x.Available);
+
+        // Sort candidates
+        IEnumerable<dynamic> sorted = candidateFuas;
+        if (string.Equals(sortRule, "FEFO", StringComparison.OrdinalIgnoreCase))
+        {
+            sorted = candidateFuas.OrderBy(x => {
+                return DateTime.TryParse(x.Fua.Expiry, out DateTime d) ? d : DateTime.MaxValue;
+            }).ThenBy(x => x.Fua.CreatedAt);
+        }
+        else if (string.Equals(sortRule, "LIFO", StringComparison.OrdinalIgnoreCase))
+        {
+            sorted = candidateFuas.OrderByDescending(x => {
+                return DateTime.TryParse(x.Fua.CreatedAt, out DateTime d) ? d : DateTime.MinValue;
+            });
+        }
+        else if (string.Equals(sortRule, "PICK_VELOCITY", StringComparison.OrdinalIgnoreCase))
+        {
+            sorted = candidateFuas.OrderBy(x => sku.AbcClass == "A" ? 1 : (sku.AbcClass == "B" ? 2 : 3)).ThenBy(x => x.Fua.CreatedAt);
+        }
+        else
+        {
+            sorted = candidateFuas.OrderBy(x => x.Fua.CreatedAt);
+        }
+
+        var candidateList = sorted.ToList();
+
+        // 4. Evaluate Consistency Constraint (SINGLE_LOT_ONLY)
+        if (string.Equals(consistencyRule, "SINGLE_LOT_ONLY", StringComparison.OrdinalIgnoreCase))
+        {
+            var singleLotMatch = candidateList.FirstOrDefault(x => x.Available >= request.RequestedQty);
+            if (singleLotMatch != null)
+            {
+                result.SingleLotSatisfied = true;
+                result.AllocatableQty = request.RequestedQty;
+                result.ShortageQty = 0;
+                result.SimulatedPicks.Add(new SimulatedPickDetailDto
+                {
+                    FuaId = singleLotMatch.Fua.Id,
+                    LpnCode = singleLotMatch.Fua.Code ?? singleLotMatch.Fua.PalletLpnCode ?? "LPN-AUTO",
+                    LotNumber = singleLotMatch.Fua.Lot ?? "LOT-DEF",
+                    BinLocation = singleLotMatch.Fua.BinLocation ?? "FLOOR",
+                    Zone = singleLotMatch.Fua.Zone ?? "General",
+                    AvailableQty = singleLotMatch.Available,
+                    AllocatedQty = request.RequestedQty,
+                    ExpiryDate = singleLotMatch.Fua.Expiry,
+                    PackagingLevel = singleLotMatch.Fua.PackagingLevel ?? "Piece",
+                    MaterialStatus = singleLotMatch.Fua.MaterialStatus ?? "Clean_Available"
+                });
+                result.Message = $"Simulation Success: Single lot consistency rule satisfied. 100% of required {request.RequestedQty} units allocated from Lot '{singleLotMatch.Fua.Lot}' at {singleLotMatch.Fua.BinLocation}.";
+                return result;
+            }
+            else
+            {
+                result.SingleLotSatisfied = false;
+            }
+        }
+
+        // Multi-lot allocation simulation
+        double needed = request.RequestedQty;
+        double allocated = 0;
+
+        foreach (var item in candidateList)
+        {
+            if (needed <= 0) break;
+            double take = Math.Min(needed, item.Available);
+            allocated += take;
+            needed -= take;
+
+            result.SimulatedPicks.Add(new SimulatedPickDetailDto
+            {
+                FuaId = item.Fua.Id,
+                LpnCode = item.Fua.Code ?? item.Fua.PalletLpnCode ?? "LPN-AUTO",
+                LotNumber = item.Fua.Lot ?? "LOT-DEF",
+                BinLocation = item.Fua.BinLocation ?? "FLOOR",
+                Zone = item.Fua.Zone ?? "General",
+                AvailableQty = item.Available,
+                AllocatedQty = take,
+                ExpiryDate = item.Fua.Expiry,
+                PackagingLevel = item.Fua.PackagingLevel ?? "Piece",
+                MaterialStatus = item.Fua.MaterialStatus ?? "Clean_Available"
+            });
+        }
+
+        result.AllocatableQty = allocated;
+        result.ShortageQty = Math.Max(0, request.RequestedQty - allocated);
+
+        if (result.ShortageQty > 0)
+        {
+            result.Status = "PARTIAL_SHORTAGE";
+            result.Message = $"Simulation Result: Partial stock available ({allocated} / {request.RequestedQty} units). Shortage: {result.ShortageQty} units.";
+        }
+        else
+        {
+            result.Status = "SUCCESS";
+            result.Message = $"Simulation Result: 100% stock allocated ({allocated} units) across {result.SimulatedPicks.Count} suggested locators with rule '{result.AppliedRuleCode}'.";
+        }
+
+        return result;
+    }
+
+    public async Task<PackStationChecklistDto> GetPackStationChecklistAsync(string orderId)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId || o.OrderId == orderId);
+        var effectiveOrderId = order?.Id ?? orderId;
+        var lines = await _db.OrderLines.Where(l => l.OrderId == effectiveOrderId && (l.IsDeleted == false || l.IsDeleted == null)).ToListAsync();
+        var pickTasks = await _db.PickTasks.Where(t => t.OrderId == effectiveOrderId && (t.IsDeleted == false || t.IsDeleted == null)).ToListAsync();
+        var skuCodes = lines.Select(l => l.SkuCode).Distinct().ToList();
+        var skus = await _db.Skus.Where(s => skuCodes.Contains(s.Code)).ToDictionaryAsync(s => s.Code);
+
+        var checklist = new PackStationChecklistDto
+        {
+            OrderId = order?.Id ?? orderId,
+            OrderNumber = order?.OrderId ?? orderId,
+            ClientName = order?.ClientName ?? "Standard Outbound Client",
+            StagingLane = pickTasks.FirstOrDefault()?.ToLocation ?? "STAGE-LANE-01"
+        };
+
+        foreach (var line in lines)
+        {
+            skus.TryGetValue(line.SkuCode, out var sku);
+            var relatedTasks = pickTasks.Where(t => t.OrderLineId == line.Id || t.SkuCode == line.SkuCode).ToList();
+            var pickedQty = line.PickedQty > 0 ? line.PickedQty : relatedTasks.Where(t => t.Status == "Complete").Sum(t => t.ConfirmedQty);
+            var targetQty = line.OrderedQty;
+            var packedQty = line.PackedQty;
+
+            checklist.Items.Add(new PackStationChecklistItemDto
+            {
+                Id = line.Id,
+                SkuCode = line.SkuCode,
+                SkuDescription = line.SkuDescription ?? sku?.Description ?? line.SkuCode,
+                TargetQty = targetQty,
+                PickedQty = pickedQty,
+                PackedQty = packedQty,
+                Uom = line.Uom ?? sku?.Uom ?? "Units",
+                UnitWeightKg = sku?.WeightKg ?? 1.0,
+                SourceLpn = relatedTasks.FirstOrDefault()?.ToLpn ?? "TOTE-PICK-01",
+                LotNumber = relatedTasks.FirstOrDefault()?.AllocatedFuaId,
+                Status = packedQty >= targetQty && targetQty > 0 ? "PACKED" : (packedQty > 0 ? "IN_PACKING" : "PENDING")
+            });
+        }
+
+        return checklist;
+    }
+
+    // =========================================================================================
+    // 10. ORACLE WMS CONTAINER-LOAD RELATIONSHIPS, CARTON GROUPS & CARTONIZATION RULES CRUD
+    // =========================================================================================
+    public async Task<IEnumerable<WmsContainerLoadRelationship>> GetAllContainerLoadRelationshipsAsync()
+    {
+        return await _db.ContainerLoadRelationships
+            .Where(r => r.IsDeleted != true)
+            .OrderBy(r => r.SkuCode)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WmsContainerLoadRelationship?> GetContainerLoadRelationshipByIdAsync(string id)
+    {
+        return await _db.ContainerLoadRelationships.FirstOrDefaultAsync(r => r.Id == id && r.IsDeleted != true);
+    }
+
+    public async Task<WmsContainerLoadRelationship> SaveContainerLoadRelationshipAsync(WmsContainerLoadRelationship rel)
+    {
+        var existing = await _db.ContainerLoadRelationships.FirstOrDefaultAsync(r => r.Id == rel.Id);
+        if (existing != null)
+        {
+            existing.SkuCode = rel.SkuCode;
+            existing.SkuDescription = rel.SkuDescription;
+            existing.ContainerBoxCode = rel.ContainerBoxCode;
+            existing.ContainerDescription = rel.ContainerDescription;
+            existing.MaxUnitsPerContainer = rel.MaxUnitsPerContainer;
+            existing.Uom = rel.Uom;
+            existing.Site = rel.Site;
+            existing.IsActive = rel.IsActive;
+            existing.Remarks = rel.Remarks;
+            existing.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+            await _db.SaveChangesAsync();
+            return existing;
+        }
+
+        if (string.IsNullOrEmpty(rel.Id)) rel.Id = $"CLR-{DateTime.UtcNow.Ticks % 1000000}";
+        rel.CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        _db.ContainerLoadRelationships.Add(rel);
+        await _db.SaveChangesAsync();
+        return rel;
+    }
+
+    public async Task<bool> DeleteContainerLoadRelationshipAsync(string id)
+    {
+        var item = await _db.ContainerLoadRelationships.FirstOrDefaultAsync(r => r.Id == id);
+        if (item == null) return false;
+        item.IsDeleted = true;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<IEnumerable<WmsCartonGroup>> GetAllCartonGroupsAsync()
+    {
+        return await _db.CartonGroups
+            .Where(g => g.IsDeleted != true)
+            .OrderBy(g => g.GroupCode)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WmsCartonGroup> SaveCartonGroupAsync(WmsCartonGroup group)
+    {
+        var existing = await _db.CartonGroups.FirstOrDefaultAsync(g => g.Id == group.Id || g.GroupCode == group.GroupCode);
+        if (existing != null)
+        {
+            existing.GroupName = group.GroupName;
+            existing.Description = group.Description;
+            existing.Site = group.Site;
+            existing.AllowedBoxCodes = group.AllowedBoxCodes;
+            existing.IsActive = group.IsActive;
+            existing.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+            await _db.SaveChangesAsync();
+            return existing;
+        }
+
+        if (string.IsNullOrEmpty(group.Id)) group.Id = $"GRP-{DateTime.UtcNow.Ticks % 1000000}";
+        group.CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        _db.CartonGroups.Add(group);
+        await _db.SaveChangesAsync();
+        return group;
+    }
+
+    public async Task<bool> DeleteCartonGroupAsync(string id)
+    {
+        var item = await _db.CartonGroups.FirstOrDefaultAsync(g => g.Id == id);
+        if (item == null) return false;
+        item.IsDeleted = true;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<IEnumerable<WmsCartonizationRule>> GetAllCartonizationRulesAsync()
+    {
+        return await _db.CartonizationRules
+            .Where(r => r.IsDeleted != true)
+            .OrderBy(r => r.Priority)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<WmsCartonizationRule?> GetCartonizationRuleByIdAsync(string id)
+    {
+        return await _db.CartonizationRules.FirstOrDefaultAsync(r => r.Id == id && r.IsDeleted != true);
+    }
+
+    public async Task<WmsCartonizationRule> SaveCartonizationRuleAsync(WmsCartonizationRule rule)
+    {
+        var existing = await _db.CartonizationRules.FirstOrDefaultAsync(r => r.Id == rule.Id);
+        if (existing != null)
+        {
+            existing.RuleCode = rule.RuleCode;
+            existing.RuleName = rule.RuleName;
+            existing.Priority = rule.Priority;
+            existing.CustomerName = rule.CustomerName;
+            existing.CustomerTier = rule.CustomerTier;
+            existing.Carrier = rule.Carrier;
+            existing.OrderType = rule.OrderType;
+            existing.ItemCategory = rule.ItemCategory;
+            existing.CartonGroup = rule.CartonGroup;
+            existing.TargetBoxCode = rule.TargetBoxCode;
+            existing.MinQty = rule.MinQty;
+            existing.MaxQty = rule.MaxQty;
+            existing.Site = rule.Site;
+            existing.IsActive = rule.IsActive;
+            existing.Remarks = rule.Remarks;
+            existing.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+            await _db.SaveChangesAsync();
+            return existing;
+        }
+
+        if (string.IsNullOrEmpty(rule.Id)) rule.Id = $"RUL-{DateTime.UtcNow.Ticks % 1000000}";
+        rule.CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        _db.CartonizationRules.Add(rule);
+        await _db.SaveChangesAsync();
+        return rule;
+    }
+
+    public async Task<bool> DeleteCartonizationRuleAsync(string id)
+    {
+        var item = await _db.CartonizationRules.FirstOrDefaultAsync(r => r.Id == id);
+        if (item == null) return false;
+        item.IsDeleted = true;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<WmsCartonBoxMaster> SaveCartonBoxMasterAsync(WmsCartonBoxMaster box)
+    {
+        var existing = await _db.CartonBoxMasters.FirstOrDefaultAsync(b => b.BoxTypeCode == box.BoxTypeCode);
+        if (existing != null)
+        {
+            existing.Description = box.Description;
+            existing.LengthM = box.LengthM;
+            existing.WidthM = box.WidthM;
+            existing.HeightM = box.HeightM;
+            existing.MaxVolumeM3 = box.MaxVolumeM3;
+            existing.MaxWeightCapacityKg = box.MaxWeightCapacityKg;
+            existing.TareWeightKg = box.TareWeightKg;
+            existing.Status = box.Status;
+            existing.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+            return existing;
+        }
+
+        box.CreatedAt = DateTime.UtcNow;
+        _db.CartonBoxMasters.Add(box);
+        await _db.SaveChangesAsync();
+        return box;
+    }
+
+    public async Task<bool> DeleteCartonBoxMasterAsync(string boxCode)
+    {
+        var item = await _db.CartonBoxMasters.FirstOrDefaultAsync(b => b.BoxTypeCode == boxCode);
+        if (item == null) return false;
+        item.IsDeleted = true;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    // =========================================================================================
+    // 11. ORACLE WMS MOBILE RF PACKING OPERATIONAL TRANSACTIONS (PACK, UNPACK, SPLIT, BULK)
+    // =========================================================================================
+    public async Task<MobilePackingResponseDto> ExecuteMobilePackAsync(MobilePackRequestDto dto)
+    {
+        if (dto == null) dto = new MobilePackRequestDto();
+        var targetLpn = string.IsNullOrWhiteSpace(dto.TargetLpn)
+            ? $"LPN-OUT-CTN-{DateTime.UtcNow.Ticks % 100000}"
+            : dto.TargetLpn.Trim();
+
+        var carton = await _db.Cartons.FirstOrDefaultAsync(c => c.CartonId == targetLpn);
+        if (carton == null)
+        {
+            carton = new CartonItem
+            {
+                Id = $"CTN-{DateTime.UtcNow.Ticks % 1000000}",
+                CartonId = targetLpn,
+                OrderId = dto.OrderId ?? "ORD-ADHOC-01",
+                ClientName = "Annapurna Frozen Foods",
+                CartonType = dto.BoxTypeCode ?? "BOX_MED_02",
+                ExpectedWeightKg = 15.0,
+                ActualWeightKg = 0,
+                PackedBy = dto.OperatorName ?? "RF-OPERATOR",
+                VisionStatus = "Verified",
+                Site = dto.Site ?? "CFS Bhiwandi"
+            };
+            _db.Cartons.Add(carton);
+            await _db.SaveChangesAsync();
+        }
+
+        var line = await _db.CartonLineItems.FirstOrDefaultAsync(l => l.CartonId == carton.Id && l.SkuCode == dto.SkuCode);
+        if (line != null)
+        {
+            line.PackedQty += dto.Qty;
+            line.TotalWeightKg = line.PackedQty * line.UnitWeightKg;
+        }
+        else
+        {
+            _db.CartonLineItems.Add(new CartonLineItem
+            {
+                Id = $"CLI-{DateTime.UtcNow.Ticks % 1000000}",
+                CartonId = carton.Id,
+                OrderId = carton.OrderId,
+                SkuCode = dto.SkuCode,
+                SkuDescription = $"Item {dto.SkuCode}",
+                TargetQty = dto.Qty,
+                PackedQty = dto.Qty,
+                UnitWeightKg = 1.5,
+                TotalWeightKg = dto.Qty * 1.5,
+                Status = "PACKED"
+            });
+        }
+
+        // Record nesting / packaging log
+        _db.LpnNestingHistories.Add(new WmsLpnNestingHistory
+        {
+            Id = Guid.NewGuid().ToString(),
+            ParentLpn = targetLpn,
+            ChildLpn = $"LOOSE-{dto.SkuCode}",
+            Operation = "NEST_PACK",
+            ParentContainerType = "CTN",
+            ChildContainerType = "TOT",
+            NestingLevel = 1,
+            SkuCode = dto.SkuCode,
+            QtyContained = dto.Qty,
+            Uom = dto.Uom,
+            WarehouseId = dto.Site,
+            CurrentBin = dto.FromLocation ?? "STAGE-LANE-01",
+            Status = "ACTIVE",
+            PerformedByUserName = dto.OperatorName,
+            Remarks = $"Packed {dto.Qty} units of {dto.SkuCode} into container {targetLpn}"
+        });
+
+        await _db.SaveChangesAsync();
+
+        return new MobilePackingResponseDto
+        {
+            Success = true,
+            Operation = "PACK",
+            Lpn = targetLpn,
+            SkuCode = dto.SkuCode,
+            Qty = dto.Qty,
+            BoxTypeCode = carton.CartonType,
+            Location = dto.FromLocation ?? "STAGE-LANE-01",
+            Message = $"✓ PACK COMMITTED: {dto.Qty} {dto.Uom} of {dto.SkuCode} successfully placed into container {targetLpn}."
+        };
+    }
+
+    public async Task<MobilePackingResponseDto> ExecuteMobileUnpackAsync(MobileUnpackRequestDto dto)
+    {
+        var carton = await _db.Cartons.FirstOrDefaultAsync(c => c.CartonId == dto.SourceLpn);
+        var line = await _db.CartonLineItems.FirstOrDefaultAsync(l => ((carton != null && l.CartonId == carton.Id) || l.CartonId == dto.SourceLpn) && l.SkuCode == dto.SkuCode);
+
+        if (line != null)
+        {
+            if (dto.Qty >= line.PackedQty)
+            {
+                _db.CartonLineItems.Remove(line);
+            }
+            else
+            {
+                line.PackedQty -= dto.Qty;
+                line.TotalWeightKg = line.PackedQty * line.UnitWeightKg;
+            }
+        }
+
+        // Record unpack history
+        _db.LpnNestingHistories.Add(new WmsLpnNestingHistory
+        {
+            Id = Guid.NewGuid().ToString(),
+            ParentLpn = dto.SourceLpn,
+            ChildLpn = $"LOOSE-{dto.SkuCode}",
+            Operation = "UNNEST_UNPACK",
+            ParentContainerType = "CTN",
+            ChildContainerType = "TOT",
+            NestingLevel = 1,
+            SkuCode = dto.SkuCode,
+            QtyContained = dto.Qty,
+            WarehouseId = dto.Site,
+            CurrentBin = dto.ToLocation ?? "STAGE-LANE-01",
+            Status = "DISSOLVED",
+            PerformedByUserName = dto.OperatorName,
+            Remarks = $"Unpacked {dto.Qty} units of {dto.SkuCode} from {dto.SourceLpn} to loose stock at {dto.ToLocation}. Reason: " + (dto.Reason ?? "Normal unpack")
+        });
+
+        await _db.SaveChangesAsync();
+
+        return new MobilePackingResponseDto
+        {
+            Success = true,
+            Operation = "UNPACK",
+            Lpn = dto.SourceLpn,
+            SkuCode = dto.SkuCode,
+            Qty = dto.Qty,
+            Location = dto.ToLocation ?? "STAGE-LANE-01",
+            Message = $"✓ UNPACK COMMITTED: {dto.Qty} units of {dto.SkuCode} extracted from {dto.SourceLpn} and restored to loose inventory at {dto.ToLocation}."
+        };
+    }
+
+    public async Task<MobilePackingResponseDto> ExecuteMobileSplitAsync(MobileSplitRequestDto dto)
+    {
+        var targetLpn = string.IsNullOrWhiteSpace(dto.TargetLpn)
+            ? $"LPN-SPLIT-{DateTime.UtcNow.Ticks % 100000}"
+            : dto.TargetLpn.Trim();
+
+        // 1. Deduct from source
+        var sourceCarton = await _db.Cartons.FirstOrDefaultAsync(c => c.CartonId == dto.SourceLpn);
+        var sourceLine = await _db.CartonLineItems.FirstOrDefaultAsync(l => ((sourceCarton != null && l.CartonId == sourceCarton.Id) || l.CartonId == dto.SourceLpn) && l.SkuCode == dto.SkuCode);
+        if (sourceLine != null)
+        {
+            sourceLine.PackedQty = Math.Max(0, sourceLine.PackedQty - dto.SplitQty);
+            sourceLine.TotalWeightKg = sourceLine.PackedQty * sourceLine.UnitWeightKg;
+        }
+
+        // 2. Add to target
+        var targetCarton = await _db.Cartons.FirstOrDefaultAsync(c => c.CartonId == targetLpn);
+        if (targetCarton == null)
+        {
+            targetCarton = new CartonItem
+            {
+                Id = $"CTN-{DateTime.UtcNow.Ticks % 1000000}",
+                CartonId = targetLpn,
+                OrderId = "ORD-SPLIT-01",
+                ClientName = "Annapurna Frozen Foods",
+                CartonType = "BOX_MED_02",
+                ExpectedWeightKg = dto.SplitQty * 1.5,
+                ActualWeightKg = dto.SplitQty * 1.5,
+                PackedBy = dto.OperatorName ?? "RF-OPERATOR",
+                VisionStatus = "Verified",
+                Site = dto.Site ?? "CFS Bhiwandi"
+            };
+            _db.Cartons.Add(targetCarton);
+            await _db.SaveChangesAsync();
+        }
+
+        _db.CartonLineItems.Add(new CartonLineItem
+        {
+            Id = $"CLI-{DateTime.UtcNow.Ticks % 1000000}",
+            CartonId = targetCarton.Id,
+            OrderId = targetCarton.OrderId,
+            SkuCode = dto.SkuCode,
+            SkuDescription = $"Item {dto.SkuCode}",
+            TargetQty = dto.SplitQty,
+            PackedQty = dto.SplitQty,
+            UnitWeightKg = 1.5,
+            TotalWeightKg = dto.SplitQty * 1.5,
+            Status = "PACKED"
+        });
+
+        // 3. Log split
+        _db.LpnNestingHistories.Add(new WmsLpnNestingHistory
+        {
+            Id = Guid.NewGuid().ToString(),
+            ParentLpn = targetLpn,
+            ChildLpn = dto.SourceLpn,
+            Operation = "SPLIT",
+            ParentContainerType = "CTN",
+            ChildContainerType = "CTN",
+            NestingLevel = 1,
+            SkuCode = dto.SkuCode,
+            QtyContained = dto.SplitQty,
+            WarehouseId = dto.Site,
+            Status = "ACTIVE",
+            PerformedByUserName = dto.OperatorName,
+            Remarks = $"Split {dto.SplitQty} units of {dto.SkuCode} from {dto.SourceLpn} to new container {targetLpn}"
+        });
+
+        await _db.SaveChangesAsync();
+
+        return new MobilePackingResponseDto
+        {
+            Success = true,
+            Operation = "SPLIT",
+            Lpn = targetLpn,
+            ParentLpn = dto.SourceLpn,
+            SkuCode = dto.SkuCode,
+            Qty = dto.SplitQty,
+            Message = $"✓ CONTAINER SPLIT SUCCESS: Shifted {dto.SplitQty} units from {dto.SourceLpn} to new container {targetLpn}."
+        };
+    }
+
+    public async Task<MobilePackingResponseDto> ExecuteMobileBulkPackAsync(MobileBulkPackRequestDto dto)
+    {
+        var generatedContainers = new List<string>();
+
+        // If by sales order
+        if (string.Equals(dto.CriteriaType, "SALES_ORDER", StringComparison.OrdinalIgnoreCase))
+        {
+            var cartonResult = await CalculateCartonizationAsync(dto.CriteriaValue);
+            var boxType = dto.TargetBoxTypeCode ?? cartonResult.SuggestedBoxCode;
+
+            for (int p = 1; p <= cartonResult.TotalCartonsRequired; p++)
+            {
+                var newLpn = $"LPN-BULK-{dto.CriteriaValue}-P{p}-{DateTime.UtcNow.Ticks % 1000}";
+                generatedContainers.Add(newLpn);
+
+                _db.Cartons.Add(new CartonItem
+                {
+                    Id = $"CTN-{DateTime.UtcNow.Ticks % 1000000}",
+                    CartonId = newLpn,
+                    OrderId = dto.CriteriaValue,
+                    ClientName = "Annapurna Frozen Foods",
+                    CartonType = boxType,
+                    ExpectedWeightKg = 20.0,
+                    ActualWeightKg = 20.0,
+                    PackedBy = dto.OperatorName,
+                    VisionStatus = "Verified",
+                    Site = dto.Site
+                });
+            }
+        }
+        else
+        {
+            // Default ad-hoc bulk container
+            var genericLpn = $"LPN-BULK-{DateTime.UtcNow.Ticks % 100000}";
+            generatedContainers.Add(genericLpn);
+
+            _db.Cartons.Add(new CartonItem
+            {
+                Id = $"CTN-{DateTime.UtcNow.Ticks % 1000000}",
+                CartonId = genericLpn,
+                OrderId = "ORD-BULK-01",
+                ClientName = "Annapurna Frozen Foods",
+                CartonType = dto.TargetBoxTypeCode ?? "BOX_MED_02",
+                ExpectedWeightKg = 25.0,
+                ActualWeightKg = 25.0,
+                PackedBy = dto.OperatorName,
+                VisionStatus = "Verified",
+                Site = dto.Site
+            });
+        }
+
+        await _db.SaveChangesAsync();
+
+        return new MobilePackingResponseDto
+        {
+            Success = true,
+            Operation = "BULK_PACK",
+            Lpn = generatedContainers.FirstOrDefault(),
+            GeneratedContainers = generatedContainers,
+            Message = $"✓ BULK CARTONIZATION COMPLETE: Generated {generatedContainers.Count} standard container(s) according to WMS rules engine."
+        };
+    }
+
 }

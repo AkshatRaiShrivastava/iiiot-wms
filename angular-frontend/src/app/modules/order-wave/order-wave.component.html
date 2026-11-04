@@ -1494,13 +1494,22 @@
             Oracle WMS evaluates allocation rules sequentially by priority integer. The first matching criteria (FEFO vs FIFO vs Full Pallet) governs pick allocation.
           </p>
         </div>
-        <button 
-          type="button"
-          (click)="loadStrategiesAndCrossdock()"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 transition-colors cursor-pointer"
-        >
-          <app-icon name="refresh-cw" [size]="12"></app-icon> <span>Refresh Matrix</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button 
+            type="button"
+            (click)="openRulesSimulator()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+          >
+            <app-icon name="play" [size]="12"></app-icon> <span>Rules Engine Simulator</span>
+          </button>
+          <button 
+            type="button"
+            (click)="loadStrategiesAndCrossdock()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 transition-colors cursor-pointer"
+          >
+            <app-icon name="refresh-cw" [size]="12"></app-icon> <span>Refresh Matrix</span>
+          </button>
+        </div>
       </div>
 
       <div class="overflow-x-auto">
@@ -1557,6 +1566,67 @@
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- Strategy Assignments Sub-Table: Hierarchical Evaluation Order -->
+      <div *ngIf="siteStrategyAssignments && siteStrategyAssignments.length > 0" class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Hierarchy Strategy Assignments (Customer Tier → Item Category → Order Type)
+          </h4>
+          <span class="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 font-bold">
+            Evaluated Top-to-Bottom
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead>
+              <tr class="text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-1.5 text-[11px]">
+                <th class="py-1.5">Priority</th>
+                <th>Assignment Code</th>
+                <th>Customer Tier</th>
+                <th>Item Category</th>
+                <th>Order Type</th>
+                <th>Assigned Strategy</th>
+                <th>Description</th>
+                <th class="text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr *ngFor="let a of siteStrategyAssignments" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                <td class="py-2">
+                  <span class="w-5 h-5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] flex items-center justify-center">
+                    {{ a.priority }}
+                  </span>
+                </td>
+                <td class="font-mono font-bold text-slate-800 dark:text-slate-200">{{ a.assignmentCode }}</td>
+                <td>
+                  <span *ngIf="a.customerTier" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    {{ a.customerTier }}
+                  </span>
+                  <span *ngIf="!a.customerTier" class="text-slate-400 italic text-[11px]">Any Tier</span>
+                </td>
+                <td>
+                  <span *ngIf="a.itemCategory" class="text-slate-700 dark:text-slate-300 font-medium">{{ a.itemCategory }}</span>
+                  <span *ngIf="!a.itemCategory" class="text-slate-400 italic text-[11px]">Any Category</span>
+                </td>
+                <td>
+                  <span *ngIf="a.orderType" class="font-mono text-[10px] text-slate-600 dark:text-slate-400">{{ a.orderType }}</span>
+                  <span *ngIf="!a.orderType" class="text-slate-400 italic text-[11px]">Any Order</span>
+                </td>
+                <td>
+                  <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">{{ a.strategyCode }}</span>
+                </td>
+                <td class="text-slate-500 max-w-xs truncate text-[11px]">{{ a.description }}</td>
+                <td class="text-right">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold" [ngClass]="a.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'">
+                    {{ a.isActive ? 'ACTIVE' : 'INACTIVE' }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -2366,6 +2436,24 @@
         </div>
       </div>
 
+      <!-- Cartonization Strategy Rule Applied Banner -->
+      <div *ngIf="cartonResult.appliedRuleCode" class="p-3 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 rounded-xl flex items-center justify-between text-xs">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+            Cartonization Strategy Rule Applied ({{ cartonResult.appliedRuleType || 'CUSTOMER_CARRIER_RESTRICTION' }})
+          </div>
+          <div class="font-mono font-bold text-teal-900 dark:text-teal-100 text-sm mt-0.5">
+            {{ cartonResult.appliedRuleCode }}
+          </div>
+          <div *ngIf="cartonResult.reasonRationale" class="text-[11px] text-teal-700 dark:text-teal-300 mt-0.5">
+            {{ cartonResult.reasonRationale }}
+          </div>
+        </div>
+        <span class="px-2 py-1 rounded bg-teal-600 text-white font-bold text-[10px] uppercase">
+          Rule Matched
+        </span>
+      </div>
+
       <div class="grid grid-cols-2 gap-3 text-xs">
         <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40">
           <div class="text-slate-400 font-bold uppercase text-[10px]">Total Order Volume</div>
@@ -2395,6 +2483,12 @@
                 </span>
                 <span class="font-bold text-slate-800 dark:text-slate-100 font-mono">{{ pkg.boxTypeCode }}</span>
                 <span class="text-[11px] text-slate-400">({{ pkg.description }})</span>
+                <span *ngIf="pkg.dimensionFitPass" class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-bold text-[10px]">
+                  ✓ 3D Fit
+                </span>
+                <span *ngIf="pkg.containerLoadOverrideApplied" class="px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 font-bold text-[10px]">
+                  ★ Container Override
+                </span>
               </div>
               <div class="text-right">
                 <span class="text-xs font-bold text-slate-700 dark:text-slate-200">{{ pkg.calculatedWeightKg | number:'1.2-2' }} / {{ pkg.maxWeightKg }} kg</span>
@@ -2745,6 +2839,246 @@
           </div>
           <div>
             <span class="text-emerald-700 dark:text-emerald-400 font-bold">Crossdock Task:</span> {{ crossdockEvalResult.crossdockTaskId }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- MODAL: WMS DIRECTED PICKING RULES ENGINE SIMULATOR (ORACLE WMS USER'S GUIDE) -->
+  <p-dialog 
+    [(visible)]="showRulesSimulatorModal" 
+    [modal]="true" 
+    [responsive]="true"
+    [style]="{ width: '900px', maxWidth: '96vw' }"
+    header="WMS Directed Picking Rules Engine Simulator"
+  >
+    <div class="flex flex-col gap-4 text-xs">
+      <!-- Simulation Description -->
+      <div class="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200">
+        <div class="font-bold flex items-center gap-1.5 mb-1">
+          <app-icon name="sliders" [size]="14"></app-icon>
+          <span>Directed Picking Simulation &amp; Strategy Validation Engine</span>
+        </div>
+        <p class="text-[11px] leading-relaxed text-indigo-800 dark:text-indigo-300 m-0">
+          Preview how Oracle WMS Strategy Search Order evaluates Restrictions ("Where" criteria), Sort Criteria ("Priority" order: FIFO, LIFO, FEFO, Product Velocity), and Consistency ("Grouping" logic: single lot enforcement) without allocating actual inventory.
+        </p>
+      </div>
+
+      <!-- Input Parameters Form -->
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+        <div class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider mb-1">
+          Simulation Input Parameters
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">SKU CODE *</label>
+            <input 
+              type="text" 
+              pInputText 
+              [(ngModel)]="rulesSimulatorReq.skuCode" 
+              placeholder="e.g. SKU-FZ-MEAT-01" 
+              class="w-full text-xs p-2 rounded-lg border font-mono font-bold" 
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">REQUESTED QTY *</label>
+            <input 
+              type="number" 
+              pInputText 
+              [(ngModel)]="rulesSimulatorReq.requestedQty" 
+              min="1" 
+              class="w-full text-xs p-2 rounded-lg border font-bold" 
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">CUSTOMER TIER</label>
+            <select 
+              [(ngModel)]="rulesSimulatorReq.customerTier" 
+              class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+            >
+              <option value="">(None / Universal)</option>
+              <option value="Gold">Gold (Tier 1 Quality - Strict FEFO)</option>
+              <option value="Silver">Silver (Commercial)</option>
+              <option value="Platinum">Platinum (Enterprise Priority)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">ORDER TYPE</label>
+            <select 
+              [(ngModel)]="rulesSimulatorReq.orderType" 
+              class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+            >
+              <option value="STANDARD_OUTBOUND">STANDARD_OUTBOUND</option>
+              <option value="BULK_DISPATCH">BULK_DISPATCH</option>
+              <option value="EXPRESS_DELIVERY">EXPRESS_DELIVERY</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Overrides & Strategy Constraints Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">ZONE RESTRICTION</label>
+            <input 
+              type="text" 
+              pInputText 
+              [(ngModel)]="rulesSimulatorReq.zoneRestriction" 
+              placeholder="e.g. CHILL or Cold Storage (optional)" 
+              class="w-full text-xs p-2 rounded-lg border" 
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">SORT CRITERIA OVERRIDE</label>
+            <select 
+              [(ngModel)]="rulesSimulatorReq.customSortCriteria" 
+              class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-medium"
+            >
+              <option value="">(Use Matched Strategy Default)</option>
+              <option value="FEFO">FEFO (First Expired, First Out)</option>
+              <option value="FIFO">FIFO (First In, First Out)</option>
+              <option value="LIFO">LIFO (Last In, First Out)</option>
+              <option value="PICK_VELOCITY">PICK_VELOCITY (High Velocity / Fast Mover)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">CONSISTENCY CONSTRAINT</label>
+            <select 
+              [(ngModel)]="rulesSimulatorReq.customConsistency" 
+              class="w-full text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-medium"
+            >
+              <option value="ALLOW_MULTI_LOT">ALLOW_MULTI_LOT (Standard Splitting Allowed)</option>
+              <option value="SINGLE_LOT_ONLY">SINGLE_LOT_ONLY (Must satisfy from single lot)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-1">
+          <button 
+            type="button" 
+            (click)="runRulesSimulation()" 
+            [disabled]="isSimulatingRules || !rulesSimulatorReq.skuCode"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs cursor-pointer shadow-sm transition-all"
+          >
+            <app-icon *ngIf="!isSimulatingRules" name="play" [size]="14"></app-icon>
+            <i *ngIf="isSimulatingRules" class="pi pi-spin pi-spinner text-xs"></i>
+            <span>{{ isSimulatingRules ? 'Simulating Allocations...' : 'Perform Simulation' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Simulation Output Results -->
+      <div *ngIf="rulesSimulatorResult" class="flex flex-col gap-3">
+        <!-- Result Summary Banners -->
+        <div 
+          class="p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs"
+          [ngClass]="rulesSimulatorResult.status === 'SUCCESS' ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100' : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-100'"
+        >
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span 
+                class="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                [ngClass]="rulesSimulatorResult.status === 'SUCCESS' ? 'bg-emerald-200 text-emerald-900' : 'bg-amber-200 text-amber-900'"
+              >
+                {{ rulesSimulatorResult.status }}
+              </span>
+              <span class="font-bold text-sm">{{ rulesSimulatorResult.skuCode }} - {{ rulesSimulatorResult.skuDescription }}</span>
+            </div>
+            <p class="text-xs m-0 opacity-90">{{ rulesSimulatorResult.message }}</p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="text-center">
+              <div class="text-[10px] uppercase font-bold text-slate-500">Requested</div>
+              <div class="font-black text-sm">{{ rulesSimulatorResult.requestedQty }}</div>
+            </div>
+            <div class="text-center">
+              <div class="text-[10px] uppercase font-bold text-emerald-600">Allocatable</div>
+              <div class="font-black text-sm text-emerald-600">{{ rulesSimulatorResult.allocatableQty }}</div>
+            </div>
+            <div class="text-center">
+              <div class="text-[10px] uppercase font-bold" [ngClass]="rulesSimulatorResult.shortageQty > 0 ? 'text-rose-600' : 'text-slate-400'">Shortage</div>
+              <div class="font-black text-sm" [ngClass]="rulesSimulatorResult.shortageQty > 0 ? 'text-rose-600' : 'text-slate-400'">{{ rulesSimulatorResult.shortageQty }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Strategy & Rule Resolution Matrix Card -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Matched Strategy</div>
+            <div class="font-mono font-bold text-indigo-600 dark:text-indigo-400 text-xs">{{ rulesSimulatorResult.matchedStrategyCode }}</div>
+            <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">{{ rulesSimulatorResult.matchedStrategyName }}</div>
+          </div>
+          <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Applied Picking Rule</div>
+            <div class="font-mono font-bold text-teal-600 dark:text-teal-400 text-xs">{{ rulesSimulatorResult.appliedRuleCode }}</div>
+            <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">{{ rulesSimulatorResult.appliedRuleName }}</div>
+          </div>
+          <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Sort &amp; Consistency Rules</div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                Sort: {{ rulesSimulatorResult.sortCriteriaPrimary }}
+              </span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" [ngClass]="rulesSimulatorResult.singleLotSatisfied ? 'bg-purple-100 text-purple-800 border border-purple-200' : 'bg-slate-100 text-slate-700'">
+                {{ rulesSimulatorResult.consistencyConstraint }}
+              </span>
+            </div>
+            <div *ngIf="rulesSimulatorResult.zoneRestriction" class="text-[10px] text-slate-500 mt-1">
+              Zone: <span class="font-bold">{{ rulesSimulatorResult.zoneRestriction }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulated Locators Candidate Table -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs">
+          <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 font-bold text-slate-800 dark:text-slate-200 text-xs flex items-center justify-between">
+            <span>Suggested Warehouse Locators &amp; Lot Blocks ({{ rulesSimulatorResult.simulatedPicks.length }})</span>
+            <span class="text-[11px] font-normal text-slate-500">Material Status = Clean_Available</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead>
+                <tr class="text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-1.5 text-[11px]">
+                  <th class="py-2 px-3">Bin Location</th>
+                  <th>Zone</th>
+                  <th>Pallet / LPN</th>
+                  <th>Lot Number</th>
+                  <th>Expiry Date</th>
+                  <th>On-Hand Avail</th>
+                  <th>Simulated Allocation</th>
+                  <th class="text-right px-3">Quality Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                <tr *ngFor="let p of rulesSimulatorResult.simulatedPicks" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                  <td class="py-2.5 px-3 font-mono font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <app-icon name="map-pin" [size]="12"></app-icon>
+                    <span>{{ p.binLocation }}</span>
+                  </td>
+                  <td><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">{{ p.zone }}</span></td>
+                  <td class="font-mono text-slate-600 dark:text-slate-400">{{ p.lpnCode }}</td>
+                  <td class="font-mono font-bold text-indigo-600 dark:text-indigo-400">{{ p.lotNumber }}</td>
+                  <td class="text-slate-600 dark:text-slate-400">{{ p.expiryDate || 'N/A' }}</td>
+                  <td class="font-bold text-slate-800 dark:text-slate-200">{{ p.availableQty }}</td>
+                  <td>
+                    <span class="font-black text-emerald-600 dark:text-emerald-400 text-xs px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200">
+                      +{{ p.allocatedQty }} units
+                    </span>
+                  </td>
+                  <td class="text-right px-3">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                      Clean (Available)
+                    </span>
+                  </td>
+                </tr>
+                <tr *ngIf="rulesSimulatorResult.simulatedPicks.length === 0">
+                  <td colspan="8" class="text-center py-6 text-slate-400 italic">
+                    No clean available stock found matching the restriction &amp; sort rules in warehouse.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>

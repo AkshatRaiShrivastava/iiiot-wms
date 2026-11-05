@@ -1,0 +1,44 @@
+trigger:
+  branches:
+    include:
+      - develop
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: UseDotNet@2
+    displayName: 'Install .NET SDK'
+    inputs:
+      packageType: 'sdk'
+      version: '8.x'
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Restore dependencies'
+    inputs:
+      command: 'restore'
+      projects: 'backend/MyApi/MyApi.csproj'
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Build .NET project'
+    inputs:
+      command: 'build'
+      projects: 'backend/MyApi/MyApi.csproj'
+      arguments: '--configuration Release --no-restore'
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Publish .NET project'
+    inputs:
+      command: 'publish'
+      publishWebProjects: false
+      projects: 'backend/MyApi/MyApi.csproj'
+      arguments: '--configuration Release --output $(Build.ArtifactStagingDirectory)/publish'
+      zipAfterPublish: true
+
+  - task: AzureWebApp@1
+    displayName: 'Deploy .NET API to Azure App Service'
+    inputs:
+      azureSubscription: 'sc-azure-account-a'
+      appType: 'webAppLinux'
+      appName: 'YOUR_APP_SERVICE_NAME'
+      package: '$(Build.ArtifactStagingDirectory)/**/*.zip'

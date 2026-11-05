@@ -1,0 +1,30 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: vg-static-web-app
+
+steps:
+  - task: NodeTool@0
+    displayName: 'Install Node.js'
+    inputs:
+      versionSpec: '20.x'
+
+  - script: |
+      cd frontend
+      npm ci
+    displayName: 'Install Angular dependencies'
+
+  - task: AzureStaticWebApp@0
+    displayName: 'Deploy Angular to Azure Static Web App'
+    inputs:
+      azure_static_web_apps_api_token: '$(SWA_DEPLOYMENT_TOKEN)'
+      app_location: 'frontend'
+      api_location: ''
+      output_location: 'dist/YOUR_ANGULAR_PROJECT/browser'
+      app_build_command: 'npm run build -- --configuration production'

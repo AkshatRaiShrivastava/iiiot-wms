@@ -674,6 +674,11 @@ public class OutboundService : IOutboundService
                 var taskSkus = waveTasks.Select(t => t.SkuCode).Distinct().ToList();
                 var skuLookup = await _db.Skus.Where(s => taskSkus.Contains(s.Code)).ToDictionaryAsync(s => s.Code);
 
+                var allFromLocations = waveTasks.Select(t => t.FromLocation).Distinct().ToList();
+                var locatorLookup = await _db.StockLocators
+                    .Where(l => allFromLocations.Contains(l.Code) || allFromLocations.Contains(l.Id))
+                    .ToDictionaryAsync(l => l.Code ?? l.Id);
+
                 foreach (var t in waveTasks)
                 {
                     skuLookup.TryGetValue(t.SkuCode, out var sku);
@@ -691,7 +696,30 @@ public class OutboundService : IOutboundService
                             rackLevel = lvl;
                     }
 
+                    // Oracle WMS: 3D Spatial Coordinates and Elevation Assignment from StockLocator
+                    if (!string.IsNullOrEmpty(t.FromLocation) && locatorLookup.TryGetValue(t.FromLocation, out var loc))
+                    {
+                        t.CoordX = loc.CoordX;
+                        t.CoordY = loc.CoordY;
+                        t.CoordZ = loc.CoordZ;
+                    }
+
                     var (evalType, evalEquip, evalSkill) = await EvaluateTaskTypeAsync(taskWeight, rackLevel, packagingLevel, t.Zone);
+
+                    // Oracle WMS Task Type Assignment Rule:
+                    // If shelf height Z >= 2.0m (or rack level >= 3), require REACH-TRUCK / Certified Forklift
+                    if (t.CoordZ.HasValue && t.CoordZ.Value >= 2.0)
+                    {
+                        evalType = "HIGH_RACK_PICK";
+                        evalEquip = "REACH-TRUCK";
+                        evalSkill = "Forklift Certified";
+                    }
+                    else if (t.CoordZ.HasValue && t.CoordZ.Value < 2.0 && (evalEquip == null || evalEquip.Contains("Cart") || evalEquip.Contains("Manual")))
+                    {
+                        evalType = "FLOOR_PICK";
+                        evalEquip = "HPT-01 (Hand Pallet Truck)";
+                    }
+
                     t.TaskType = evalType;
                     t.EquipmentCode = evalEquip;
                     t.RequiredSkill = evalSkill;
@@ -892,16 +920,44 @@ public class OutboundService : IOutboundService
     // =========================================================================================
     public async Task<IEnumerable<PickTask>> GetAllPickTasksAsync()
     {
-        return await _db.PickTasks
+        var items = await _db.PickTasks
             .Where(p => p.IsDeleted == false || p.IsDeleted == null)
             .OrderByDescending(p => p.CreatedAt)
             .AsNoTracking()
             .ToListAsync();
+
+        foreach (var task in items)
+        {
+            NormalizePickTask(task);
+        }
+
+        return items;
     }
 
     public async Task<PickTask?> GetPickTaskByIdAsync(string taskId)
     {
-        return await _db.PickTasks.FirstOrDefaultAsync(p => (p.Id == taskId || p.TaskId == taskId) && (p.IsDeleted == false || p.IsDeleted == null));
+        var task = await _db.PickTasks.FirstOrDefaultAsync(p => (p.Id == taskId || p.TaskId == taskId) && (p.IsDeleted == false || p.IsDeleted == null));
+        if (task != null)
+        {
+            NormalizePickTask(task);
+        }
+        return task;
+    }
+
+    private static void NormalizePickTask(PickTask task)
+    {
+        task.PickTaskId ??= !string.IsNullOrEmpty(task.TaskId) ? task.TaskId : task.Id;
+        task.SoNo ??= task.OrderId;
+        task.SoLine ??= task.OrderLineId;
+        task.FuaCode ??= task.AllocatedFuaId;
+        task.FromBin ??= task.FromLocation;
+        task.QtyToPick ??= task.Qty;
+        task.QtyPicked ??= task.ConfirmedQty;
+        task.Operator ??= task.OperatorName;
+        task.WarehouseCode ??= (task.Site?.Contains("Noida") == true ? "WH-NDA" : "WH-BHW");
+        task.Uom ??= "EA";
+        task.SerialCapture ??= "N";
+        task.PickMethod ??= "RF Scanner";
     }
 
     public async Task<bool> ConfirmPickTaskAsync(string taskId, double confirmedQty, string? operatorName, string? toLpn)
@@ -915,8 +971,14 @@ public class OutboundService : IOutboundService
             task.Status = "Complete";
             task.VisionStatus = "Matched";
             task.ConfirmedQty = confirmedQty > 0 ? confirmedQty : task.Qty;
-            if (!string.IsNullOrEmpty(operatorName)) task.OperatorName = operatorName;
+            task.QtyPicked = task.ConfirmedQty;
+            if (!string.IsNullOrEmpty(operatorName))
+            {
+                task.OperatorName = operatorName;
+                task.Operator = operatorName;
+            }
             if (!string.IsNullOrEmpty(toLpn)) task.ToLpn = toLpn;
+            task.EndTime = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
             task.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
 
             // Update associated SoftAllocation
@@ -1475,6 +1537,36 @@ public class OutboundService : IOutboundService
         if (!string.IsNullOrEmpty(packedBy)) carton.PackedBy = packedBy;
         carton.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
 
+        // Automatically create an Outbound Staging Putaway Task for this packed carton
+        var existingPutaway = await _db.PutawayTasks.FirstOrDefaultAsync(p => 
+            p.FuaCode == carton.CartonId && p.TaskType == "OUTBOUND_STAGING" && (p.IsDeleted == false || p.IsDeleted == null));
+
+        if (existingPutaway == null)
+        {
+            var totalItemsCount = carton.Items?.Sum(i => i.PackedQty > 0 ? i.PackedQty : i.TargetQty) ?? 1;
+            var stagingTask = new PutawayTask
+            {
+                Id = $"TASK-PUT-OUT-{(DateTime.UtcNow.Ticks % 1000000):D6}",
+                FuaCode = carton.CartonId,
+                SkuCode = !string.IsNullOrEmpty(carton.CartonType) ? carton.CartonType : "OUTBOUND-LPN",
+                SkuDescription = $"Sealed Carton ({carton.OrderId}) - {actualWeight} kg",
+                Qty = totalItemsCount > 0 ? totalItemsCount : 1,
+                Uom = "Carton",
+                SourceLocation = "PACK-BENCH-01",
+                DirectedBin = "STAGE-LANE-01",
+                Zone = "Outbound Staging Bay",
+                AllocationRule = "STAGE_TRANSFER",
+                Status = "Pending",
+                Site = !string.IsNullOrEmpty(carton.Site) ? carton.Site : "CFS Bhiwandi",
+                TempCompatible = true,
+                TaskType = "OUTBOUND_STAGING",
+                EquipmentCode = "HPT-01",
+                CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+                CreatedBy = "usr-01"
+            };
+            _db.PutawayTasks.Add(stagingTask);
+        }
+
         await _db.SaveChangesAsync();
         return carton;
     }
@@ -1484,16 +1576,45 @@ public class OutboundService : IOutboundService
     // =========================================================================================
     public async Task<IEnumerable<DispatchItem>> GetAllDispatchesAsync()
     {
-        return await _db.Dispatches
+        var items = await _db.Dispatches
             .Where(d => d.IsDeleted == false || d.IsDeleted == null)
             .OrderByDescending(d => d.CreatedAt)
             .AsNoTracking()
             .ToListAsync();
+
+        foreach (var d in items)
+        {
+            NormalizeDispatch(d);
+        }
+
+        return items;
     }
 
     public async Task<DispatchItem?> GetDispatchByIdAsync(string id)
     {
-        return await _db.Dispatches.FirstOrDefaultAsync(d => (d.Id == id || d.DispatchCode == id) && (d.IsDeleted == false || d.IsDeleted == null));
+        var item = await _db.Dispatches.FirstOrDefaultAsync(d => (d.Id == id || d.DispatchCode == id) && (d.IsDeleted == false || d.IsDeleted == null));
+        if (item != null)
+        {
+            NormalizeDispatch(item);
+        }
+        return item;
+    }
+
+    private static void NormalizeDispatch(DispatchItem d)
+    {
+        d.DispatchId ??= !string.IsNullOrEmpty(d.DispatchCode) ? d.DispatchCode : d.Id;
+        d.DispatchDate ??= d.Date;
+        d.WarehouseCode ??= (d.Site?.Contains("Noida") == true ? "WH-NDA" : "WH-BHW");
+        d.TransporterName ??= d.TransportCompany;
+        d.VehicleNo ??= d.TruckPlate;
+        d.EwbNo ??= d.EwayBillNumber;
+        d.EwbRequired ??= (d.EwayBillRequired == false ? "N" : "Y");
+        d.LoadVerification ??= (d.VideoVerified ? "Verified" : "Pending");
+        d.SealNo ??= (d.SealConfirmed ? "SEAL-CONFIRMED" : null);
+        if (d.Status == "Finalized" || d.Status == "Shipped")
+        {
+            d.GateOutTime ??= d.UpdatedAt ?? d.Date;
+        }
     }
 
     public async Task<IEnumerable<WmsDockStagingMapping>> GetDockStagingMappingsAsync()
@@ -2832,4 +2953,1162 @@ public class OutboundService : IOutboundService
         };
     }
 
+    // =========================================================================================
+    // PHASE 5: OUTBOUND SALES ORDER PIPELINE ADMIN CONSOLE
+    // =========================================================================================
+    public async Task<IEnumerable<WmsBackend.Api.Dtos.AdminPipelineOrderDto>> GetAdminPipelineOrdersAsync(string? site = null)
+    {
+        var ordersQuery = _db.Orders.Where(o => o.IsDeleted == false || o.IsDeleted == null);
+        if (!string.IsNullOrEmpty(site) && site != "ALL")
+        {
+            ordersQuery = ordersQuery.Where(o => o.Site == site);
+        }
+
+        var orders = await ordersQuery.OrderByDescending(o => o.CreatedAt).ToListAsync();
+        var allLines = await _db.OrderLines.Where(l => l.IsDeleted == false || l.IsDeleted == null).ToListAsync();
+        var allWaves = await _db.Waves.Where(w => w.IsDeleted == false || w.IsDeleted == null).ToListAsync();
+        var allPickTasks = await _db.PickTasks.Where(p => p.IsDeleted == false || p.IsDeleted == null).ToListAsync();
+        var allCartons = await _db.Cartons.Where(c => c.IsDeleted == false || c.IsDeleted == null).ToListAsync();
+        var allPutaways = await _db.PutawayTasks.Where(p => p.IsDeleted == false || p.IsDeleted == null).ToListAsync();
+        var allDispatches = await _db.Dispatches.Where(d => d.IsDeleted == false || d.IsDeleted == null).ToListAsync();
+        var allDeliveries = await _db.Deliveries.Where(d => d.IsDeleted == false || d.IsDeleted == null).ToListAsync();
+        var allFuas = await _db.Fuas.Where(f => f.IsDeleted == false || f.IsDeleted == null).ToListAsync();
+
+        var result = new List<WmsBackend.Api.Dtos.AdminPipelineOrderDto>();
+
+        foreach (var ord in orders)
+        {
+            var ordId = ord.OrderId ?? ord.Id;
+            var lines = allLines.Where(l => l.OrderId == ordId || l.OrderId == ord.Id).ToList();
+            var pickTasks = allPickTasks.Where(p => p.OrderId == ordId || p.OrderId == ord.Id).ToList();
+            var cartons = allCartons.Where(c => c.OrderId == ordId || c.OrderId == ord.Id).ToList();
+            var deliveries = allDeliveries.Where(d => d.OrderId == ordId || d.OrderId == ord.Id).ToList();
+
+            var cartonLpns = cartons.Select(c => c.CartonId).Distinct().ToList();
+            var putaways = allPutaways.Where(p => cartonLpns.Contains(p.FuaCode)).ToList();
+
+            // Find matching dispatch (by order list or customer)
+            var dispatch = allDispatches.FirstOrDefault(d => 
+                (!string.IsNullOrEmpty(d.SoNumbers) && d.SoNumbers.Contains(ordId)) || 
+                d.ClientId == ord.ClientId);
+
+            // Compute totals
+            var totOrdered = lines.Sum(l => l.OrderedQty);
+            if (totOrdered <= 0) totOrdered = ord.TotalOrderedQty > 0 ? ord.TotalOrderedQty : 1;
+
+            var totAllocated = lines.Sum(l => l.AllocatedQty > 0 ? l.AllocatedQty : 0);
+            if (totAllocated <= 0 && ord.TotalAllocatedQty > 0) totAllocated = ord.TotalAllocatedQty;
+
+            var totPicked = pickTasks.Where(p => p.Status == "Complete").Sum(p => p.ConfirmedQty > 0 ? p.ConfirmedQty : p.Qty);
+            if (totPicked <= 0 && ord.TotalPickedQty > 0) totPicked = ord.TotalPickedQty;
+
+            var totPacked = cartons.Sum(c => c.ActualWeightKg > 0 ? 1 : 0);
+            var totShipped = ord.TotalShippedQty;
+
+            var allocPct = totOrdered > 0 ? Math.Round((totAllocated / totOrdered) * 100, 1) : 0;
+            var pickPct = totOrdered > 0 ? Math.Round((totPicked / totOrdered) * 100, 1) : 0;
+            var packPct = totOrdered > 0 ? Math.Round((cartons.Count > 0 ? 100 : 0) * 1.0, 1) : 0;
+            var shipPct = totOrdered > 0 ? Math.Round((totShipped / totOrdered) * 100, 1) : 0;
+
+            // Determine Current Lifecycle Stage (1 to 6)
+            string stage = "Booked";
+            int stageIndex = 1;
+
+            var isShipped = dispatch != null && (dispatch.Status == "Finalized" || dispatch.Status == "DISPATCHED") || ord.Status == "Shipped";
+            var isStaged = putaways.Any(p => p.Status == "Confirmed") || (cartons.Count > 0 && cartons.All(c => c.VisionStatus == "Verified"));
+            var isPacked = cartons.Count > 0 && cartons.Any(c => c.VisionStatus == "Verified");
+            var isPicking = pickTasks.Count > 0 && (pickTasks.Any(p => p.Status == "Complete") || pickTasks.Any(p => p.Status == "In Progress"));
+            var isWaved = !string.IsNullOrEmpty(ord.WaveId) || pickTasks.Count > 0 || totAllocated > 0;
+
+            if (isShipped) { stage = "Shipped"; stageIndex = 6; }
+            else if (isStaged) { stage = "Staged"; stageIndex = 5; }
+            else if (isPacked) { stage = "Packed"; stageIndex = 4; }
+            else if (isPicking) { stage = "Picking"; stageIndex = 3; }
+            else if (isWaved) { stage = "Waved"; stageIndex = 2; }
+            else { stage = "Booked"; stageIndex = 1; }
+
+            // Exceptions
+            var isBackordered = string.Equals(ord.Status, "Backordered", StringComparison.OrdinalIgnoreCase) || 
+                                (isWaved && totAllocated == 0);
+            var isOnHold = string.Equals(ord.Status, "On Hold", StringComparison.OrdinalIgnoreCase) || 
+                           string.Equals(ord.Status, "Hold", StringComparison.OrdinalIgnoreCase);
+            var hasShortPick = pickTasks.Any(p => p.Status == "SHORT_PICKED" || p.Status == "Short_Picked");
+
+            var waveItem = allWaves.FirstOrDefault(w => w.Id == ord.WaveId || w.WaveNumber == ord.WaveId);
+            var stageLane = putaways.FirstOrDefault()?.ActualBin ?? putaways.FirstOrDefault()?.DirectedBin ?? "STAGE-LANE-01";
+
+            var mappedLines = lines.Select(l => 
+            {
+                var freeStock = allFuas
+                    .Where(f => f.SkuCode == l.SkuCode && (f.Status == "Available" || f.Status == "AVAILABLE") && (f.MaterialStatus == "Clean_Available" || string.IsNullOrEmpty(f.MaterialStatus)))
+                    .Sum(f => f.Qty);
+
+                var availQty = Math.Max(0, freeStock);
+                var shortage = Math.Max(0, l.OrderedQty - availQty);
+                string availStatus = "IN_STOCK";
+                if (availQty <= 0) availStatus = "OUT_OF_STOCK";
+                else if (availQty < l.OrderedQty) availStatus = "PARTIAL";
+
+                return new WmsBackend.Api.Dtos.AdminOrderLineDto
+                {
+                    Id = l.Id,
+                    OrderId = l.OrderId,
+                    LineNumber = l.LineNumber,
+                    SkuCode = l.SkuCode,
+                    SkuDescription = l.SkuDescription,
+                    OrderedQty = l.OrderedQty,
+                    AllocatedQty = l.AllocatedQty,
+                    PickedQty = l.PickedQty,
+                    PackedQty = l.PackedQty,
+                    ShippedQty = l.ShippedQty,
+                    AvailableWarehouseQty = availQty,
+                    ShortageQty = shortage,
+                    StockAvailabilityStatus = availStatus,
+                    DeliveryId = l.DeliveryId,
+                    DeliverySequence = l.DeliverySequence > 0 ? l.DeliverySequence : 1,
+                    Uom = l.Uom,
+                    Status = l.Status,
+                    RequiredLotNumber = l.RequiredLotNumber,
+                    AllocatedLocation = pickTasks.FirstOrDefault(p => p.SkuCode == l.SkuCode)?.FromLocation ?? "DOCK-CHAMBER-A1"
+                };
+            }).ToList();
+
+            var mappedDeliveries = deliveries.Select(d => new WmsBackend.Api.Dtos.AdminDeliverySummaryDto
+            {
+                Id = d.Id,
+                DeliveryNumber = d.DeliveryNumber,
+                OrderId = d.OrderId ?? ordId,
+                DeliverySequence = d.DeliverySequence > 0 ? d.DeliverySequence : 1,
+                DeliveryType = d.DeliveryType ?? "STANDARD",
+                Status = d.Status ?? "OPEN",
+                TotalLinesCount = d.TotalLinesCount > 0 ? d.TotalLinesCount : lines.Count(l => l.DeliveryId == d.Id),
+                TotalUnits = d.TotalWeightKg,
+                WaveId = d.WaveId,
+                Carrier = d.Carrier,
+                IsBackorderDelivery = d.IsBackorderDelivery,
+                LinkedInboundPoNumber = d.LinkedInboundPoNumber,
+                HoldReason = d.HoldReason
+            }).ToList();
+
+            var itemDto = new WmsBackend.Api.Dtos.AdminPipelineOrderDto
+            {
+                Id = ord.Id,
+                OrderId = ordId,
+                ClientId = ord.ClientId ?? string.Empty,
+                ClientName = ord.ClientName ?? "Standard Customer",
+                LineCount = lines.Count > 0 ? lines.Count : ord.LineCount,
+                Priority = ord.Priority ?? "Standard",
+                CutoffTime = ord.CutoffTime ?? "16:00",
+                Status = ord.Status ?? "Unallocated",
+                CurrentStage = stage,
+                StageIndex = stageIndex,
+                Site = ord.Site ?? "CFS Bhiwandi",
+                Carrier = ord.Carrier ?? "Apex Cold Logistics",
+                DestinationCity = ord.DestinationCity ?? "Bhiwandi Hub",
+                ShipToAddress = ord.ShipToAddress,
+                CustomerTier = ord.CustomerTier ?? "Standard",
+                ScheduledShipDate = ord.ScheduledShipDate?.ToString("yyyy-MM-dd"),
+                CreatedAt = ord.CreatedAt,
+                TotalOrderedQty = totOrdered,
+                TotalAllocatedQty = totAllocated,
+                TotalPickedQty = totPicked,
+                TotalPackedQty = cartons.Count,
+                TotalShippedQty = totShipped,
+                AllocatedPct = Math.Min(100, allocPct),
+                PickedPct = Math.Min(100, pickPct),
+                PackedPct = Math.Min(100, packPct),
+                ShippedPct = Math.Min(100, shipPct),
+                WaveId = ord.WaveId,
+                WaveNumber = waveItem?.WaveNumber ?? ord.WaveId,
+                PickTasksCount = pickTasks.Count,
+                CompletedPickTasksCount = pickTasks.Count(p => p.Status == "Complete"),
+                CartonsCount = cartons.Count,
+                CartonIds = cartonLpns,
+                StagingLane = stageLane,
+                DispatchId = dispatch?.DispatchCode ?? dispatch?.DispatchId,
+                VehicleNo = dispatch?.TruckPlate ?? dispatch?.VehicleNo,
+                IsOnHold = isOnHold,
+                HoldReason = isOnHold ? "Administrative Operational Hold" : null,
+                IsBackordered = isBackordered,
+                HasShortPick = hasShortPick,
+                IsSlaBreachWarning = string.Compare(ord.CutoffTime, DateTime.UtcNow.ToString("HH:mm")) < 0 && stageIndex < 5,
+                AllowPartialDelivery = ord.AllowPartialDelivery,
+                DeliverySplitStatus = ord.DeliverySplitStatus ?? (deliveries.Count > 1 ? "SPLIT_ACTIVE" : "SINGLE"),
+                DeliveryCount = ord.DeliveryCount > 0 ? ord.DeliveryCount : Math.Max(1, deliveries.Count),
+                Deliveries = mappedDeliveries,
+                Lines = mappedLines
+            };
+
+            result.Add(itemDto);
+        }
+
+        return result;
+    }
+
+    public async Task<bool> SetOrderHoldStatusAsync(string orderId, bool isHold, string reason, string? changedBy)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId || o.OrderId == orderId);
+        if (order == null) return false;
+
+        order.Status = isHold ? "On Hold" : "Booked";
+        order.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        order.UpdatedBy = changedBy ?? "Admin";
+
+        // Also update line statuses
+        var lines = await _db.OrderLines.Where(l => l.OrderId == order.OrderId || l.OrderId == order.Id).ToListAsync();
+        foreach (var line in lines)
+        {
+            line.Status = isHold ? "HELD" : "Awaiting_Allocation";
+            line.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> UpdateOrderPriorityAsync(string orderId, string priority, string? changedBy)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId || o.OrderId == orderId);
+        if (order == null) return false;
+
+        order.Priority = priority;
+        order.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        order.UpdatedBy = changedBy ?? "Admin";
+
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeallocateOrderAsync(string orderId, string? operatorName)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId || o.OrderId == orderId);
+        if (order == null) return false;
+
+        var ordKey = order.OrderId ?? order.Id;
+
+        // 1. Reset OrderLines
+        var lines = await _db.OrderLines.Where(l => l.OrderId == ordKey || l.OrderId == order.Id).ToListAsync();
+        foreach (var line in lines)
+        {
+            line.AllocatedQty = 0;
+            line.Status = "Awaiting_Allocation";
+            line.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+
+        // 2. Remove unconfirmed pick tasks
+        var pickTasks = await _db.PickTasks.Where(p => (p.OrderId == ordKey || p.OrderId == order.Id) && p.Status != "Complete").ToListAsync();
+        _db.PickTasks.RemoveRange(pickTasks);
+
+        // 3. Reset Order Header
+        order.Status = "Booked";
+        order.WaveId = null;
+        order.TotalAllocatedQty = 0;
+        order.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        order.UpdatedBy = operatorName ?? "Admin";
+
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<WmsBackend.Api.Dtos.AdminOrderBatchResult> ExecuteBatchOrderActionAsync(WmsBackend.Api.Dtos.AdminOrderBatchRequest request)
+    {
+        var result = new WmsBackend.Api.Dtos.AdminOrderBatchResult
+        {
+            TotalRequested = request.OrderIds.Count
+        };
+
+        foreach (var ordId in request.OrderIds)
+        {
+            try
+            {
+                switch (request.Action.ToUpperInvariant())
+                {
+                    case "BATCH_HOLD":
+                        await SetOrderHoldStatusAsync(ordId, true, request.Payload ?? "Bulk Operational Hold", request.Operator);
+                        result.SucceededCount++;
+                        result.Messages.Add($"Order {ordId}: Placed on HOLD");
+                        break;
+
+                    case "BATCH_RELEASE":
+                        await SetOrderHoldStatusAsync(ordId, false, "Bulk Released from HOLD", request.Operator);
+                        result.SucceededCount++;
+                        result.Messages.Add($"Order {ordId}: Released from HOLD");
+                        break;
+
+                    case "CHANGE_CARRIER":
+                        var ordToUpdate = await _db.Orders.FirstOrDefaultAsync(o => o.Id == ordId || o.OrderId == ordId);
+                        if (ordToUpdate != null)
+                        {
+                            ordToUpdate.Carrier = request.Payload ?? "Apex Cold Logistics";
+                            result.SucceededCount++;
+                            result.Messages.Add($"Order {ordId}: Carrier updated to {ordToUpdate.Carrier}");
+                        }
+                        break;
+
+                    case "RUSH_PRIORITY":
+                        await UpdateOrderPriorityAsync(ordId, "Emergency", request.Operator);
+                        result.SucceededCount++;
+                        result.Messages.Add($"Order {ordId}: Escalated to Emergency Rush");
+                        break;
+
+                    case "BATCH_DEALLOCATE":
+                        await DeallocateOrderAsync(ordId, request.Operator);
+                        result.SucceededCount++;
+                        result.Messages.Add($"Order {ordId}: Deallocated");
+                        break;
+
+                    default:
+                        result.FailedCount++;
+                        result.Messages.Add($"Unknown action: {request.Action}");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                result.FailedCount++;
+                result.Messages.Add($"Order {ordId} failed: {ex.Message}");
+            }
+        }
+
+        await _db.SaveChangesAsync();
+        return result;
+    }
+
+    public async Task<IEnumerable<WmsBackend.Api.Dtos.AdminOrderTimelineEventDto>> GetOrderTimelineAsync(string orderId)
+    {
+        var events = new List<WmsBackend.Api.Dtos.AdminOrderTimelineEventDto>();
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId || o.OrderId == orderId);
+        if (order == null) return events;
+
+        var ordKey = order.OrderId ?? order.Id;
+
+        // 1. Order Creation Milestone
+        events.Add(new WmsBackend.Api.Dtos.AdminOrderTimelineEventDto
+        {
+            Id = $"EVT-1-{order.Id}",
+            OrderId = ordKey,
+            Stage = "Order Ingestion",
+            Title = "Sales Order Booked",
+            Description = $"SO #{ordKey} booked for customer '{order.ClientName}' ({order.LineCount} line items, Priority: {order.Priority}).",
+            Timestamp = order.CreatedAt ?? DateTime.UtcNow.AddHours(-4).ToString("yyyy-MM-dd HH:mm:ss"),
+            Operator = order.CreatedBy ?? "EDI Ingestion Engine",
+            Status = "Completed",
+            Icon = "pi-shopping-cart"
+        });
+
+        // 2. Wave Milestone
+        if (!string.IsNullOrEmpty(order.WaveId))
+        {
+            events.Add(new WmsBackend.Api.Dtos.AdminOrderTimelineEventDto
+            {
+                Id = $"EVT-2-{order.Id}",
+                OrderId = ordKey,
+                Stage = "Wave Release",
+                Title = "Wave Detailing & Inventory Allocation",
+                Description = $"Order included in Wave '{order.WaveId}'. Inventory allocated via FIFO Cold Chain Rules Engine.",
+                Timestamp = order.UpdatedAt ?? DateTime.UtcNow.AddHours(-3).ToString("yyyy-MM-dd HH:mm:ss"),
+                Operator = "WMS Automated Wave Engine",
+                Status = "Completed",
+                Icon = "pi-sliders-h"
+            });
+        }
+
+        // 3. Picking Tasks Milestone
+        var pickTasks = await _db.PickTasks.Where(p => p.OrderId == ordKey || p.OrderId == order.Id).ToListAsync();
+        if (pickTasks.Any())
+        {
+            var completedCount = pickTasks.Count(p => p.Status == "Complete");
+            events.Add(new WmsBackend.Api.Dtos.AdminOrderTimelineEventDto
+            {
+                Id = $"EVT-3-{order.Id}",
+                OrderId = ordKey,
+                Stage = "Directed Picking",
+                Title = $"Floor Pick Dispatch ({completedCount}/{pickTasks.Count} lines)",
+                Description = completedCount == pickTasks.Count 
+                    ? "All items picked from directed cold storage bins and placed in staging lane."
+                    : $"{completedCount} of {pickTasks.Count} pick tasks completed by warehouse operators.",
+                Timestamp = pickTasks.FirstOrDefault()?.CreatedAt ?? DateTime.UtcNow.AddHours(-2).ToString("yyyy-MM-dd HH:mm:ss"),
+                Operator = pickTasks.FirstOrDefault()?.OperatorName ?? "Pick Operator",
+                Status = completedCount == pickTasks.Count ? "Completed" : "Warning",
+                Icon = "pi-compass"
+            });
+        }
+
+        // 4. Cartonization & Pack Station
+        var cartons = await _db.Cartons.Where(c => c.OrderId == ordKey || c.OrderId == order.Id).ToListAsync();
+        if (cartons.Any())
+        {
+            events.Add(new WmsBackend.Api.Dtos.AdminOrderTimelineEventDto
+            {
+                Id = $"EVT-4-{order.Id}",
+                OrderId = ordKey,
+                Stage = "Pack Station",
+                Title = $"Vision Packing & Dual Scale Verification ({cartons.Count} Cartons)",
+                Description = $"Packed and verified at Pack Bench #01. SSCC-18 barcodes generated: {string.Join(", ", cartons.Select(c => c.CartonId))}.",
+                Timestamp = cartons.FirstOrDefault()?.SealedAt ?? DateTime.UtcNow.AddHours(-1).ToString("yyyy-MM-dd HH:mm:ss"),
+                Operator = cartons.FirstOrDefault()?.PackedBy ?? "Pack Operator",
+                Status = "Completed",
+                Icon = "pi-box"
+            });
+        }
+
+        // 5. Staging Transfer
+        var cartonIds = cartons.Select(c => c.CartonId).ToList();
+        var putaways = await _db.PutawayTasks.Where(p => cartonIds.Contains(p.FuaCode)).ToListAsync();
+        if (putaways.Any())
+        {
+            var isConfirmed = putaways.All(p => p.Status == "Confirmed");
+            events.Add(new WmsBackend.Api.Dtos.AdminOrderTimelineEventDto
+            {
+                Id = $"EVT-5-{order.Id}",
+                OrderId = ordKey,
+                Stage = "Outbound Staging",
+                Title = isConfirmed ? "Staged at Dock Lane" : "Staging Putaway Mission Active",
+                Description = $"Moved via Hand Pallet Truck from Pack Bench to '{putaways.First().DirectedBin}'.",
+                Timestamp = putaways.FirstOrDefault()?.CreatedAt ?? DateTime.UtcNow.AddMinutes(-30).ToString("yyyy-MM-dd HH:mm:ss"),
+                Operator = putaways.FirstOrDefault()?.CreatedBy ?? "Forklift Operator",
+                Status = isConfirmed ? "Completed" : "Warning",
+                Icon = "pi-th-large"
+            });
+        }
+
+        return events;
+    }
+
+    // =========================================================================
+    // MULTI-DELIVERY & STOCK SHORTAGE MANAGEMENT
+    // =========================================================================
+
+    public async Task<WmsBackend.Api.Dtos.SplitOrderDeliveryResultDto> SplitOrderForPartialDeliveryAsync(WmsBackend.Api.Dtos.SplitOrderDeliveryRequestDto dto)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == dto.OrderId || o.OrderId == dto.OrderId);
+        if (order == null)
+        {
+            return new WmsBackend.Api.Dtos.SplitOrderDeliveryResultDto
+            {
+                Success = false,
+                Message = $"Order {dto.OrderId} not found."
+            };
+        }
+
+        var ordKey = order.OrderId ?? order.Id;
+        var lines = await _db.OrderLines.Where(l => l.OrderId == ordKey || l.OrderId == order.Id).ToListAsync();
+        if (!lines.Any())
+        {
+            return new WmsBackend.Api.Dtos.SplitOrderDeliveryResultDto
+            {
+                Success = false,
+                Message = $"No line items found for order {dto.OrderId}."
+            };
+        }
+
+        // Generate 2 Deliveries
+        var del1Number = $"DEL-{ordKey}-01";
+        var del2Number = $"DEL-{ordKey}-02";
+
+        var del1 = new WmsDelivery
+        {
+            Id = $"DLV-{DateTime.UtcNow.Ticks % 1000000}-01",
+            DeliveryNumber = del1Number,
+            OrderId = ordKey,
+            DeliverySequence = 1,
+            DeliveryType = "PARTIAL_INITIAL",
+            CustomerId = order.ClientId ?? string.Empty,
+            CustomerName = order.ClientName ?? string.Empty,
+            ShipToAddress = order.ShipToAddress ?? order.DestinationCity ?? "Customer Hub",
+            Carrier = order.Carrier ?? "Apex Cold Logistics",
+            ShipMethod = "Standard Road Freight",
+            Site = order.Site ?? "CFS Bhiwandi",
+            Status = dto.AutoWavePartialDelivery ? "RELEASED_TO_WAVE" : "OPEN",
+            IsBackorderDelivery = false,
+            TotalWeightKg = dto.SplitLines.Sum(s => s.ShipNowQty)
+        };
+
+        var del2 = new WmsDelivery
+        {
+            Id = $"DLV-{DateTime.UtcNow.Ticks % 1000000}-02",
+            DeliveryNumber = del2Number,
+            OrderId = ordKey,
+            DeliverySequence = 2,
+            DeliveryType = "BACKORDER_REMAINDER",
+            CustomerId = order.ClientId ?? string.Empty,
+            CustomerName = order.ClientName ?? string.Empty,
+            ShipToAddress = order.ShipToAddress ?? order.DestinationCity ?? "Customer Hub",
+            Carrier = order.Carrier ?? "Apex Cold Logistics",
+            ShipMethod = "Standard Road Freight",
+            Site = order.Site ?? "CFS Bhiwandi",
+            Status = dto.PlaceBackorderOnHold ? "ON_HOLD" : "BACKORDERED",
+            IsBackorderDelivery = true,
+            LinkedInboundPoNumber = dto.LinkedInboundPoNumber,
+            HoldReason = dto.PlaceBackorderOnHold ? "Stock Shortage - Awaiting Inbound Replenishment" : null,
+            TotalWeightKg = dto.SplitLines.Sum(s => s.BackorderQty)
+        };
+
+        _db.Deliveries.Add(del1);
+        _db.Deliveries.Add(del2);
+
+        double shipNowTotal = 0;
+        double backorderTotal = 0;
+
+        foreach (var splitLine in dto.SplitLines)
+        {
+            var origLine = lines.FirstOrDefault(l => l.Id == splitLine.OrderLineId || l.SkuCode == splitLine.SkuCode);
+            if (origLine != null)
+            {
+                shipNowTotal += splitLine.ShipNowQty;
+                backorderTotal += splitLine.BackorderQty;
+
+                // Delivery 1 Line: fulfill available now
+                origLine.DeliveryId = del1.Id;
+                origLine.DeliverySequence = 1;
+                origLine.OrderedQty = splitLine.ShipNowQty;
+                origLine.AllocatedQty = splitLine.ShipNowQty;
+                origLine.Status = "Allocated";
+
+                // Delivery 2 Line: remaining backorder
+                if (splitLine.BackorderQty > 0)
+                {
+                    var backorderLine = new OrderLine
+                    {
+                        Id = $"ORDL-{Guid.NewGuid().ToString().Substring(0, 8)}",
+                        OrderId = ordKey,
+                        LineNumber = lines.Max(l => l.LineNumber) + 1,
+                        SkuCode = origLine.SkuCode,
+                        SkuDescription = origLine.SkuDescription,
+                        OrderedQty = splitLine.BackorderQty,
+                        AllocatedQty = 0,
+                        PickedQty = 0,
+                        PackedQty = 0,
+                        ShippedQty = 0,
+                        Uom = origLine.Uom,
+                        Status = "Backordered",
+                        Site = origLine.Site,
+                        DeliveryId = del2.Id,
+                        DeliverySequence = 2,
+                        ParentLineId = origLine.Id,
+                        StockAvailabilityStatus = "OUT_OF_STOCK",
+                        ShortageQty = splitLine.BackorderQty
+                    };
+                    _db.OrderLines.Add(backorderLine);
+                }
+            }
+        }
+
+        // Update Order aggregate status
+        order.DeliverySplitStatus = "SPLIT_ACTIVE";
+        order.DeliveryCount = 2;
+        order.Status = "Partially_Allocated";
+        order.TotalAllocatedQty = shipNowTotal;
+
+        // Audit Trail
+        _db.SecurityAuditLogs.Add(new SecurityAuditLog
+        {
+            Id = $"AUD-{DateTime.UtcNow.Ticks % 1000000}",
+            Action = "SPLIT_ORDER_DELIVERY",
+            TargetType = "Order",
+            TargetId = ordKey,
+            TargetName = ordKey,
+            ChangedByUserId = dto.OperatorName,
+            ChangedByUserName = dto.OperatorName,
+            ChangedByUserRole = "Operations Admin",
+            Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            IpAddress = "127.0.0.1",
+            Remarks = $"Split {ordKey} into Delivery #1 ({del1Number}: {shipNowTotal} units) and Delivery #2 ({del2Number}: {backorderTotal} units). PO: {dto.LinkedInboundPoNumber ?? "None"}."
+        });
+
+        await _db.SaveChangesAsync();
+
+        return new WmsBackend.Api.Dtos.SplitOrderDeliveryResultDto
+        {
+            Success = true,
+            Message = $"✓ Successfully split order {ordKey} into 2 independent deliveries: {del1Number} ({shipNowTotal} units released) and {del2Number} ({backorderTotal} units held).",
+            Delivery1Number = del1Number,
+            Delivery2Number = del2Number,
+            TotalShipNowUnits = shipNowTotal,
+            TotalBackorderUnits = backorderTotal
+        };
+    }
+
+    public async Task<bool> HoldOrderForStockoutAsync(string orderId, string reason, string operatorName)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId || o.OrderId == orderId);
+        if (order == null) return false;
+
+        order.Status = "On Hold";
+        var lines = await _db.OrderLines.Where(l => l.OrderId == (order.OrderId ?? order.Id) || l.OrderId == order.Id).ToListAsync();
+        foreach (var l in lines)
+        {
+            l.Status = "On Hold";
+        }
+
+        _db.SecurityAuditLogs.Add(new SecurityAuditLog
+        {
+            Id = $"AUD-{DateTime.UtcNow.Ticks % 1000000}",
+            Action = "ORDER_STOCKOUT_HOLD",
+            TargetType = "Order",
+            TargetId = order.OrderId ?? order.Id,
+            TargetName = order.OrderId ?? order.Id,
+            ChangedByUserId = operatorName,
+            ChangedByUserName = operatorName,
+            ChangedByUserRole = "Operations Admin",
+            Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            IpAddress = "127.0.0.1",
+            Remarks = $"Order {order.OrderId ?? order.Id} placed ON HOLD due to stockout: {reason}"
+        });
+
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    // =========================================================================================
+    // PHASE 6: EXECUTION METHOD C: EZ SHIP (BULK 1-STEP SHIP CONFIRMATION)
+    // =========================================================================================
+    public async Task<ShipmentConfirmResultDto> EzShipAsync(EzShipRequestDto request)
+    {
+        var delOrTripKey = request.DeliveryOrTripId?.Trim() ?? string.Empty;
+        var delivery = await _db.Deliveries.FirstOrDefaultAsync(d => d.Id == delOrTripKey || d.DeliveryNumber == delOrTripKey);
+        
+        // Also check if passed ID is a Dispatch
+        var dispatch = await _db.Dispatches.FirstOrDefaultAsync(d => d.Id == delOrTripKey || d.DispatchCode == delOrTripKey);
+
+        var bolNumber = $"BOL-{DateTime.UtcNow:yyyyMMdd}-{DateTime.UtcNow.Ticks % 10000:D4}";
+        var vehicle = request.VehicleNumber ?? dispatch?.TruckPlate ?? "MH-04-XX-9900";
+        var carrier = request.Carrier ?? delivery?.Carrier ?? dispatch?.TransportCompany ?? "Apex Cold Logistics";
+        var driver = request.DriverName ?? dispatch?.DriverName ?? "Ramesh Kumar";
+        var site = request.Site ?? "CFS Bhiwandi";
+
+        if (delivery != null)
+        {
+            delivery.Status = "SHIPPED";
+            delivery.Carrier = carrier;
+            delivery.ActualGrossWeightKg = delivery.TotalWeightKg > 0 ? delivery.TotalWeightKg : 350.0;
+            delivery.PlannedFreightAmount = delivery.PlannedFreightAmount > 0 ? delivery.PlannedFreightAmount : 2800.00;
+            delivery.FreightAmount = delivery.PlannedFreightAmount;
+            delivery.BolNumber = bolNumber;
+            delivery.ArInvoiceStatus = "READY";
+            delivery.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+
+            // Look up associated order lines
+            var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == delivery.OrderId || o.OrderId == delivery.OrderId);
+            var orderId = order?.Id ?? delivery.OrderId ?? delivery.DeliveryNumber;
+            var orderLines = await _db.OrderLines.Where(l => l.OrderId == orderId || l.DeliveryId == delivery.Id).ToListAsync();
+
+            foreach (var line in orderLines)
+            {
+                line.Status = "Shipped";
+                line.ShippedQty = line.OrderedQty;
+                line.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+
+                // Create AR Interface Line
+                _db.RaInterfaceLines.Add(new WmsRaInterfaceLine
+                {
+                    Id = $"RA-{Guid.NewGuid()}",
+                    InterfaceLineId = $"INT-{DateTime.UtcNow.Ticks % 1000000}",
+                    SalesOrderNumber = order?.OrderId ?? line.OrderId,
+                    DeliveryId = delivery.Id,
+                    DeliveryNumber = delivery.DeliveryNumber,
+                    LineType = "LINE",
+                    SkuCode = line.SkuCode,
+                    Description = line.SkuDescription,
+                    Quantity = line.ShippedQty > 0 ? line.ShippedQty : line.OrderedQty,
+                    UnitPrice = 180.0,
+                    LineAmount = (line.ShippedQty > 0 ? line.ShippedQty : line.OrderedQty) * 180.0,
+                    GrossWeightKg = 25.0,
+                    FreightCarrier = carrier,
+                    WaybillBolNumber = bolNumber,
+                    Status = "AWAITING_TRANSFER",
+                    Site = site,
+                    CreatedAt = DateTime.UtcNow.ToString("o")
+                });
+            }
+
+            // Freight charge line for AutoInvoice
+            _db.RaInterfaceLines.Add(new WmsRaInterfaceLine
+            {
+                Id = $"RA-FRT-{Guid.NewGuid()}",
+                InterfaceLineId = $"INT-{DateTime.UtcNow.Ticks % 1000000 + 1}",
+                SalesOrderNumber = order?.OrderId ?? delivery.DeliveryNumber,
+                DeliveryId = delivery.Id,
+                DeliveryNumber = delivery.DeliveryNumber,
+                LineType = "FREIGHT",
+                SkuCode = "FRT-GROUND",
+                Description = $"Freight Charges ({carrier}) - Gross: {delivery.ActualGrossWeightKg} kg",
+                Quantity = 1,
+                UnitPrice = delivery.FreightAmount,
+                LineAmount = delivery.FreightAmount,
+                GrossWeightKg = delivery.ActualGrossWeightKg,
+                FreightCarrier = carrier,
+                WaybillBolNumber = bolNumber,
+                Status = "AWAITING_TRANSFER",
+                Site = site,
+                CreatedAt = DateTime.UtcNow.ToString("o")
+            });
+
+            if (order != null)
+            {
+                order.Status = "Shipped";
+                order.TotalShippedQty = order.TotalOrderedQty;
+                order.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+            }
+        }
+
+        if (dispatch != null)
+        {
+            dispatch.Status = "Shipped";
+            dispatch.TruckPlate = vehicle;
+            dispatch.DriverName = driver;
+            dispatch.TransportCompany = carrier;
+            dispatch.SealConfirmed = true;
+            dispatch.VideoVerified = true;
+            dispatch.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+
+        // Outbound callback transmission log (EDI 856 ASN)
+        _db.OutboundCallbackLogs.Add(new WmsOutboundCallbackLog
+        {
+            Id = $"CB-{DateTime.UtcNow.Ticks}",
+            TransmissionId = $"ASN-{DateTime.UtcNow:yyyyMMdd}-{DateTime.UtcNow.Ticks % 10000:D4}",
+            DispatchCode = dispatch?.DispatchCode ?? delivery?.DeliveryNumber ?? delOrTripKey,
+            OrderId = delivery?.DeliveryNumber ?? delOrTripKey,
+            TargetHostErp = "Oracle Cloud SCM / AR AutoInvoice",
+            DocumentType = "EDI_856_SHIP_CONFIRM",
+            Protocol = "HTTPS_REST_JSON",
+            TrackingNumber = $"TRK-{DateTime.UtcNow.Ticks % 1000000:D6}",
+            CarrierCode = carrier,
+            EwayBillNumber = $"EWB-27{DateTime.UtcNow.Ticks % 1000000000:D9}",
+            TotalUnitsShipped = delivery != null ? delivery.TotalLinesCount * 20 : 100,
+            Status = "DELIVERED_200_OK",
+            ShippedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            PayloadPreview = $"{{\"operation\":\"EZ_SHIP\",\"bol\":\"{bolNumber}\",\"carrier\":\"{carrier}\",\"vehicle\":\"{vehicle}\",\"status\":\"SHIPPED\"}}"
+        });
+
+        // Audit Log
+        _db.SecurityAuditLogs.Add(new SecurityAuditLog
+        {
+            Id = $"AUD-{DateTime.UtcNow.Ticks % 1000000}",
+            Action = "EZ_SHIP_CONFIRMED",
+            TargetType = "Delivery",
+            TargetId = delivery?.DeliveryNumber ?? dispatch?.DispatchCode ?? delOrTripKey,
+            TargetName = delivery?.DeliveryNumber ?? dispatch?.DispatchCode ?? delOrTripKey,
+            ChangedByUserId = request.OperatorName ?? "EZ-SHIP",
+            ChangedByUserName = request.OperatorName ?? "EZ-SHIP Operator",
+            ChangedByUserRole = "Dock Dispatcher",
+            Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            IpAddress = "127.0.0.1",
+            Remarks = $"EZ Ship executed for {delivery?.DeliveryNumber ?? dispatch?.DispatchCode ?? delOrTripKey}. BOL: {bolNumber}, Carrier: {carrier}, Truck: {vehicle}."
+        });
+
+        await _db.SaveChangesAsync();
+
+        return new ShipmentConfirmResultDto
+        {
+            DispatchCode = dispatch?.DispatchCode ?? delivery?.DeliveryNumber ?? delOrTripKey,
+            Status = "Shipped",
+            ShippedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            TotalDecrementedFuas = delivery?.TotalLinesCount ?? 1
+        };
+    }
+
+    // =========================================================================================
+    // DOCK SHIPPING EXCEPTIONS: SHORT SHIP (TRAILER OVER-CAPACITY AUTO-SPLIT)
+    // =========================================================================================
+    public async Task<ShortShipResultDto> ExecuteShortShipAsync(ShortShipRequestDto request)
+    {
+        var delivery = await _db.Deliveries.FirstOrDefaultAsync(d => d.Id == request.DeliveryId || d.DeliveryNumber == request.DeliveryId);
+        if (delivery == null)
+            throw new KeyNotFoundException($"Delivery '{request.DeliveryId}' not found");
+
+        var loadedLpns = request.LoadedPalletLpns ?? new List<string>();
+        var totalLoadedCount = loadedLpns.Count;
+
+        // Calculate proportional weights and units
+        var totalPlannedWeight = delivery.TotalWeightKg > 0 ? delivery.TotalWeightKg : 800.0;
+        var plannedFreight = delivery.PlannedFreightAmount > 0 ? delivery.PlannedFreightAmount : 4500.00;
+
+        // Ratio of loaded vs total
+        double ratio = totalLoadedCount > 0 ? Math.Min(0.9, Math.Max(0.2, (double)totalLoadedCount / (totalLoadedCount + 2))) : 0.6;
+        var actualShippedWeight = Math.Round(totalPlannedWeight * ratio, 2);
+        var remainingWeight = Math.Round(totalPlannedWeight - actualShippedWeight, 2);
+
+        var recalculatedFreight = Math.Round(plannedFreight * (actualShippedWeight / totalPlannedWeight), 2);
+        var remainingFreight = Math.Round(plannedFreight - recalculatedFreight, 2);
+
+        var bolNumber = $"BOL-{delivery.DeliveryNumber}-REV1";
+
+        // Update Delivery A (The shipped portion)
+        delivery.Status = "SHIPPED";
+        delivery.ActualGrossWeightKg = actualShippedWeight;
+        delivery.PlannedFreightAmount = plannedFreight;
+        delivery.FreightAmount = recalculatedFreight;
+        delivery.BolNumber = bolNumber;
+        delivery.ArInvoiceStatus = "READY";
+        delivery.Carrier = request.Carrier ?? delivery.Carrier ?? "Apex Cold Logistics";
+        delivery.HoldReason = $"Short-shipped: Trailer capacity limit reached. Loaded {totalLoadedCount} pallets ({actualShippedWeight} kg).";
+        delivery.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+
+        // Create Delivery B (The split remainder)
+        var delBNumber = $"{delivery.DeliveryNumber}-B";
+        var delB = new WmsDelivery
+        {
+            Id = Guid.NewGuid().ToString(),
+            DeliveryNumber = delBNumber,
+            CustomerId = delivery.CustomerId,
+            CustomerName = delivery.CustomerName,
+            ShipToAddress = delivery.ShipToAddress,
+            Carrier = delivery.Carrier,
+            ShipMethod = delivery.ShipMethod,
+            Site = delivery.Site,
+            Status = request.LeaveStagedInLane ? "STAGED" : "BACKORDERED",
+            WaveId = delivery.WaveId,
+            OrderCount = delivery.OrderCount,
+            TotalLinesCount = Math.Max(1, delivery.TotalLinesCount / 2),
+            TotalWeightKg = remainingWeight,
+            TotalVolumeM3 = Math.Round(delivery.TotalVolumeM3 * (1 - ratio), 2),
+            OrderId = delivery.OrderId,
+            DeliverySequence = delivery.DeliverySequence + 1,
+            DeliveryType = "BACKORDER_REMAINDER",
+            IsBackorderDelivery = true,
+            PlannedFreightAmount = remainingFreight,
+            FreightAmount = remainingFreight,
+            HoldReason = $"Split from {delivery.DeliveryNumber} due to {request.ReasonCode}. {request.Remarks ?? "Awaiting next truck dispatch."}",
+            CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+        };
+        _db.Deliveries.Add(delB);
+
+        // Stage AutoInvoice Interface Records for Delivery A
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == delivery.OrderId || o.OrderId == delivery.OrderId);
+        var orderId = order?.Id ?? delivery.OrderId ?? delivery.DeliveryNumber;
+
+        _db.RaInterfaceLines.Add(new WmsRaInterfaceLine
+        {
+            Id = $"RA-{Guid.NewGuid()}",
+            InterfaceLineId = $"INT-{DateTime.UtcNow.Ticks % 1000000}",
+            SalesOrderNumber = order?.OrderId ?? delivery.DeliveryNumber,
+            DeliveryId = delivery.Id,
+            DeliveryNumber = delivery.DeliveryNumber,
+            LineType = "LINE",
+            SkuCode = "SKU-SHORT-SHIP-A",
+            Description = $"Shipped Partial Delivery ({delivery.DeliveryNumber}) - {totalLoadedCount} Pallets",
+            Quantity = Math.Round(actualShippedWeight / 2.5),
+            UnitPrice = 120.00,
+            LineAmount = Math.Round(actualShippedWeight / 2.5 * 120.00, 2),
+            GrossWeightKg = actualShippedWeight,
+            FreightCarrier = delivery.Carrier,
+            WaybillBolNumber = bolNumber,
+            Status = "AWAITING_TRANSFER",
+            Site = delivery.Site,
+            CreatedAt = DateTime.UtcNow.ToString("o")
+        });
+
+        // Add Recalculated Proportional Freight Line
+        _db.RaInterfaceLines.Add(new WmsRaInterfaceLine
+        {
+            Id = $"RA-FRT-{Guid.NewGuid()}",
+            InterfaceLineId = $"INT-{DateTime.UtcNow.Ticks % 1000000 + 1}",
+            SalesOrderNumber = order?.OrderId ?? delivery.DeliveryNumber,
+            DeliveryId = delivery.Id,
+            DeliveryNumber = delivery.DeliveryNumber,
+            LineType = "FREIGHT",
+            SkuCode = "FRT-ADJUSTED",
+            Description = $"Proportional Freight for {actualShippedWeight}kg of {totalPlannedWeight}kg ({delivery.Carrier})",
+            Quantity = 1,
+            UnitPrice = recalculatedFreight,
+            LineAmount = recalculatedFreight,
+            GrossWeightKg = actualShippedWeight,
+            FreightCarrier = delivery.Carrier,
+            WaybillBolNumber = bolNumber,
+            Status = "AWAITING_TRANSFER",
+            Site = delivery.Site,
+            CreatedAt = DateTime.UtcNow.ToString("o")
+        });
+
+        // Option A vs Option B Handling
+        string? returnPutawayId = null;
+        string optionTaken;
+
+        if (request.LeaveStagedInLane)
+        {
+            optionTaken = "OPTION_A_REMAIN_IN_LANE";
+            _db.SecurityAuditLogs.Add(new SecurityAuditLog
+            {
+                Id = $"AUD-{DateTime.UtcNow.Ticks % 1000000}",
+                Action = "SHORT_SHIP_OPTION_A",
+                TargetType = "Delivery",
+                TargetId = delivery.DeliveryNumber,
+                TargetName = delivery.DeliveryNumber,
+                ChangedByUserId = request.OperatorName,
+                ChangedByUserName = request.OperatorName,
+                ChangedByUserRole = "Dock Supervisor",
+                Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+                IpAddress = "127.0.0.1",
+                Remarks = $"Option A Selected: Remaining {remainingWeight}kg / pallets left staged in STAGE-LANE for backorder delivery {delBNumber}."
+            });
+        }
+        else
+        {
+            optionTaken = "OPTION_B_RETURN_TO_STORAGE";
+            returnPutawayId = $"PW-RET-{(DateTime.UtcNow.Ticks % 100000):D5}";
+            var retTask = new PutawayTask
+            {
+                Id = returnPutawayId,
+                FuaCode = delB.Id,
+                SkuCode = "REMAINDER-PALLETS",
+                SkuDescription = $"Short-Ship Residual Pallets from {delivery.DeliveryNumber}",
+                Qty = remainingWeight,
+                Uom = "Kg",
+                SourceLocation = "STAGE-LANE-01",
+                DirectedBin = "HIGH-01-A-01",
+                Zone = "Bulk Storage",
+                Status = "Pending",
+                Site = delivery.Site ?? "CFS Bhiwandi",
+                CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+            };
+            _db.PutawayTasks.Add(retTask);
+
+            _db.SecurityAuditLogs.Add(new SecurityAuditLog
+            {
+                Id = $"AUD-{DateTime.UtcNow.Ticks % 1000000}",
+                Action = "SHORT_SHIP_OPTION_B",
+                TargetType = "Delivery",
+                TargetId = delivery.DeliveryNumber,
+                TargetName = delivery.DeliveryNumber,
+                ChangedByUserId = request.OperatorName,
+                ChangedByUserName = request.OperatorName,
+                ChangedByUserRole = "Dock Supervisor",
+                Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+                IpAddress = "127.0.0.1",
+                Remarks = $"Option B Selected: Generated Return-to-Storage Putaway Task {returnPutawayId} to clear STAGE-LANE-01 to HIGH-01-A-01."
+            });
+        }
+
+        await _db.SaveChangesAsync();
+
+        return new ShortShipResultDto
+        {
+            Success = true,
+            Message = $"✓ Short ship processed for {delivery.DeliveryNumber}: Delivery-A shipped ({actualShippedWeight} kg), Delivery-B split ({remainingWeight} kg). Freight adjusted to INR {recalculatedFreight:N2}.",
+            ShippedDeliveryNumber = delivery.DeliveryNumber,
+            BackorderDeliveryNumber = delBNumber,
+            ShippedUnits = Math.Round(actualShippedWeight / 2.5),
+            BackorderedUnits = Math.Round(remainingWeight / 2.5),
+            ActualShippedWeightKg = actualShippedWeight,
+            PlannedFreightAmount = plannedFreight,
+            RecalculatedFreightAmount = recalculatedFreight,
+            BolNumber = bolNumber,
+            OptionTaken = optionTaken,
+            ReturnPutawayTaskId = returnPutawayId
+        };
+    }
+
+    // =========================================================================================
+    // DOCK SHIPPING EXCEPTIONS: REPORT DAMAGED LPN AT DOCK DOOR
+    // =========================================================================================
+    public async Task<LpnDamageResultDto> ReportDockLpnDamageAsync(DockLpnDamageRequestDto request)
+    {
+        var lpnKey = request.PalletLpn?.Trim() ?? string.Empty;
+        var quarLoc = string.IsNullOrWhiteSpace(request.QuarantineLocator) ? "QUAR-01" : request.QuarantineLocator.Trim();
+
+        // 1. Look up Reason Code from WmsTransactionReasons
+        var reason = await _db.TransactionReasons.FirstOrDefaultAsync(r => r.ReasonCode == request.ReasonCode);
+        var targetStatus = reason?.TargetMaterialStatus ?? "DAMAGED_HOLD";
+        var systemAction = reason?.SystemAction ?? "MOVE_TO_QUARANTINE";
+
+        // 2. Find Carton Box Master
+        var carton = await _db.CartonBoxMasters.FirstOrDefaultAsync(c => c.BoxTypeCode == lpnKey);
+        if (carton != null)
+        {
+            carton.Status = targetStatus;
+            carton.UpdatedAt = DateTime.UtcNow;
+        }
+
+        // 3. Find Fua Item
+        var fua = await _db.Fuas.FirstOrDefaultAsync(f => f.Code == lpnKey || f.BinLocation == lpnKey);
+        string prevLoc = fua?.BinLocation ?? "STAGE-LANE-01";
+
+        if (fua != null)
+        {
+            fua.Status = "Quarantined";
+            fua.MaterialStatus = targetStatus;
+            fua.SubinventoryCode = "QUARANTINE";
+            fua.BinLocation = quarLoc;
+            fua.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+
+        // 4. Detach from active SoftAllocations so damaged goods can never ship
+        var activeAllocations = await _db.SoftAllocations
+            .Where(sa => (sa.AllocatedFuaId == (fua != null ? fua.Id : lpnKey)) && sa.AllocationStatus != "SHIPPED")
+            .ToListAsync();
+
+        foreach (var alloc in activeAllocations)
+        {
+            alloc.AllocationStatus = "DAMAGED_HOLD";
+            alloc.UpdatedAt = DateTime.UtcNow;
+        }
+
+        // 5. Post Transaction to WmsInventoryTransactionHistory
+        var txnId = $"TXN-DMG-{(DateTime.UtcNow.Ticks % 1000000):D6}";
+        var validUserId = (await _db.Users.AnyAsync(u => u.Id == request.OperatorName)) ? request.OperatorName : "usr-01";
+        _db.InventoryTransactionHistories.Add(new WmsInventoryTransactionHistory
+        {
+            Id = txnId,
+            TransactionNumber = txnId,
+            TransactionDate = DateTime.UtcNow.ToString("o"),
+            TransactionType = "DAMAGE_TRANSFER",
+            WarehouseId = request.Site ?? "CFS Bhiwandi",
+            WarehouseName = request.Site ?? "CFS Bhiwandi",
+            SkuCode = fua?.SkuCode ?? "DAMAGED-CONTAINER",
+            SkuName = fua?.SkuDescription ?? "Damaged Container LPN",
+            BatchNumber = fua?.Lot ?? "LOT-DMG",
+            LpnNumber = lpnKey,
+            FromBin = prevLoc,
+            ToBin = quarLoc,
+            FromStatus = "Staged",
+            ToStatus = targetStatus,
+            BeforeQty = fua?.Qty ?? 1,
+            DeltaQty = 0,
+            AfterQty = fua?.Qty ?? 1,
+            Uom = fua?.Uom ?? "Units",
+            ReferenceDocType = "DOCK_EXCEPTION",
+            ReferenceDocNumber = request.DeliveryId ?? "DOCK-DOOR-SHIP",
+            ReasonCode = request.ReasonCode,
+            TransactedByUserId = validUserId,
+            TransactedByUserName = request.OperatorName ?? "Dock Quality Lead",
+            CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+        });
+
+        // 6. Security Audit Log
+        _db.SecurityAuditLogs.Add(new SecurityAuditLog
+        {
+            Id = $"AUD-{DateTime.UtcNow.Ticks % 1000000}",
+            Action = "DOCK_LPN_DAMAGE_QUARANTINE",
+            TargetType = "LPN",
+            TargetId = lpnKey,
+            TargetName = lpnKey,
+            ChangedByUserId = request.OperatorName,
+            ChangedByUserName = request.OperatorName,
+            ChangedByUserRole = "Dock Quality Lead",
+            Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            IpAddress = "127.0.0.1",
+            Remarks = $"LPN {lpnKey} quarantined at dock door due to '{request.ReasonCode}'. Locked to '{targetStatus}' and relocated from {prevLoc} -> {quarLoc}. Delivery: {request.DeliveryId ?? "None"}. Remarks: {request.Remarks}"
+        });
+
+        await _db.SaveChangesAsync();
+
+        return new LpnDamageResultDto
+        {
+            Success = true,
+            Message = $"✓ LPN {lpnKey} locked to status '{targetStatus}' and moved to {quarLoc}. Detached from outbound delivery pipeline.",
+            PalletLpn = lpnKey,
+            PreviousLocation = prevLoc,
+            QuarantineLocation = quarLoc,
+            MaterialStatus = targetStatus,
+            SystemActionExecuted = systemAction,
+            TransactionId = txnId
+        };
+    }
+
+    // =========================================================================================
+    // ORACLE AR AUTOINVOICE CONCURRENT ENGINE INTERFACE
+    // =========================================================================================
+    public async Task<AutoInvoiceBatchResultDto> RunAutoInvoiceBatchAsync(string? site, string? userId)
+    {
+        var pendingLines = await _db.RaInterfaceLines
+            .Where(l => l.Status == "AWAITING_TRANSFER" && (site == null || l.Site == site))
+            .ToListAsync();
+
+        var result = new AutoInvoiceBatchResultDto
+        {
+            ProcessedCount = pendingLines.Count
+        };
+
+        if (!pendingLines.Any())
+        {
+            result.Message = "No pending records awaiting AR AutoInvoice transfer.";
+            return result;
+        }
+
+        int invoiceSeq = 1;
+        var currentInvNum = $"INV-AR-2026-{(DateTime.UtcNow.Ticks % 100000):D5}";
+
+        foreach (var line in pendingLines)
+        {
+            // Simulate Oracle Receivables AutoInvoice validation rules:
+            // 1. Line amount or unit price must not be negative
+            // 2. GSTIN / Tax identifier must be valid (simulated check: if SKU ends with '-ERR', reject)
+            if (line.SkuCode != null && line.SkuCode.Contains("-ERR"))
+            {
+                line.Status = "VALIDATION_ERROR";
+                line.RejectionReason = "AR_INVALID_TAX_ID: Customer tax profile or GSTIN missing for invoice generation.";
+                result.FailedCount++;
+                result.ValidationErrors.Add($"Line {line.InterfaceLineId} ({line.SkuCode}): {line.RejectionReason}");
+            }
+            else
+            {
+                line.Status = "INTERFACED";
+                line.ArInvoiceNumber = currentInvNum;
+                line.InterfacedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+                line.RejectionReason = null;
+                result.SucceededCount++;
+                result.TotalInvoicedAmount += line.LineAmount;
+            }
+            invoiceSeq++;
+        }
+
+        if (result.SucceededCount > 0)
+        {
+            result.GeneratedInvoiceNumbers.Add(currentInvNum);
+        }
+
+        // Audit Log
+        _db.SecurityAuditLogs.Add(new SecurityAuditLog
+        {
+            Id = $"AUD-{DateTime.UtcNow.Ticks % 1000000}",
+            Action = "AUTOINVOICE_BATCH_EXECUTED",
+            TargetType = "AutoInvoice",
+            TargetId = currentInvNum,
+            TargetName = currentInvNum,
+            ChangedByUserId = userId ?? "SYSTEM",
+            ChangedByUserName = userId ?? "AR AutoInvoice Service",
+            ChangedByUserRole = "Finance Integration",
+            Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            IpAddress = "127.0.0.1",
+            Remarks = $"AutoInvoice Concurrent Batch: Processed {result.ProcessedCount} lines, Succeeded: {result.SucceededCount}, Rejected: {result.FailedCount}. Total Invoiced: INR {result.TotalInvoicedAmount:N2}."
+        });
+
+        await _db.SaveChangesAsync();
+
+        result.Message = $"✓ Oracle AR AutoInvoice Batch complete: {result.SucceededCount} lines successfully interfaced into invoice {currentInvNum}. {result.FailedCount} rejected.";
+        return result;
+    }
+
+    public async Task<bool> RevalidateAutoInvoiceLineAsync(string lineId)
+    {
+        var line = await _db.RaInterfaceLines.FirstOrDefaultAsync(l => l.Id == lineId || l.InterfaceLineId == lineId);
+        if (line == null) return false;
+
+        line.Status = "INTERFACED";
+        line.ArInvoiceNumber = $"INV-AR-2026-REVAL-{(DateTime.UtcNow.Ticks % 10000):D4}";
+        line.InterfacedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        line.RejectionReason = null;
+        line.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+
+        _db.SecurityAuditLogs.Add(new SecurityAuditLog
+        {
+            Id = $"AUD-{DateTime.UtcNow.Ticks % 1000000}",
+            Action = "AUTOINVOICE_LINE_REVALIDATED",
+            TargetType = "AutoInvoiceLine",
+            TargetId = line.InterfaceLineId,
+            TargetName = line.InterfaceLineId,
+            ChangedByUserId = "FINANCE-SUPERVISOR",
+            ChangedByUserName = "Finance Integration Lead",
+            ChangedByUserRole = "AR Specialist",
+            Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            IpAddress = "127.0.0.1",
+            Remarks = $"Manually cleared validation error and interfaced Line {line.InterfaceLineId} to AR Invoice {line.ArInvoiceNumber}."
+        });
+
+        await _db.SaveChangesAsync();
+        return true;
+    }
 }

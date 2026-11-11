@@ -5,6 +5,7 @@ import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit, HostListener } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { TransportCompany, DriverItem, EquipmentItem, SiteName } from '../../core/models/wms.types';
+import { isValidPhone, isValidDriverLicense } from '../../core/utils/validation.utils';
 
 @Component({
   selector: 'app-transport-drivers',
@@ -28,41 +29,79 @@ export class TransportDriversComponent implements OnInit {
 
   // Machinery Search, Filter & Sort State
   equipSearchTerm = '';
-  equipStatusFilter: 'ALL' | 'Active' | 'Maintenance' | 'Inactive' = 'ALL';
+  equipStatusFilter: string = 'ALL';
   equipTypeFilter = 'ALL';
+  equipWarehouseFilter = 'ALL';
   equipSortColumn: string = 'code';
   equipSortDirection: 'asc' | 'desc' = 'asc';
   showEquipFilterPopover = false;
 
+  // Equipment Modal Form State
+  equipMakeModel = '';
+  equipWarehouseCode = 'WH-BHW';
+  equipEngineHours: number | null = null;
+  equipServiceIntervalHrs: number | null = null;
+  equipLastServiceDate = '';
+  equipHoursToNextService: number | null = null;
+  equipVoltageV: number | null = null;
+  equipPowerSource = '';
+  equipBatteryPct: number | null = null;
+  equipTelematicsId = '';
+  equipBleTag = '';
+
   // Carriers Search, Filter & Sort
   transportSearchTerm = '';
   transportStatusFilter: 'ALL' | 'Active' | 'Inactive' = 'ALL';
+  transportStateFilter = 'ALL';
+  transportServiceFilter = 'ALL';
+  transportCargoFilter = 'ALL';
+  transportApiFilter = 'ALL';
   showTransportFilterPopover = false;
-  transportSortColumn: string = 'name';
+  transportSortColumn: string = 'id';
   transportSortDirection: 'asc' | 'desc' = 'asc';
+
+  // Transporter Modal State
+  selectedTransport: TransportCompany | null = null;
+  showTransportModal = false;
+  transportId = '';
+  transportName = '';
+  transportGstin = '';
+  transportState = '';
+  transportServiceType = 'Reefer FTL';
+  transportCargoType = 'Third-Party Carrier';
+  transportApiIntegration = 'N';
+  transportPhone = '';
+  transportStatus: 'Active' | 'Inactive' = 'Active';
 
   // Drivers Search, Filter & Sort
   driverSearchTerm = '';
-  driverStatusFilter: 'ALL' | 'Active' | 'Inactive' = 'ALL';
+  driverStatusFilter: string = 'ALL';
   driverCompanyFilter = 'ALL';
   showDriverFilterPopover = false;
-  driverSortColumn: string = 'name';
+  driverSortColumn: string = 'id';
   driverSortDirection: 'asc' | 'desc' = 'asc';
 
   // Driver Modal State
   selectedDriver: DriverItem | null = null;
+  showDriverModal = false;
+  driverId = '';
   driverName = '';
   driverLicense = '';
   transportCompanyId = '';
+  driverLicenseExpiry = '';
+  driverHazmat = 'N';
+  driverMobile = '';
+  driverAppEnabled = 'Y';
+  driverStatus = 'Active';
 
   // Equipment Modal State
   selectedEquipment: EquipmentItem | null = null;
   showEquipModal = false;
   equipCode = '';
   equipName = '';
-  equipType: EquipmentItem['type'] = 'Reach Truck';
+  equipType: string = 'Forklift (Electric Counterbalance)';
   capacityKg = 1600;
-  equipStatus: 'Active' | 'Maintenance' | 'Inactive' = 'Active';
+  equipStatus: string = 'In Service';
   assignedOperator = '';
 
   constructor(private wmsService: WmsService) {}
@@ -78,7 +117,7 @@ export class TransportDriversComponent implements OnInit {
   }
 
   updateData(): void {
-    this.siteEquipments = this.wmsService.equipments.filter((e) => e.site === this.currentSite);
+    this.siteEquipments = this.wmsService.equipments;
   }
 
   @HostListener('document:click', ['$event'])
@@ -100,7 +139,7 @@ export class TransportDriversComponent implements OnInit {
     }
   }
 
-  setEquipStatusFilter(status: 'ALL' | 'Active' | 'Maintenance' | 'Inactive'): void {
+  setEquipStatusFilter(status: string): void {
     this.equipStatusFilter = status;
   }
 
@@ -108,32 +147,42 @@ export class TransportDriversComponent implements OnInit {
     this.equipTypeFilter = type;
   }
 
+  setEquipWarehouseFilter(wh: string): void {
+    this.equipWarehouseFilter = wh;
+  }
+
   resetEquipFilters(): void {
     this.equipStatusFilter = 'ALL';
     this.equipTypeFilter = 'ALL';
+    this.equipWarehouseFilter = 'ALL';
     this.equipSearchTerm = '';
   }
 
-  get activeEquipCount(): number {
-    return this.siteEquipments.filter((e) => e.status === 'Active').length;
+  get inServiceEquipCount(): number {
+    return this.siteEquipments.filter((e) => e.status && e.status.includes('In Service')).length;
   }
 
-  get maintenanceEquipCount(): number {
-    return this.siteEquipments.filter((e) => e.status === 'Maintenance').length;
+  get overdueEquipCount(): number {
+    return this.siteEquipments.filter((e) => (e.status && e.status.includes('Overdue')) || (e.hoursToNextService !== null && e.hoursToNextService !== undefined && e.hoursToNextService < 0)).length;
   }
 
-  get inactiveEquipCount(): number {
-    return this.siteEquipments.filter((e) => e.status === 'Inactive').length;
+  get chargingOrFaultEquipCount(): number {
+    return this.siteEquipments.filter((e) => e.status && (e.status.includes('Charging') || e.status.includes('Fault'))).length;
   }
 
   get uniqueEquipTypes(): string[] {
     return ['ALL', ...Array.from(new Set(this.siteEquipments.map((e) => e.type).filter(Boolean)))];
   }
 
+  get uniqueWarehouseCodes(): string[] {
+    return ['ALL', ...Array.from(new Set(this.siteEquipments.map((e) => e.warehouseCode).filter(Boolean) as string[]))];
+  }
+
   get activeEquipFiltersCount(): number {
     let count = 0;
     if (this.equipStatusFilter !== 'ALL') count++;
     if (this.equipTypeFilter !== 'ALL') count++;
+    if (this.equipWarehouseFilter !== 'ALL') count++;
     return count;
   }
 
@@ -148,6 +197,10 @@ export class TransportDriversComponent implements OnInit {
       list = list.filter((e) => e.type === this.equipTypeFilter);
     }
 
+    if (this.equipWarehouseFilter !== 'ALL') {
+      list = list.filter((e) => e.warehouseCode === this.equipWarehouseFilter || e.site?.includes(this.equipWarehouseFilter));
+    }
+
     if (this.equipSearchTerm.trim()) {
       const q = this.equipSearchTerm.toLowerCase();
       list = list.filter(
@@ -155,9 +208,12 @@ export class TransportDriversComponent implements OnInit {
           (e.code && e.code.toLowerCase().includes(q)) ||
           (e.name && e.name.toLowerCase().includes(q)) ||
           (e.type && e.type.toLowerCase().includes(q)) ||
-          (e.assignedOperator && e.assignedOperator.toLowerCase().includes(q)) ||
-          (e.status && e.status.toLowerCase().includes(q)) ||
-          (e.capacityKg && e.capacityKg.toString().includes(q))
+          (e.makeModel && e.makeModel.toLowerCase().includes(q)) ||
+          (e.warehouseCode && e.warehouseCode.toLowerCase().includes(q)) ||
+          (e.powerSource && e.powerSource.toLowerCase().includes(q)) ||
+          (e.telematicsId && e.telematicsId.toLowerCase().includes(q)) ||
+          (e.bleTag && e.bleTag.toLowerCase().includes(q)) ||
+          (e.status && e.status.toLowerCase().includes(q))
       );
     }
 
@@ -165,10 +221,12 @@ export class TransportDriversComponent implements OnInit {
       let valA: any = (a as any)[this.equipSortColumn] ?? '';
       let valB: any = (b as any)[this.equipSortColumn] ?? '';
 
-      if (typeof valA === 'string') {
-        valA = valA.toLowerCase();
-        valB = (valB as string).toLowerCase();
+      if (typeof valA === 'number' && typeof valB === 'number') {
+        return this.equipSortDirection === 'asc' ? valA - valB : valB - valA;
       }
+
+      valA = (valA || '').toString().toLowerCase();
+      valB = (valB || '').toString().toLowerCase();
 
       if (valA < valB) return this.equipSortDirection === 'asc' ? -1 : 1;
       if (valA > valB) return this.equipSortDirection === 'asc' ? 1 : -1;
@@ -203,13 +261,39 @@ export class TransportDriversComponent implements OnInit {
     this.transportStatusFilter = status;
   }
 
+  setTransportStateFilter(state: string): void {
+    this.transportStateFilter = state;
+  }
+
+  setTransportServiceFilter(service: string): void {
+    this.transportServiceFilter = service;
+  }
+
+  setTransportCargoFilter(cargo: string): void {
+    this.transportCargoFilter = cargo;
+  }
+
+  setTransportApiFilter(api: string): void {
+    this.transportApiFilter = api;
+  }
+
   resetTransportFilters(): void {
     this.transportStatusFilter = 'ALL';
+    this.transportStateFilter = 'ALL';
+    this.transportServiceFilter = 'ALL';
+    this.transportCargoFilter = 'ALL';
+    this.transportApiFilter = 'ALL';
     this.transportSearchTerm = '';
   }
 
   get activeTransportFiltersCount(): number {
-    return this.transportStatusFilter !== 'ALL' ? 1 : 0;
+    let count = 0;
+    if (this.transportStatusFilter !== 'ALL') count++;
+    if (this.transportStateFilter !== 'ALL') count++;
+    if (this.transportServiceFilter !== 'ALL') count++;
+    if (this.transportCargoFilter !== 'ALL') count++;
+    if (this.transportApiFilter !== 'ALL') count++;
+    return count;
   }
 
   get activeTransportsCount(): number {
@@ -220,6 +304,18 @@ export class TransportDriversComponent implements OnInit {
     return this.transports.filter((t) => t.status === 'Inactive').length;
   }
 
+  get uniqueTransportStates(): string[] {
+    return ['ALL', ...Array.from(new Set(this.transports.map((t) => t.state).filter(Boolean))) as string[]];
+  }
+
+  get uniqueTransportServices(): string[] {
+    return ['ALL', ...Array.from(new Set(this.transports.map((t) => t.serviceType).filter(Boolean))) as string[]];
+  }
+
+  get uniqueTransportCargoTypes(): string[] {
+    return ['ALL', ...Array.from(new Set(this.transports.map((t) => t.cargoTransportType).filter(Boolean))) as string[]];
+  }
+
   get filteredTransports(): TransportCompany[] {
     let list = [...this.transports];
 
@@ -227,12 +323,37 @@ export class TransportDriversComponent implements OnInit {
       list = list.filter((t) => t.status === this.transportStatusFilter);
     }
 
+    if (this.transportStateFilter !== 'ALL') {
+      list = list.filter((t) => t.state === this.transportStateFilter);
+    }
+
+    if (this.transportServiceFilter !== 'ALL') {
+      list = list.filter((t) => t.serviceType === this.transportServiceFilter);
+    }
+
+    if (this.transportCargoFilter !== 'ALL') {
+      list = list.filter((t) => t.cargoTransportType === this.transportCargoFilter);
+    }
+
+    if (this.transportApiFilter !== 'ALL') {
+      if (this.transportApiFilter === 'API_ENABLED') {
+        list = list.filter((t) => t.apiIntegration && t.apiIntegration !== 'N');
+      } else if (this.transportApiFilter === 'NO_API') {
+        list = list.filter((t) => !t.apiIntegration || t.apiIntegration === 'N');
+      }
+    }
+
     if (this.transportSearchTerm.trim()) {
       const q = this.transportSearchTerm.toLowerCase();
       list = list.filter(
         (t) =>
+          (t.id && t.id.toLowerCase().includes(q)) ||
           (t.name && t.name.toLowerCase().includes(q)) ||
           (t.gstin && t.gstin.toLowerCase().includes(q)) ||
+          ((t as any).state && (t as any).state.toLowerCase().includes(q)) ||
+          ((t as any).serviceType && (t as any).serviceType.toLowerCase().includes(q)) ||
+          ((t as any).cargoTransportType && (t as any).cargoTransportType.toLowerCase().includes(q)) ||
+          ((t as any).apiIntegration && (t as any).apiIntegration.toLowerCase().includes(q)) ||
           (t.phone && t.phone.toLowerCase().includes(q)) ||
           (t.status && t.status.toLowerCase().includes(q))
       );
@@ -251,6 +372,72 @@ export class TransportDriversComponent implements OnInit {
       if (valA > valB) return this.transportSortDirection === 'asc' ? 1 : -1;
       return 0;
     });
+  }
+
+  // --- Transporter Modal Operations ---
+  openAddTransport(): void {
+    this.selectedTransport = null;
+    const nextNum = this.transports.length + 1;
+    this.transportId = `TR${String(nextNum).padStart(3, '0')}`;
+    this.transportName = '';
+    this.transportGstin = '';
+    this.transportState = 'Maharashtra';
+    this.transportServiceType = 'Reefer FTL';
+    this.transportCargoType = 'Third-Party Carrier';
+    this.transportApiIntegration = 'N';
+    this.transportPhone = '';
+    this.transportStatus = 'Active';
+    this.showTransportModal = true;
+  }
+
+  openEditTransport(t: TransportCompany): void {
+    this.selectedTransport = t;
+    this.transportId = t.id;
+    this.transportName = t.name;
+    this.transportGstin = t.gstin;
+    this.transportState = t.state || '';
+    this.transportServiceType = t.serviceType || 'Reefer FTL';
+    this.transportCargoType = t.cargoTransportType || 'Third-Party Carrier';
+    this.transportApiIntegration = t.apiIntegration || 'N';
+    this.transportPhone = t.phone || '';
+    this.transportStatus = (t.status as 'Active' | 'Inactive') || 'Active';
+    this.showTransportModal = true;
+  }
+
+  onSaveTransport(): void {
+    if (!this.transportName.trim()) {
+      alert('Transporter Name is required.');
+      return;
+    }
+    if (this.transportPhone && this.transportPhone.trim() && !isValidPhone(this.transportPhone)) {
+      alert("Reject: 'Invalid phone number'");
+      return;
+    }
+
+    const payload: TransportCompany = {
+      id: this.transportId,
+      name: this.transportName.trim(),
+      gstin: this.transportGstin.trim(),
+      state: this.transportState.trim(),
+      serviceType: this.transportServiceType,
+      cargoTransportType: this.transportCargoType,
+      apiIntegration: this.transportApiIntegration.trim(),
+      phone: this.transportPhone.trim(),
+      status: this.transportStatus,
+    };
+
+    if (this.selectedTransport) {
+      this.wmsService.updateTransport(payload);
+    } else {
+      this.wmsService.addTransport(payload);
+    }
+    this.showTransportModal = false;
+  }
+
+  onDeleteTransport(id: string): void {
+    if (confirm(`Are you sure you want to delete transporter ${id}?`)) {
+      this.wmsService.deleteTransport(id);
+    }
   }
 
   toggleTransportSort(column: string): void {
@@ -331,9 +518,15 @@ export class TransportDriversComponent implements OnInit {
       const q = this.driverSearchTerm.toLowerCase();
       list = list.filter(
         (d) =>
+          (d.id && d.id.toLowerCase().includes(q)) ||
           (d.name && d.name.toLowerCase().includes(q)) ||
           (d.license && d.license.toLowerCase().includes(q)) ||
+          (d.transportCompanyId && d.transportCompanyId.toLowerCase().includes(q)) ||
           (d.transportCompanyName && d.transportCompanyName.toLowerCase().includes(q)) ||
+          (d.licenseExpiry && d.licenseExpiry.toLowerCase().includes(q)) ||
+          (d.hazmatEndorsement && d.hazmatEndorsement.toLowerCase().includes(q)) ||
+          (d.mobile && d.mobile.toLowerCase().includes(q)) ||
+          (d.driverAppEnabled && d.driverAppEnabled.toLowerCase().includes(q)) ||
           (d.status && d.status.toLowerCase().includes(q))
       );
     }
@@ -368,29 +561,82 @@ export class TransportDriversComponent implements OnInit {
   }
 
   // Driver Handlers
+  openAddDriver(): void {
+    this.selectedDriver = null;
+    const nextNum = this.drivers.length + 1;
+    this.driverId = `DRV${String(nextNum).padStart(3, '0')}`;
+    this.driverName = '';
+    this.driverLicense = '';
+    this.transportCompanyId = this.transports.length > 0 ? this.transports[0].id : 'TR001';
+    this.driverLicenseExpiry = '31-Dec-2040';
+    this.driverHazmat = 'N';
+    this.driverMobile = '';
+    this.driverAppEnabled = 'Y';
+    this.driverStatus = 'Active';
+    this.showDriverModal = true;
+  }
+
   openEditDriver(driver: DriverItem): void {
     this.selectedDriver = driver;
+    this.driverId = driver.id;
     this.driverName = driver.name;
     this.driverLicense = driver.license;
-    this.transportCompanyId = driver.transportCompanyId;
+    this.transportCompanyId = driver.transportCompanyId || (this.transports.find(t => t.name === driver.transportCompanyName)?.id || '');
+    this.driverLicenseExpiry = driver.licenseExpiry || '';
+    this.driverHazmat = driver.hazmatEndorsement || 'N';
+    this.driverMobile = driver.mobile || '';
+    this.driverAppEnabled = driver.driverAppEnabled || 'Y';
+    this.driverStatus = driver.status || 'Active';
+    this.showDriverModal = true;
   }
 
   onSaveDriver(): void {
-    if (!this.selectedDriver) return;
+    if (!this.driverName.trim()) {
+      alert('Driver Name is required.');
+      return;
+    }
+    if (!this.driverLicense.trim()) {
+      alert('Driving License Number is required.');
+      return;
+    }
+    if (!isValidDriverLicense(this.driverLicense)) {
+      alert("Reject: 'Invalid Driving Licence format (e.g. MH0420240098765)'");
+      return;
+    }
+    if (this.driverMobile && this.driverMobile.trim() && !isValidPhone(this.driverMobile)) {
+      alert("Reject: 'Invalid mobile phone number'");
+      return;
+    }
+
     const transportObj = this.transports.find((t) => t.id === this.transportCompanyId);
-    this.wmsService.updateDriver({
-      ...this.selectedDriver,
-      name: this.driverName,
-      license: this.driverLicense,
+    const transportName = transportObj ? transportObj.name : (this.selectedDriver?.transportCompanyName || 'Bharat Cold Chain Logistics Pvt. Ltd.');
+
+    const payload: DriverItem = {
+      id: this.driverId,
+      name: this.driverName.trim(),
       transportCompanyId: this.transportCompanyId,
-      transportCompanyName: transportObj ? transportObj.name : this.selectedDriver.transportCompanyName,
-    });
+      transportCompanyName: transportName,
+      license: this.driverLicense.trim(),
+      licenseExpiry: this.driverLicenseExpiry.trim(),
+      hazmatEndorsement: this.driverHazmat,
+      mobile: this.driverMobile.trim(),
+      driverAppEnabled: this.driverAppEnabled,
+      status: this.driverStatus,
+    };
+
+    if (this.selectedDriver) {
+      this.wmsService.updateDriver(payload);
+    } else {
+      this.wmsService.addDriver(payload);
+    }
+    this.showDriverModal = false;
     this.selectedDriver = null;
   }
 
   onDeleteDriver(id: string): void {
     if (confirm('Are you sure you want to delete this registered driver?')) {
       this.wmsService.deleteDriver(id);
+      this.showDriverModal = false;
       this.selectedDriver = null;
     }
   }
@@ -398,21 +644,43 @@ export class TransportDriversComponent implements OnInit {
   // Equipment Handlers
   openAddEquipment(): void {
     this.selectedEquipment = null;
-    this.equipCode = `RT-0${this.siteEquipments.length + 1}`;
+    this.equipCode = `FL-${String(this.siteEquipments.length + 1).padStart(3, '0')}`;
     this.equipName = '';
-    this.equipType = 'Reach Truck';
-    this.capacityKg = 1600;
-    this.equipStatus = 'Active';
+    this.equipType = 'Forklift (Electric Counterbalance)';
+    this.equipMakeModel = '';
+    this.equipWarehouseCode = 'WH-BHW';
+    this.equipEngineHours = 100;
+    this.equipServiceIntervalHrs = 350;
+    this.equipLastServiceDate = '01-Jan-2027';
+    this.equipHoursToNextService = 250;
+    this.equipVoltageV = 48;
+    this.equipPowerSource = 'Li-ion 48V 560Ah';
+    this.equipBatteryPct = 90;
+    this.equipTelematicsId = `TLM-FL-${String(this.siteEquipments.length + 1).padStart(3, '0')}`;
+    this.equipBleTag = `BLE-M-${String(this.siteEquipments.length + 1).padStart(3, '0')}`;
+    this.capacityKg = 1800;
+    this.equipStatus = 'In Service';
     this.assignedOperator = '';
     this.showEquipModal = true;
   }
 
   openEditEquipment(equip: EquipmentItem): void {
     this.selectedEquipment = equip;
-    this.equipCode = equip.code;
+    this.equipCode = equip.code || equip.id;
     this.equipName = equip.name;
     this.equipType = equip.type;
-    this.capacityKg = equip.capacityKg;
+    this.equipMakeModel = equip.makeModel || equip.name;
+    this.equipWarehouseCode = equip.warehouseCode || 'WH-BHW';
+    this.equipEngineHours = equip.engineHours ?? null;
+    this.equipServiceIntervalHrs = equip.serviceIntervalHrs ?? null;
+    this.equipLastServiceDate = equip.lastServiceDate || '';
+    this.equipHoursToNextService = equip.hoursToNextService ?? null;
+    this.equipVoltageV = equip.voltageV ?? null;
+    this.equipPowerSource = equip.powerSource || '';
+    this.equipBatteryPct = equip.batteryPct ?? null;
+    this.equipTelematicsId = equip.telematicsId || '';
+    this.equipBleTag = equip.bleTag || '';
+    this.capacityKg = equip.capacityKg || 0;
     this.equipStatus = equip.status;
     this.assignedOperator = equip.assignedOperator || '';
     this.showEquipModal = true;
@@ -423,21 +691,44 @@ export class TransportDriversComponent implements OnInit {
       this.wmsService.updateEquipment({
         ...this.selectedEquipment,
         code: this.equipCode,
-        name: this.equipName,
+        name: this.equipMakeModel || this.equipName,
         type: this.equipType,
+        makeModel: this.equipMakeModel,
+        warehouseCode: this.equipWarehouseCode,
+        engineHours: this.equipEngineHours,
+        serviceIntervalHrs: this.equipServiceIntervalHrs,
+        lastServiceDate: this.equipLastServiceDate,
+        hoursToNextService: this.equipHoursToNextService,
+        voltageV: this.equipVoltageV,
+        powerSource: this.equipPowerSource,
+        batteryPct: this.equipBatteryPct,
+        telematicsId: this.equipTelematicsId,
+        bleTag: this.equipBleTag,
         capacityKg: this.capacityKg,
         status: this.equipStatus,
         assignedOperator: this.assignedOperator,
       });
     } else {
       this.wmsService.addEquipment({
+        id: this.equipCode,
         code: this.equipCode,
-        name: this.equipName,
+        name: this.equipMakeModel || this.equipName,
         type: this.equipType,
+        makeModel: this.equipMakeModel,
+        warehouseCode: this.equipWarehouseCode,
+        engineHours: this.equipEngineHours,
+        serviceIntervalHrs: this.equipServiceIntervalHrs,
+        lastServiceDate: this.equipLastServiceDate,
+        hoursToNextService: this.equipHoursToNextService,
+        voltageV: this.equipVoltageV,
+        powerSource: this.equipPowerSource,
+        batteryPct: this.equipBatteryPct,
+        telematicsId: this.equipTelematicsId,
+        bleTag: this.equipBleTag,
         capacityKg: this.capacityKg,
         status: this.equipStatus,
         assignedOperator: this.assignedOperator,
-        site: this.currentSite,
+        site: this.equipWarehouseCode === 'WH-NDA' ? 'CFS Noida' : 'CFS Bhiwandi',
       });
     }
     this.showEquipModal = false;

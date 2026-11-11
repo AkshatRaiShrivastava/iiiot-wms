@@ -204,7 +204,8 @@
             </td>
             <td class="py-2.5 px-3.5 font-semibold text-slate-700 dark:text-slate-200">
               <div>{{ pt.waveId || 'WV-DIRECT' }}</div>
-              <div class="text-[11px] font-mono text-slate-400">{{ pt.orderId || 'Direct' }}</div>
+              <div class="text-[11px] font-mono text-slate-400">SO: {{ pt.soNo || pt.orderId || 'Direct' }} <span *ngIf="pt.soLine || pt.orderLineId" class="text-indigo-500 font-bold">#{{ pt.soLine || pt.orderLineId }}</span></div>
+              <div *ngIf="pt.warehouseCode" class="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">🏭 {{ pt.warehouseCode }}</div>
             </td>
             <td class="py-2.5 px-3.5">
               <div class="flex items-center gap-1.5">
@@ -212,12 +213,25 @@
                 <span [class]="'px-1.5 py-0.5 rounded text-[10px] font-bold ' + getPackagingBadgeClass(pt.packagingLevel)">
                   {{ pt.packagingLevel || 'Piece' }}
                 </span>
+                <span *ngIf="pt.uom" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  {{ pt.uom }}
+                </span>
               </div>
               <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ pt.skuDescription }}</div>
+              <div *ngIf="pt.lotNo || pt.expiryDate" class="text-[10px] font-mono text-amber-600 dark:text-amber-400 flex items-center gap-2 mt-0.5">
+                <span *ngIf="pt.lotNo">🏷️ Lot: {{ pt.lotNo }}</span>
+                <span *ngIf="pt.expiryDate">⏳ Exp: {{ pt.expiryDate }}</span>
+              </div>
             </td>
             <td class="py-2.5 px-3.5">
               <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider" [ngClass]="getEquipmentBadgeClass(pt.taskType)">
                 <span>⚙ {{ pt.taskType || 'CART' }}</span>
+              </div>
+              <div class="text-[10px] text-slate-600 dark:text-slate-300 font-semibold mt-0.5">
+                {{ pt.pickMethod || 'RF Scanner' }}
+              </div>
+              <div *ngIf="pt.serialCapture && (pt.serialCapture === 'Y' || pt.serialCapture === 'Yes')" class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 text-[9px] font-bold border border-purple-200 dark:border-purple-800">
+                ⚡ Serial Req
               </div>
               <div class="text-[10px] text-slate-400 mt-0.5" *ngIf="pt.requiredSkill">
                 Skill: {{ pt.requiredSkill }}
@@ -226,7 +240,7 @@
             <td class="py-2.5 px-3.5 font-bold text-slate-800 dark:text-slate-100">
               <ng-container *ngIf="pt.status === 'ShortComplete' || (pt.shortQty && pt.shortQty > 0); else standardQty">
                 <div>
-                  <span class="text-emerald-600 font-bold">{{ pt.confirmedQty || pt.pickedQty }} picked</span> / 
+                  <span class="text-emerald-600 font-bold">{{ pt.confirmedQty ?? pt.pickedQty ?? pt.qtyPicked ?? 0 }} picked</span> / 
                   <span class="text-rose-600 font-bold">{{ pt.shortQty }} short</span>
                 </div>
                 <div class="text-[10px] font-mono text-amber-600 dark:text-amber-400 flex items-center gap-1 mt-0.5">
@@ -234,13 +248,13 @@
                 </div>
               </ng-container>
               <ng-template #standardQty>
-                <span class="text-sm">{{ (pt.status === 'Complete' && !pt.confirmedQty && !pt.pickedQty) ? (pt.allocatedQty || pt.qty) : (pt.confirmedQty ?? pt.pickedQty ?? 0) }}</span> / <span>{{ pt.allocatedQty || pt.qty }}</span>
-                <span class="text-[11px] font-normal text-slate-500 ml-1">units</span>
+                <span class="text-sm">{{ (pt.status === 'Complete' && !pt.confirmedQty && !pt.pickedQty) ? (pt.qtyToPick ?? pt.allocatedQty ?? pt.qty) : (pt.confirmedQty ?? pt.pickedQty ?? pt.qtyPicked ?? 0) }}</span> / <span>{{ pt.qtyToPick ?? pt.allocatedQty ?? pt.qty }}</span>
+                <span class="text-[11px] font-normal text-slate-500 ml-1">{{ pt.uom || 'units' }}</span>
               </ng-template>
             </td>
             <td class="py-2.5 px-3.5">
-              <div class="font-bold text-rose-600 dark:text-rose-400 font-mono">{{ pt.fromLocation }}</div>
-              <div class="text-[10px] text-slate-500 font-mono">{{ pt.allocatedFuaId || 'LPN-AUTO' }}</div>
+              <div class="font-bold text-rose-600 dark:text-rose-400 font-mono">{{ pt.fromBin || pt.fromLocation }}</div>
+              <div class="text-[10px] text-slate-500 font-mono">{{ pt.fuaCode || pt.allocatedFuaId || 'LPN-AUTO' }}</div>
             </td>
             <td class="py-2.5 px-3.5 font-mono text-slate-600 dark:text-slate-300">
               <div>{{ pt.toLocation || 'STAGE-LANE-01' }}</div>
@@ -249,7 +263,9 @@
               </div>
             </td>
             <td class="py-2.5 px-3.5 text-slate-700 dark:text-slate-200 font-medium">
-              {{ pt.operatorName || 'Unassigned' }}
+              <div>{{ pt.operator || pt.operatorName || 'Unassigned' }}</div>
+              <div *ngIf="pt.startTime" class="text-[10px] text-slate-400 font-mono">Start: {{ pt.startTime }}</div>
+              <div *ngIf="pt.endTime" class="text-[10px] text-emerald-600 font-mono">End: {{ pt.endTime }}</div>
             </td>
             <td class="py-2.5 px-3.5">
               <p-tag
@@ -1079,6 +1095,14 @@
                   </td>
                   <td class="py-1.5 px-2.5 text-right">
                     <div class="inline-flex items-center gap-1 justify-end">
+                      <button
+                        type="button"
+                        (click)="onPrintSkuBarcode(it)"
+                        class="w-6 h-6 rounded bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs flex items-center justify-center cursor-pointer transition-colors"
+                        title="Print SKU Barcode / QR Tag"
+                      >
+                        <i class="pi pi-print text-[10px]"></i>
+                      </button>
                       <button
                         type="button"
                         (click)="onUnpackSingleUnit(it)"

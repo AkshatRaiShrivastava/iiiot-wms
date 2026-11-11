@@ -62,17 +62,61 @@ export const VALID_GST_STATE_CODES = new Set([
  * 1 char (Entity Number 1-9 or A-Z) + 'Z' (Default character) + 1 checksum char (alphanumeric).
  */
 export const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+export const GST_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/**
+ * Validates the 15th character checksum of an Indian GSTIN using ISO/IEC 7064 Mod 36,36 algorithm.
+ */
+export function isValidGstinChecksum(gstin: string | null | undefined): boolean {
+  if (!gstin) return false;
+  const upper = gstin.trim().toUpperCase();
+  if (upper.length !== 15) return false;
+  let factor = 1;
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const codePoint = GST_CHARS.indexOf(upper[i]);
+    if (codePoint === -1) return false;
+    let digit = factor * codePoint;
+    factor = factor === 2 ? 1 : 2;
+    digit = Math.floor(digit / 36) + (digit % 36);
+    sum += digit;
+  }
+  const remainder = sum % 36;
+  const checkCodePoint = (36 - remainder) % 36;
+  return GST_CHARS[checkCodePoint] === upper[14];
+}
 
 /**
  * Validates a 15-character Indian GSTIN.
- * Also checks that the first 2 digits correspond to an official state code (01-38).
+ * Checks format, valid state code (01-38), and ISO/IEC 7064 Mod 36,36 checksum.
  */
-export function isValidGstin(gstin: string | null | undefined): boolean {
+export function isValidGstin(gstin: string | null | undefined, enforceChecksum = false): boolean {
   if (!gstin) return false;
   const upper = gstin.trim().toUpperCase();
   if (!GSTIN_REGEX.test(upper)) return false;
   const stateCode = upper.substring(0, 2);
-  return VALID_GST_STATE_CODES.has(stateCode);
+  if (!VALID_GST_STATE_CODES.has(stateCode)) return false;
+  if (enforceChecksum && !isValidGstinChecksum(upper)) return false;
+  return true;
+}
+
+/**
+ * Returns a specific error message if GSTIN is invalid, or null if valid.
+ */
+export function getGstinValidationError(gstin: string | null | undefined): string | null {
+  if (!gstin || !gstin.trim()) return 'GSTIN is required.';
+  const upper = gstin.trim().toUpperCase();
+  if (upper.length !== 15 || !GSTIN_REGEX.test(upper)) {
+    return 'GSTIN must be 15 chars in valid format (e.g. 27AABCA1234B1Z5)';
+  }
+  const stateCode = upper.substring(0, 2);
+  if (!VALID_GST_STATE_CODES.has(stateCode)) {
+    return 'Unknown GST state code: First 2 digits must be between 01 and 38';
+  }
+  if (!isValidGstinChecksum(upper)) {
+    return 'Invalid GSTIN checksum: Checksum character does not match ISO 7064 algorithm';
+  }
+  return null;
 }
 
 /**
@@ -218,3 +262,73 @@ export function isValidShelfLifeDays(days: number | string | null | undefined, i
   if (isNaN(num)) return false;
   return Number.isInteger(num) && num >= 1;
 }
+
+// -------------------------------------------------------------
+// 4. Logistics, Carrier & Barcode Validation Standards
+// -------------------------------------------------------------
+
+/**
+ * Indian Driving Licence Regex:
+ * 2 uppercase state letters (e.g. MH, DL, UP) + 2 digits RTO code + optional space/hyphen +
+ * 4 digits issuance year (e.g. 2018-2026) or 11 digits number (total 15-16 chars).
+ * Valid examples: MH0420240098765, MH1220220055432, UP1420180076543
+ */
+export const DRIVER_LICENSE_REGEX = /^[A-Z]{2}[0-9]{2}[ -]?[0-9]{4}[ -]?[0-9]{7}$/;
+
+/**
+ * Validates Indian Driving Licence format.
+ */
+export function isValidDriverLicense(dl: string | null | undefined): boolean {
+  if (!dl) return false;
+  const clean = dl.trim().toUpperCase();
+  if (!DRIVER_LICENSE_REGEX.test(clean)) return false;
+  const stateCode = clean.substring(0, 2);
+  return VALID_VEHICLE_PREFIXES.has(stateCode);
+}
+
+/**
+ * Validates GS1 EAN-13 Barcode using Modulo-10 checksum algorithm.
+ */
+export function isValidEan13(ean: string | null | undefined): boolean {
+  if (!ean) return false;
+  const clean = ean.trim().replace(/[\s\-]/g, '');
+  if (!/^\d{13}$/.test(clean)) return false;
+  let sum = 0;
+  for (let i = 0; i < 12; i++) {
+    const digit = parseInt(clean[i], 10);
+    sum += (i % 2 === 0) ? digit * 1 : digit * 3;
+  }
+  const checkDigit = (10 - (sum % 10)) % 10;
+  return checkDigit === parseInt(clean[12], 10);
+}
+
+/**
+ * Validates GS1 SSCC-18 (Serial Shipping Container Code) using Modulo-10 check digit.
+ * Accepts with or without Application Identifier (00).
+ */
+export function isValidSscc18(sscc: string | null | undefined): boolean {
+  if (!sscc) return false;
+  let clean = sscc.trim().replace(/^\(00\)/, '').replace(/[\s\(\)\-]/g, '');
+  if (clean.length === 20 && clean.startsWith('00')) {
+    clean = clean.substring(2);
+  }
+  if (!/^\d{18}$/.test(clean)) return false;
+  let sum = 0;
+  let weight = 3;
+  for (let i = 16; i >= 0; i--) {
+    sum += parseInt(clean[i], 10) * weight;
+    weight = weight === 3 ? 1 : 3;
+  }
+  const checkDigit = (10 - (sum % 10)) % 10;
+  return checkDigit === parseInt(clean[17], 10);
+}
+
+/**
+ * Validates Pack Units per Case (> 0).
+ */
+export function isValidPackUnits(units: number | string | null | undefined): boolean {
+  if (units === null || units === undefined || units === '') return false;
+  const num = Number(units);
+  return !isNaN(num) && num > 0;
+}
+

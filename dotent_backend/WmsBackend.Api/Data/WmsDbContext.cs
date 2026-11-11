@@ -19,6 +19,7 @@ public class WmsDbContext : DbContext
     public DbSet<RoleMaster> Roles => Set<RoleMaster>();
     public DbSet<SkillMaster> Skills => Set<SkillMaster>();
     public DbSet<UserSkillMapping> UserSkills => Set<UserSkillMapping>();
+    public DbSet<EmployeeSkillItem> EmployeeSkills => Set<EmployeeSkillItem>();
     public DbSet<ClientCompany> Clients => Set<ClientCompany>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<SkuItem> Skus => Set<SkuItem>();
@@ -125,9 +126,37 @@ public class WmsDbContext : DbContext
     public DbSet<WmsCartonGroup> CartonGroups => Set<WmsCartonGroup>();
     public DbSet<WmsCartonizationRule> CartonizationRules => Set<WmsCartonizationRule>();
 
+    // Oracle WMS Shipping Exceptions, Reason Codes & AR AutoInvoice Interface
+    public DbSet<WmsTransactionReason> TransactionReasons => Set<WmsTransactionReason>();
+    public DbSet<WmsRaInterfaceLine> RaInterfaceLines => Set<WmsRaInterfaceLine>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<EmployeeSkillItem>(e =>
+        {
+            e.ToTable("EmployeeSkills");
+            e.HasKey(x => x.Id);
+        });
+
+        modelBuilder.Entity<EquipmentItem>(e =>
+        {
+            e.ToTable("Equipments");
+            e.HasKey(x => x.Id);
+        });
+
+        modelBuilder.Entity<PickTask>(e =>
+        {
+            e.ToTable("PickTasks");
+            e.HasKey(x => x.Id);
+        });
+
+        modelBuilder.Entity<DispatchItem>(e =>
+        {
+            e.ToTable("Dispatches");
+            e.HasKey(x => x.Id);
+        });
 
         modelBuilder.Entity<WmsTrip>(e =>
         {

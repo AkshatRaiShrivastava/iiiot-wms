@@ -7,6 +7,7 @@ import { WmsService } from '../../core/services/wms.service';
 import type { ClientCompany } from '../../core/models/wms.types';
 import {
   isValidGstin,
+  getGstinValidationError,
   isValidPan,
   isValidEmail,
   isValidPhone,
@@ -263,10 +264,11 @@ export class ClientCompaniesComponent implements OnInit {
     phone?: string;
   }): string | null {
     if (!data.name || !data.name.trim()) {
-      return 'Company Name is required.';
+      return "Reject: 'Company name required'";
     }
-    if (!data.gstin || !isValidGstin(data.gstin)) {
-      return 'Invalid GSTIN: Must be a 15-character valid Indian GSTIN (e.g. 27AAAAA9999A1Z5) with valid state code (01-38).';
+    const gstinErr = getGstinValidationError(data.gstin);
+    if (gstinErr) {
+      return `Reject: '${gstinErr}'`;
     }
     if (!data.pan || !isValidPan(data.pan)) {
       return 'Invalid PAN: Must be a 10-character alphanumeric PAN (e.g. AAAAA1111A).';
@@ -292,6 +294,15 @@ export class ClientCompaniesComponent implements OnInit {
     }
     if (this.newClient.name) {
       const code = this.newClient.clientCode?.trim() || this.generateClientCode(this.newClient.name);
+      const isDuplicate = this.clients.some(
+        (c) =>
+          c.id?.toUpperCase() === code.toUpperCase() ||
+          c.clientCode?.toUpperCase() === code.toUpperCase()
+      );
+      if (isDuplicate) {
+        this.validationError = `Reject: 'Client ID already exists' (${code})`;
+        return;
+      }
       this.wmsService.addClient({
         ...this.newClient,
         clientCode: code,

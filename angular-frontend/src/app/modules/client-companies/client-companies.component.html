@@ -239,7 +239,7 @@
           <tr *ngFor="let c of filteredClients" class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
             <td class="py-2.5 px-3.5 whitespace-nowrap">
               <span class="inline-block px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-600">{{ c.id }}</span>
-              <div *ngIf="c.clientCode" class="text-[10px] font-mono text-slate-400 mt-0.5">{{ c.clientCode }}</div>
+              <div *ngIf="c.clientCode && c.clientCode !== c.id" class="text-[10px] font-mono text-slate-400 mt-0.5">{{ c.clientCode }}</div>
             </td>
             <td class="py-2.5 px-3.5 text-xs font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">{{ c.name }}</td>
             <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ c.gstin }}</td>
@@ -360,6 +360,14 @@
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Business Type *</label>
             <select [(ngModel)]="newClient.businessType" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Frozen seafood & RTE">Frozen seafood & RTE</option>
+              <option value="Staples – rice, atta, sugar">Staples – rice, atta, sugar</option>
+              <option value="Pharma – vaccines, Rx, scheduled drugs">Pharma – vaccines, Rx, scheduled drugs</option>
+              <option value="Chilled dairy">Chilled dairy</option>
+              <option value="Industrial solvents – hazmat">Industrial solvents – hazmat</option>
+              <option value="D2C / marketplace eaches">D2C / marketplace eaches</option>
+              <option value="Reefer transport provider">Reefer transport provider</option>
+              <option value="Dry fruits (contract ended)">Dry fruits (contract ended)</option>
               <option value="Dairy & FMCG">Dairy & FMCG</option>
               <option value="E-Commerce & Retail">E-Commerce & Retail</option>
               <option value="Cold Chain 3PL">Cold Chain 3PL</option>
@@ -371,7 +379,12 @@
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Billing Model *</label>
             <select [(ngModel)]="newClient.billingModel" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Monthly Storage + Handling">Monthly Storage + Handling</option>
               <option value="Per Pallet / Day">Per Pallet / Day</option>
+              <option value="Per Pallet / Day + GDP surcharge">Per Pallet / Day + GDP surcharge</option>
+              <option value="Hazmat storage tariff">Hazmat storage tariff</option>
+              <option value="Per Order + Per Unit">Per Order + Per Unit</option>
+              <option value="—">—</option>
               <option value="Per Unit Picked">Per Unit Picked</option>
               <option value="CBM / Monthly">CBM / Monthly</option>
               <option value="Fixed Leased Area">Fixed Leased Area</option>
@@ -512,6 +525,14 @@
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Business Type</label>
             <select [(ngModel)]="editClientData.businessType" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Frozen seafood & RTE">Frozen seafood & RTE</option>
+              <option value="Staples – rice, atta, sugar">Staples – rice, atta, sugar</option>
+              <option value="Pharma – vaccines, Rx, scheduled drugs">Pharma – vaccines, Rx, scheduled drugs</option>
+              <option value="Chilled dairy">Chilled dairy</option>
+              <option value="Industrial solvents – hazmat">Industrial solvents – hazmat</option>
+              <option value="D2C / marketplace eaches">D2C / marketplace eaches</option>
+              <option value="Reefer transport provider">Reefer transport provider</option>
+              <option value="Dry fruits (contract ended)">Dry fruits (contract ended)</option>
               <option value="Dairy & FMCG">Dairy & FMCG</option>
               <option value="E-Commerce & Retail">E-Commerce & Retail</option>
               <option value="Cold Chain 3PL">Cold Chain 3PL</option>
@@ -541,7 +562,12 @@
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Billing Model</label>
             <select [(ngModel)]="editClientData.billingModel" class="w-full h-10 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Monthly Storage + Handling">Monthly Storage + Handling</option>
               <option value="Per Pallet / Day">Per Pallet / Day</option>
+              <option value="Per Pallet / Day + GDP surcharge">Per Pallet / Day + GDP surcharge</option>
+              <option value="Hazmat storage tariff">Hazmat storage tariff</option>
+              <option value="Per Order + Per Unit">Per Order + Per Unit</option>
+              <option value="—">—</option>
               <option value="Per Unit Picked">Per Unit Picked</option>
               <option value="CBM / Monthly">CBM / Monthly</option>
               <option value="Fixed Leased Area">Fixed Leased Area</option>

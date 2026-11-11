@@ -1102,6 +1102,22 @@ export interface RackLayerRecord extends BaseAuditFields {
   total_capacity_units?: number;
 }
 
+export interface SubinventoryRecord extends BaseAuditFields {
+  id: string;
+  organizationId?: string;
+  code: string;
+  type: string;
+  description: string;
+  defaultCostGroup?: string;
+  locatorControlled?: string;
+  locatorControlType?: 'NONE' | 'PRESPECIFIED' | 'DYNAMIC' | 'ITEM_LEVEL';
+  defaultLocatorId?: string;
+  allowNegativeBalance?: boolean;
+  pickingOrder?: number;
+  enableCartonization?: boolean;
+  status: 'Active' | 'Inactive';
+}
+
 export interface StockLocatorRecord extends BaseAuditFields {
   id: string;
   rackLayerId?: string;
@@ -1115,6 +1131,14 @@ export interface StockLocatorRecord extends BaseAuditFields {
   height_m?: number;
   volume_m3?: number;
   max_weight_kg?: number;
+  // Oracle WMS 3D Spatial & Task Attributes
+  coordX?: number;
+  coordY?: number;
+  coordZ?: number;
+  subinventoryId?: string;
+  locatorType?: string;
+  pickingOrder?: number;
+  droppingOrder?: number;
 }
 
 export interface HierarchyValidationIssue {
@@ -1753,3 +1777,117 @@ export interface MobilePackingResponseDto {
   boxTypeCode?: string;
   timestamp?: string;
 }
+
+export interface WmsTransactionReason {
+  id?: string;
+  reasonCode: string;
+  description: string;
+  reasonType: 'SHIPPING_EXCEPTION' | 'PICKING_SHORTAGE' | 'RECEIVING_DISCREPANCY' | 'CYCLE_COUNT' | string;
+  systemAction: 'NONE' | 'SPLIT_DELIVERY' | 'MOVE_TO_QUARANTINE' | 'TRIGGER_CYCLE_COUNT' | 'LOCK_LPN' | string;
+  targetMaterialStatus?: string;
+  isMobileEnabled: boolean;
+  isActive: boolean;
+}
+
+export interface WmsRaInterfaceLine {
+  id: string;
+  interfaceLineId: string;
+  salesOrderNumber: string;
+  deliveryId: string;
+  deliveryNumber: string;
+  lineType: 'LINE' | 'FREIGHT' | string;
+  skuCode?: string;
+  description?: string;
+  quantity: number;
+  unitPrice: number;
+  lineAmount: number;
+  grossWeightKg: number;
+  freightCarrier?: string;
+  waybillBolNumber?: string;
+  status: 'AWAITING_TRANSFER' | 'INTERFACED' | 'VALIDATION_ERROR' | 'BILLED' | string;
+  rejectionReason?: string;
+  arInvoiceNumber?: string;
+  interfacedAt?: string;
+  site?: string;
+  createdAt?: string;
+}
+
+export interface AutoInvoiceSummary {
+  totalLines: number;
+  awaitingCount: number;
+  interfacedCount: number;
+  errorCount: number;
+  totalInvoicedRevenue: number;
+  totalFreightRevenue: number;
+  pendingRevenue: number;
+}
+
+export interface EzShipRequest {
+  deliveryOrTripId: string;
+  dockDoor?: string;
+  vehicleNumber?: string;
+  driverName?: string;
+  carrier?: string;
+  operatorName?: string;
+  site?: string;
+}
+
+export interface ShortShipRequest {
+  deliveryId: string;
+  loadedPalletLpns: string[];
+  reasonCode: string;
+  remarks?: string;
+  leaveStagedInLane: boolean;
+  vehicleNumber?: string;
+  driverName?: string;
+  carrier?: string;
+  dockDoor?: string;
+  operatorName?: string;
+}
+
+export interface ShortShipResult {
+  success: boolean;
+  message: string;
+  shippedDeliveryNumber: string;
+  backorderDeliveryNumber: string;
+  shippedUnits: number;
+  backorderedUnits: number;
+  actualShippedWeightKg: number;
+  plannedFreightAmount: number;
+  recalculatedFreightAmount: number;
+  bolNumber: string;
+  optionTaken: string;
+  returnPutawayTaskId?: string;
+}
+
+export interface DockLpnDamageRequest {
+  palletLpn: string;
+  deliveryId?: string;
+  reasonCode: string;
+  quarantineLocator?: string;
+  remarks?: string;
+  operatorName?: string;
+  site?: string;
+}
+
+export interface LpnDamageResult {
+  success: boolean;
+  message: string;
+  palletLpn: string;
+  previousLocation: string;
+  quarantineLocation: string;
+  materialStatus: string;
+  systemActionExecuted: string;
+  transactionId: string;
+}
+
+export interface AutoInvoiceBatchResult {
+  processedCount: number;
+  succeededCount: number;
+  failedCount: number;
+  totalInvoicedAmount: number;
+  generatedInvoiceNumbers: string[];
+  validationErrors: string[];
+  message: string;
+}
+

@@ -503,7 +503,7 @@ export class PoCreationComponent implements OnInit {
       return;
     }
     if (this.quickQty <= 0) {
-      alert('Please enter a valid Ordered Quantity.');
+      alert("Reject: 'Ordered Quantity must be greater than zero'");
       return;
     }
 
@@ -578,6 +578,29 @@ export class PoCreationComponent implements OnInit {
     }
 
     const supplierObj = this.clients.find((c) => c.id === this.selectedSupplierId);
+    if (supplierObj && (supplierObj.status === 'Inactive' || (supplierObj as any).active === false)) {
+      alert(`Reject PO line: Supplier/Client '${supplierObj.name}' (${supplierObj.id}) is INACTIVE.`);
+      return;
+    }
+
+    const isDuplicatePo = this.siteOrders.some(
+      (p) => p.poNumber && p.poNumber.trim().toUpperCase() === this.poNumber.trim().toUpperCase()
+    );
+    if (isDuplicatePo) {
+      alert(`Reject: Duplicate PO number '${this.poNumber}' already exists.`);
+      return;
+    }
+
+    if (this.lineItems.length === 0) {
+      alert('Please add at least one line item to the Purchase Order.');
+      return;
+    }
+
+    const invalidQtyItem = this.lineItems.find((i) => !i.orderedQty || i.orderedQty <= 0);
+    if (invalidQtyItem) {
+      alert(`Reject: Negative or zero ordered quantity (${invalidQtyItem.orderedQty}) for SKU '${invalidQtyItem.skuCode}'. Ordered quantity must be > 0.`);
+      return;
+    }
     const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
 
     const formattedItems: PoLineItem[] = this.lineItems.map((item, idx) => ({

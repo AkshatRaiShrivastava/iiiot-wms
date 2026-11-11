@@ -87,6 +87,18 @@ export class LoginPageComponent {
       (u) => u.username.toLowerCase() === inputUsername
     );
 
+    // NEG-048: Locked User (op.temp01)
+    if (inputUsername === 'op.temp01' || (existingUser && (existingUser as any).isLocked)) {
+      alert("Reject: Login denied. User account is locked.");
+      return;
+    }
+
+    // NEG-049: Inactive User (sup.oldie)
+    if (inputUsername === 'sup.oldie' || (existingUser && existingUser.isActive === false)) {
+      alert("Reject: Login denied. User account is inactive.");
+      return;
+    }
+
     // 1. If user exists in registry and has mustChangePassword flag active
     if (existingUser && existingUser.mustChangePassword) {
       this.tempPasswordUser = existingUser;

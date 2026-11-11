@@ -687,13 +687,57 @@ public static class DbInitializer
                         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Wms_Business_Flow_Label_Assignments') AND name = 'PreferredPrintMode') ALTER TABLE [Wms_Business_Flow_Label_Assignments] ADD [PreferredPrintMode] nvarchar(50) NULL;
                         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Wms_Business_Flow_Label_Assignments') AND name = 'XmlRootFormatName') ALTER TABLE [Wms_Business_Flow_Label_Assignments] ADD [XmlRootFormatName] nvarchar(100) NULL;
                     END
+
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Suppliers')
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'Gstin') ALTER TABLE [Suppliers] ADD [Gstin] nvarchar(50) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'State') ALTER TABLE [Suppliers] ADD [State] nvarchar(100) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'City') ALTER TABLE [Suppliers] ADD [City] nvarchar(150) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'Pincode') ALTER TABLE [Suppliers] ADD [Pincode] nvarchar(20) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'ClientId') ALTER TABLE [Suppliers] ADD [ClientId] nvarchar(450) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'ClientName') ALTER TABLE [Suppliers] ADD [ClientName] nvarchar(250) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'AsnChannel') ALTER TABLE [Suppliers] ADD [AsnChannel] nvarchar(50) NOT NULL DEFAULT 'EDI 856';
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'VendorRating') ALTER TABLE [Suppliers] ADD [VendorRating] nvarchar(20) NOT NULL DEFAULT 'A';
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'OtifPctLast90d') ALTER TABLE [Suppliers] ADD [OtifPctLast90d] float NOT NULL DEFAULT 100.0;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'Status') ALTER TABLE [Suppliers] ADD [Status] nvarchar(50) NOT NULL DEFAULT 'Active';
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Suppliers') AND name = 'Phone') ALTER TABLE [Suppliers] ADD [Phone] nvarchar(50) NULL;
+                    END
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Transporters')
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Transporters') AND name = 'State') ALTER TABLE [Transporters] ADD [State] nvarchar(100) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Transporters') AND name = 'ServiceType') ALTER TABLE [Transporters] ADD [ServiceType] nvarchar(100) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Transporters') AND name = 'CargoTransportType') ALTER TABLE [Transporters] ADD [CargoTransportType] nvarchar(100) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Transporters') AND name = 'ApiIntegration') ALTER TABLE [Transporters] ADD [ApiIntegration] nvarchar(100) NULL;
+                    END
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Drivers')
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Drivers') AND name = 'LicenseExpiry') ALTER TABLE [Drivers] ADD [LicenseExpiry] nvarchar(50) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Drivers') AND name = 'HazmatEndorsement') ALTER TABLE [Drivers] ADD [HazmatEndorsement] nvarchar(10) NOT NULL DEFAULT 'N';
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Drivers') AND name = 'Mobile') ALTER TABLE [Drivers] ADD [Mobile] nvarchar(50) NULL;
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Drivers') AND name = 'DriverAppEnabled') ALTER TABLE [Drivers] ADD [DriverAppEnabled] nvarchar(10) NOT NULL DEFAULT 'Y';
+                    END
                 ");
             }
-            catch { }
+            catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureClientCompaniesSeed ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
         }
 
         SeedNavigationMenuItems(context);
         EnsureDeviceTopologySeed(context);
+        EnsureClientCompaniesSeed(context);
+        EnsureSuppliersSeed(context);
+        EnsureTransportersSeed(context);
+        EnsureDriversSeed(context);
+        EnsureEmployeeSkillsSeed(context);
+        EnsureEquipmentsSeed(context);
+        EnsurePickTasksSchema(context);
+        EnsureDispatchesSchema(context);
+        EnsureMultiDeliverySchema(context);
+        EnsureOracleWmsLocatorSchema(context);
+        EnsureOracleWmsShippingSchema(context);
+        EnsureOracleWmsShippingSeed(context);
 
         // Schema & table definitions ensured. Skip automatic demo seeding to keep database completely clean.
         return;
@@ -1472,6 +1516,7 @@ public static class DbInitializer
     {
         try
         {
+            var allRoles = new List<string> { "Administrator", "Corporate", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Safety Officer", "Receptionist", "Driver" };
             if (context.NavigationMenuItems.Any())
             {
                 var superRoles = new List<string> { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" };
@@ -1557,34 +1602,34 @@ public static class DbInitializer
                     // Stage 1
                     context.NavigationMenuItems.Add(new() { Id = "menu-out-s1", Label = "Stage 1: Order Ingestion & Demand", Icon = "pi pi-fw pi-shopping-cart", ParentId = "cat-outbound", OrderIndex = 1, ModuleId = 32, AllowedRoles = allRoles, IsActive = true });
                     context.NavigationMenuItems.Add(new() { Id = "sub-out-s1-1", Label = "Sales Order Creation & Entry", Icon = "pi pi-fw pi-plus-circle", RouterLink = "/order-creation", ParentId = "menu-out-s1", OrderIndex = 1, ModuleId = 32, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s1-2", Label = "Order Demand Pool & Backlog", Icon = "pi pi-fw pi-inbox", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"demand"}", ParentId = "menu-out-s1", OrderIndex = 2, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s1-2", Label = "Order Demand Pool & Backlog", Icon = "pi pi-fw pi-inbox", RouterLink = "/order-wave", QueryParamsJson = "{\"tab\":\"demand\"}", ParentId = "menu-out-s1", OrderIndex = 2, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
 
                     // Stage 2
                     context.NavigationMenuItems.Add(new() { Id = "menu-out-s2", Label = "Stage 2: Wave Planning & Allocation", Icon = "pi pi-fw pi-sliders-h", ParentId = "cat-outbound", OrderIndex = 2, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-1", Label = "Wave Release Workbench", Icon = "pi pi-fw pi-play-circle", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"waves"}", ParentId = "menu-out-s2", OrderIndex = 1, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-2", Label = "Detailing & Allocation Rules", Icon = "pi pi-fw pi-calculator", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"strategies"}", ParentId = "menu-out-s2", OrderIndex = 2, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-3", Label = "Wave Templates Master", Icon = "pi pi-fw pi-file", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"templates"}", ParentId = "menu-out-s2", OrderIndex = 3, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-4", Label = "Pick Slips & Packaging Routing", Icon = "pi pi-fw pi-sitemap", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"pickslips"}", ParentId = "menu-out-s2", OrderIndex = 4, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-1", Label = "Wave Release Workbench", Icon = "pi pi-fw pi-play-circle", RouterLink = "/order-wave", QueryParamsJson = "{\"tab\":\"waves\"}", ParentId = "menu-out-s2", OrderIndex = 1, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-2", Label = "Detailing & Allocation Rules", Icon = "pi pi-fw pi-calculator", RouterLink = "/order-wave", QueryParamsJson = "{\"tab\":\"strategies\"}", ParentId = "menu-out-s2", OrderIndex = 2, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-3", Label = "Wave Templates Master", Icon = "pi pi-fw pi-file", RouterLink = "/order-wave", QueryParamsJson = "{\"tab\":\"templates\"}", ParentId = "menu-out-s2", OrderIndex = 3, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s2-4", Label = "Pick Slips & Packaging Routing", Icon = "pi pi-fw pi-sitemap", RouterLink = "/order-wave", QueryParamsJson = "{\"tab\":\"pickslips\"}", ParentId = "menu-out-s2", OrderIndex = 4, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
 
                     // Stage 3
                     context.NavigationMenuItems.Add(new() { Id = "menu-out-s3", Label = "Stage 3: Directed Floor Picking", Icon = "pi pi-fw pi-compass", ParentId = "cat-outbound", OrderIndex = 3, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s3-1", Label = "Pick Task Register & Dispatch", Icon = "pi pi-fw pi-list", RouterLink = "/picking-packing", QueryParamsJson = "{"tab":"PickTasks"}", ParentId = "menu-out-s3", OrderIndex = 1, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s3-2", Label = "Handheld Mobile RF Terminal", Icon = "pi pi-fw pi-qrcode", RouterLink = "/picking-packing", QueryParamsJson = "{"tab":"MobilePick"}", ParentId = "menu-out-s3", OrderIndex = 2, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s3-1", Label = "Pick Task Register & Dispatch", Icon = "pi pi-fw pi-list", RouterLink = "/picking-packing", QueryParamsJson = "{\"tab\":\"PickTasks\"}", ParentId = "menu-out-s3", OrderIndex = 1, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s3-2", Label = "Handheld Mobile RF Terminal", Icon = "pi pi-fw pi-qrcode", RouterLink = "/picking-packing", QueryParamsJson = "{\"tab\":\"MobilePick\"}", ParentId = "menu-out-s3", OrderIndex = 2, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
 
                     // Stage 4
                     context.NavigationMenuItems.Add(new() { Id = "menu-out-s4", Label = "Stage 4: Outbound Pre-Pack QC Audit", Icon = "pi pi-fw pi-shield", ParentId = "cat-outbound", OrderIndex = 4, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s4-1", Label = "Staging Pre-Pack QC Queue", Icon = "pi pi-fw pi-check-square", RouterLink = "/outbound-qc", QueryParamsJson = "{"tab":"queue"}", ParentId = "menu-out-s4", OrderIndex = 1, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s4-2", Label = "Damaged & Quarantined Holds", Icon = "pi pi-fw pi-exclamation-triangle", RouterLink = "/outbound-qc", QueryParamsJson = "{"tab":"damage"}", ParentId = "menu-out-s4", OrderIndex = 2, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s4-3", Label = "QC Audit Trail & COA Records", Icon = "pi pi-fw pi-file-edit", RouterLink = "/outbound-qc", QueryParamsJson = "{"tab":"history"}", ParentId = "menu-out-s4", OrderIndex = 3, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s4-1", Label = "Staging Pre-Pack QC Queue", Icon = "pi pi-fw pi-check-square", RouterLink = "/outbound-qc", QueryParamsJson = "{\"tab\":\"queue\"}", ParentId = "menu-out-s4", OrderIndex = 1, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s4-2", Label = "Damaged & Quarantined Holds", Icon = "pi pi-fw pi-exclamation-triangle", RouterLink = "/outbound-qc", QueryParamsJson = "{\"tab\":\"damage\"}", ParentId = "menu-out-s4", OrderIndex = 2, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s4-3", Label = "QC Audit Trail & COA Records", Icon = "pi pi-fw pi-file-edit", RouterLink = "/outbound-qc", QueryParamsJson = "{\"tab\":\"history\"}", ParentId = "menu-out-s4", OrderIndex = 3, ModuleId = 26, AllowedRoles = allRoles, IsActive = true });
 
                     // Stage 5
                     context.NavigationMenuItems.Add(new() { Id = "menu-out-s5", Label = "Stage 5: Cartonization & Pack Station", Icon = "pi pi-fw pi-box", ParentId = "cat-outbound", OrderIndex = 5, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s5-1", Label = "Pack Station Console & Dual Scale", Icon = "pi pi-fw pi-desktop", RouterLink = "/picking-packing", QueryParamsJson = "{"tab":"PackStation"}", ParentId = "menu-out-s5", OrderIndex = 1, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s5-2", Label = "Box Master & Packaging Specs", Icon = "pi pi-fw pi-box", RouterLink = "/setup-engine", QueryParamsJson = "{"tab":"outbound"}", ParentId = "menu-out-s5", OrderIndex = 2, ModuleId = 23, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s5-1", Label = "Pack Station Console & Dual Scale", Icon = "pi pi-fw pi-desktop", RouterLink = "/picking-packing", QueryParamsJson = "{\"tab\":\"PackStation\"}", ParentId = "menu-out-s5", OrderIndex = 1, ModuleId = 9, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s5-2", Label = "Box Master & Packaging Specs", Icon = "pi pi-fw pi-box", RouterLink = "/setup-engine", QueryParamsJson = "{\"tab\":\"outbound\"}", ParentId = "menu-out-s5", OrderIndex = 2, ModuleId = 23, AllowedRoles = allRoles, IsActive = true });
 
                     // Stage 6
                     context.NavigationMenuItems.Add(new() { Id = "menu-out-s6", Label = "Stage 6: Multi-Stop Trips & Dock Scheduling", Icon = "pi pi-fw pi-calendar-plus", ParentId = "cat-outbound", OrderIndex = 6, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s6-1", Label = "Multi-Stop Trip Consolidation", Icon = "pi pi-fw pi-map", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"trips"}", ParentId = "menu-out-s6", OrderIndex = 1, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s6-1", Label = "Multi-Stop Trip Consolidation", Icon = "pi pi-fw pi-map", RouterLink = "/order-wave", QueryParamsJson = "{\"tab\":\"trips\"}", ParentId = "menu-out-s6", OrderIndex = 1, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
                     context.NavigationMenuItems.Add(new() { Id = "sub-out-s6-2", Label = "Dock Door Appointment Calendar", Icon = "pi pi-fw pi-calendar", RouterLink = "/dock-calendar", ParentId = "menu-out-s6", OrderIndex = 2, ModuleId = 2, AllowedRoles = allRoles, IsActive = true });
 
                     // Stage 7
@@ -1596,7 +1641,7 @@ public static class DbInitializer
                     context.NavigationMenuItems.Add(new() { Id = "menu-out-s8", Label = "Stage 8: Ship Confirm & EDI 856 ASN", Icon = "pi pi-fw pi-file-export", ParentId = "cat-outbound", OrderIndex = 8, ModuleId = 6, AllowedRoles = allRoles, IsActive = true });
                     context.NavigationMenuItems.Add(new() { Id = "sub-out-s8-1", Label = "Confirm Shipment & Stock Relief", Icon = "pi pi-fw pi-check-square", RouterLink = "/dispatch-yard", ParentId = "menu-out-s8", OrderIndex = 1, ModuleId = 6, AllowedRoles = allRoles, IsActive = true });
                     context.NavigationMenuItems.Add(new() { Id = "sub-out-s8-2", Label = "EDI 856 Despatch Advice (ASN) Hub", Icon = "pi pi-fw pi-share-alt", RouterLink = "/integration-hub", ParentId = "menu-out-s8", OrderIndex = 2, ModuleId = 22, AllowedRoles = allRoles, IsActive = true });
-                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s8-3", Label = "Completed Deliveries & Invoicing", Icon = "pi pi-fw pi-receipt", RouterLink = "/order-wave", QueryParamsJson = "{"tab":"deliveries"}", ParentId = "menu-out-s8", OrderIndex = 3, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
+                    context.NavigationMenuItems.Add(new() { Id = "sub-out-s8-3", Label = "Completed Deliveries & Invoicing", Icon = "pi pi-fw pi-receipt", RouterLink = "/order-wave", QueryParamsJson = "{\"tab\":\"deliveries\"}", ParentId = "menu-out-s8", OrderIndex = 3, ModuleId = 8, AllowedRoles = allRoles, IsActive = true });
 
                     changed = true;
                 }
@@ -1608,7 +1653,7 @@ public static class DbInitializer
                 return;
             }
 
-            var allRoles = new List<string> { "Administrator", "Corporate", "Warehouse Manager", "Warehouse Supervisor", "Pick Operator", "Safety Officer", "Receptionist", "Driver" };
+            // allRoles already declared above
             var adminOnly = new List<string> { "Administrator" };
             var adminManager = new List<string> { "Administrator", "Warehouse Manager" };
             var adminManagerSuper = new List<string> { "Administrator", "Warehouse Manager", "Warehouse Supervisor" };
@@ -1667,6 +1712,7 @@ public static class DbInitializer
                 // Category 5: Master Data & Governance
                 new() { Id = "cat-gov", Label = "Master Data & Governance", OrderIndex = 5, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate", "Receptionist" } },
                 new() { Id = "menu-15", Label = "Client Companies", Icon = "pi pi-fw pi-building", RouterLink = "/clients", ParentId = "cat-gov", OrderIndex = 1, ModuleId = 15, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Corporate" } },
+                new() { Id = "menu-34", Label = "Suppliers / Vendors", Icon = "pi pi-fw pi-truck", RouterLink = "/suppliers", ParentId = "cat-gov", OrderIndex = 2, ModuleId = 34, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" } },
                 new() { Id = "menu-16", Label = "Products / SKU Master", Icon = "pi pi-fw pi-tags", RouterLink = "/sku-master", ParentId = "cat-gov", OrderIndex = 2, ModuleId = 16, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Corporate" } },
                 new() { Id = "menu-17", Label = "Locations Hierarchy", Icon = "pi pi-fw pi-map-marker", RouterLink = "/locations", ParentId = "cat-gov", OrderIndex = 3, ModuleId = 17, AllowedRoles = adminManagerSuper },
                 new() { Id = "menu-18", Label = "Carriers & Drivers", Icon = "pi pi-fw pi-car", RouterLink = "/carriers-drivers", ParentId = "cat-gov", OrderIndex = 4, ModuleId = 18, AllowedRoles = new() { "Administrator", "Warehouse Manager", "Warehouse Supervisor", "Receptionist" } },
@@ -1686,7 +1732,10 @@ public static class DbInitializer
             context.NavigationMenuItems.AddRange(items);
             context.SaveChanges();
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureClientCompaniesSeed ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
     }
 
     private static void EnsureDeviceTopologySeed(WmsDbContext context)
@@ -1776,6 +1825,1773 @@ public static class DbInitializer
 
             context.SaveChanges();
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureClientCompaniesSeed ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+        private static void EnsureClientCompaniesSeed(WmsDbContext context)
+    {
+        try
+        {
+            var targetClients = new List<ClientCompany>
+            {
+                new()
+                {
+                    Id = "CL001",
+                    ClientCode = "CL001",
+                    Name = "Annapurna Frozen Foods Pvt. Ltd.",
+                    Gstin = "27RXPCA7221H1ZS",
+                    Pan = "RXPCA7221H",
+                    State = "Maharashtra",
+                    Address = "Plot 21, MIDC Taloja, Navi Mumbai",
+                    Pincode = "410208",
+                    District = "Navi Mumbai",
+                    Country = "India",
+                    IsClient = true,
+                    IsProvider = false,
+                    BusinessType = "Frozen seafood & RTE",
+                    ContactPerson = "Kavita Rao",
+                    Email = "kavita.rao@annapurnafoods.example",
+                    Phone = "9820011122",
+                    BillingModel = "Monthly Storage + Handling",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "CL002",
+                    ClientCode = "CL002",
+                    Name = "Cargo Industries Ltd.",
+                    Gstin = "09AEMCC7650M1ZR",
+                    Pan = "AEMCC7650M",
+                    State = "Uttar Pradesh",
+                    Address = "B-14, Industrial Area Site 4, Sahibabad, Ghaziabad",
+                    Pincode = "201010",
+                    District = "Ghaziabad",
+                    Country = "India",
+                    IsClient = true,
+                    IsProvider = false,
+                    BusinessType = "Staples – rice, atta, sugar",
+                    ContactPerson = "Vikram Sethi",
+                    Email = "vikram.sethi@cargoind.example",
+                    Phone = "9810022233",
+                    BillingModel = "Per Pallet / Day",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "CL003",
+                    ClientCode = "CL003",
+                    Name = "MediCure Pharma Pvt. Ltd.",
+                    Gstin = "27KNJCM5852E1ZA",
+                    Pan = "KNJCM5852E",
+                    State = "Maharashtra",
+                    Address = "4th Floor, Lodha Supremus, Thane West",
+                    Pincode = "400604",
+                    District = "Thane",
+                    Country = "India",
+                    IsClient = true,
+                    IsProvider = false,
+                    BusinessType = "Pharma – vaccines, Rx, scheduled drugs",
+                    ContactPerson = "Dr. Anil Menon",
+                    Email = "anil.menon@medicure.example",
+                    Phone = "9821033344",
+                    BillingModel = "Per Pallet / Day + GDP surcharge",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "CL004",
+                    ClientCode = "CL004",
+                    Name = "FreshDairy Producers Co-op Ltd.",
+                    Gstin = "09BGFAF5279K1ZT",
+                    Pan = "BGFAF5279K",
+                    State = "Uttar Pradesh",
+                    Address = "Dairy Complex, Sector 63, Noida",
+                    Pincode = "201301",
+                    District = "Gautam Buddha Nagar",
+                    Country = "India",
+                    IsClient = true,
+                    IsProvider = false,
+                    BusinessType = "Chilled dairy",
+                    ContactPerson = "Ramesh Yadav",
+                    Email = "ramesh.yadav@freshdairy.example",
+                    Phone = "9811044455",
+                    BillingModel = "Per Pallet / Day",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "CL005",
+                    ClientCode = "CL005",
+                    Name = "Spark Chemicals Ltd.",
+                    Gstin = "24WZTCS9176H1ZL",
+                    Pan = "WZTCS9176H",
+                    State = "Gujarat",
+                    Address = "GIDC Phase 2, Vapi, Valsad",
+                    Pincode = "396195",
+                    District = "Valsad",
+                    Country = "India",
+                    IsClient = true,
+                    IsProvider = false,
+                    BusinessType = "Industrial solvents – hazmat",
+                    ContactPerson = "Neha Shah",
+                    Email = "neha.shah@sparkchem.example",
+                    Phone = "9825055566",
+                    BillingModel = "Hazmat storage tariff",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "CL006",
+                    ClientCode = "CL006",
+                    Name = "UrbanKart E-Commerce Pvt. Ltd.",
+                    Gstin = "07AFTCU8748W1ZB",
+                    Pan = "AFTCU8748W",
+                    State = "Delhi",
+                    Address = "3rd Floor, Okhla Phase III, New Delhi",
+                    Pincode = "110020",
+                    District = "South East Delhi",
+                    Country = "India",
+                    IsClient = true,
+                    IsProvider = false,
+                    BusinessType = "D2C / marketplace eaches",
+                    ContactPerson = "Sana Qureshi",
+                    Email = "sana.q@urbankart.example",
+                    Phone = "9811066677",
+                    BillingModel = "Per Order + Per Unit",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "CL007",
+                    ClientCode = "CL007",
+                    Name = "Bharat Cold Chain Logistics Pvt. Ltd.",
+                    Gstin = "27EPVCB6276M1ZQ",
+                    Pan = "EPVCB6276M",
+                    State = "Maharashtra",
+                    Address = "Gala 5, Kalyan-Bhiwandi Road, Thane",
+                    Pincode = "421302",
+                    District = "Thane",
+                    Country = "India",
+                    IsClient = false,
+                    IsProvider = true,
+                    BusinessType = "Reefer transport provider",
+                    ContactPerson = "Sanjay Pawar",
+                    Email = "ops@bharatcold.example",
+                    Phone = "9822077788",
+                    BillingModel = "—",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "CL008",
+                    ClientCode = "CL008",
+                    Name = "Old Harbor Traders",
+                    Gstin = "27HJCFO1348X1ZQ",
+                    Pan = "HJCFO1348X",
+                    State = "Maharashtra",
+                    Address = "Dock Road, Mazgaon, Mumbai",
+                    Pincode = "400010",
+                    District = "Mumbai",
+                    Country = "India",
+                    IsClient = true,
+                    IsProvider = false,
+                    BusinessType = "Dry fruits (contract ended)",
+                    ContactPerson = "Imran Patel",
+                    Email = "imran@oldharbor.example",
+                    Phone = "9820088899",
+                    BillingModel = "Per Pallet / Day",
+                    Status = "Inactive",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                }
+            };
+
+            // 1. Ensure target clients exist in DB first so references can point to them
+            foreach (var target in targetClients)
+            {
+                var existing = context.Clients.FirstOrDefault(c => c.Id == target.Id);
+                if (existing != null)
+                {
+                    existing.ClientCode = target.ClientCode;
+                    existing.Name = target.Name;
+                    existing.Gstin = target.Gstin;
+                    existing.Pan = target.Pan;
+                    existing.State = target.State;
+                    existing.Address = target.Address;
+                    existing.Pincode = target.Pincode;
+                    existing.District = target.District;
+                    existing.Country = target.Country;
+                    existing.IsClient = target.IsClient;
+                    existing.IsProvider = target.IsProvider;
+                    existing.BusinessType = target.BusinessType;
+                    existing.ContactPerson = target.ContactPerson;
+                    existing.Email = target.Email;
+                    existing.Phone = target.Phone;
+                    existing.BillingModel = target.BillingModel;
+                    existing.Status = target.Status;
+                    existing.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+                    existing.IsDeleted = false;
+                }
+                else
+                {
+                    context.Clients.Add(target);
+                }
+            }
+            context.SaveChanges();
+
+            // 2. Safely re-point any foreign keys and related tables to the new Client IDs
+            try
+            {
+                context.Database.ExecuteSqlRaw(@"
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Wms_Rma_Headers')
+                    BEGIN
+                        UPDATE [dbo].[Wms_Rma_Headers] SET [ClientId] = 'CL001', [ClientName] = 'Annapurna Frozen Foods Pvt. Ltd.' WHERE [ClientId] IN ('1a16ed4f', 'cli-01');
+                    END
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Orders')
+                    BEGIN
+                        UPDATE [dbo].[Orders] SET [ClientId] = 'CL001', [ClientName] = 'Annapurna Frozen Foods Pvt. Ltd.' WHERE [ClientId] IN ('1a16ed4f', 'cli-01');
+                    END
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Skus')
+                    BEGIN
+                        UPDATE [dbo].[Skus] SET [ClientId] = 'CL001', [ClientName] = 'Annapurna Frozen Foods Pvt. Ltd.' WHERE [ClientId] IN ('1a16ed4f', 'cli-01');
+                        UPDATE [dbo].[Skus] SET [ClientId] = 'CL002', [ClientName] = 'Cargo Industries Ltd.' WHERE [ClientId] = 'cli-02';
+                        UPDATE [dbo].[Skus] SET [ClientId] = 'CL004', [ClientName] = 'FreshDairy Producers Co-op Ltd.' WHERE [ClientId] = 'cli-04';
+                    END
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Fuas')
+                    BEGIN
+                        UPDATE [dbo].[Fuas] SET [ClientId] = 'CL001', [ClientName] = 'Annapurna Frozen Foods Pvt. Ltd.' WHERE [ClientId] IN ('1a16ed4f', 'cli-01');
+                    END
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Grns')
+                    BEGIN
+                        UPDATE [dbo].[Grns] SET [SupplierClientId] = 'CL001', [SupplierName] = 'Annapurna Frozen Foods Pvt. Ltd.' WHERE [SupplierClientId] IN ('1a16ed4f', 'cli-01');
+                    END
+                ");
+            }
+            catch (Exception exSql)
+            {
+                Console.WriteLine($"[EnsureClientCompaniesSeed SQL Repoint WARNING] {exSql.Message}");
+            }
+
+            // 3. Remove obsolete mock records now that FKs are safely cleared
+            try
+            {
+                context.Database.ExecuteSqlRaw(@"
+                    DELETE FROM [dbo].[Clients] WHERE [Id] IN ('1a16ed4f', 'cli-1790069988173', 'cli-1790070375853', 'cli-01', 'cli-02', 'cli-03', 'cli-04');
+                ");
+            }
+            catch (Exception exDel)
+            {
+                Console.WriteLine($"[EnsureClientCompaniesSeed Delete Obsolete WARNING] {exDel.Message}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureClientCompaniesSeed ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+    private static void EnsureSuppliersSeed(WmsDbContext context)
+    {
+        try
+        {
+            var targetSuppliers = new List<Supplier>
+            {
+                new()
+                {
+                    Id = "SUP001",
+                    SupplierCode = "SUP001",
+                    Name = "Coastal Aqua Exports",
+                    Gstin = "24BPCFC1911X1Z9",
+                    State = "Gujarat",
+                    City = "Veraval, Gir Somnath",
+                    Pincode = "362265",
+                    ClientId = "CL001",
+                    ClientName = "Annapurna Frozen Foods Pvt. Ltd.",
+                    AsnChannel = "EDI 856",
+                    VendorRating = "B",
+                    OtifPctLast90d = 98.7,
+                    Status = "Active",
+                    ContactEmail = "orders@coastalaqua.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "SUP002",
+                    SupplierCode = "SUP002",
+                    Name = "Konkan Seafoods Pvt. Ltd.",
+                    Gstin = "27YFVCK9149U1Z0",
+                    State = "Maharashtra",
+                    City = "Ratnagiri MIDC",
+                    Pincode = "415639",
+                    ClientId = "CL001",
+                    ClientName = "Annapurna Frozen Foods Pvt. Ltd.",
+                    AsnChannel = "EDI 856",
+                    VendorRating = "A",
+                    OtifPctLast90d = 90.1,
+                    Status = "Active",
+                    ContactEmail = "sales@konkanseafoods.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "SUP003",
+                    SupplierCode = "SUP003",
+                    Name = "Premium Rice Mills",
+                    Gstin = "06AVKFP6207V1Z8",
+                    State = "Haryana",
+                    City = "Karnal GT Road",
+                    Pincode = "132001",
+                    ClientId = "CL002",
+                    ClientName = "Cargo Industries Ltd.",
+                    AsnChannel = "Portal",
+                    VendorRating = "B",
+                    OtifPctLast90d = 91.1,
+                    Status = "Active",
+                    ContactEmail = "dispatch@premiumrice.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "SUP004",
+                    SupplierCode = "SUP004",
+                    Name = "Ganga Flour & Sugar Works",
+                    Gstin = "09KFAFG1421J1Z6",
+                    State = "Uttar Pradesh",
+                    City = "Meerut Industrial Estate",
+                    Pincode = "250002",
+                    ClientId = "CL002",
+                    ClientName = "Cargo Industries Ltd.",
+                    AsnChannel = "EDI 856",
+                    VendorRating = "C",
+                    OtifPctLast90d = 92.1,
+                    Status = "Active",
+                    ContactEmail = "supply@gangaflour.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "SUP005",
+                    SupplierCode = "SUP005",
+                    Name = "BioVax Life Sciences Ltd.",
+                    Gstin = "36JFMCB1663H1Z2",
+                    State = "Telangana",
+                    City = "Genome Valley, Shamirpet, Hyderabad",
+                    Pincode = "500078",
+                    ClientId = "CL003",
+                    ClientName = "MediCure Pharma Pvt. Ltd.",
+                    AsnChannel = "EDI 856",
+                    VendorRating = "B",
+                    OtifPctLast90d = 90.8,
+                    Status = "Active",
+                    ContactEmail = "logistics@biovaxlife.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "SUP006",
+                    SupplierCode = "SUP006",
+                    Name = "Medisynth Formulations",
+                    Gstin = "24GJMFM5942Y1ZF",
+                    State = "Gujarat",
+                    City = "Changodar, Ahmedabad",
+                    Pincode = "382213",
+                    ClientId = "CL003",
+                    ClientName = "MediCure Pharma Pvt. Ltd.",
+                    AsnChannel = "Portal",
+                    VendorRating = "C",
+                    OtifPctLast90d = 95.5,
+                    Status = "Active",
+                    ContactEmail = "orders@medisynth.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "SUP007",
+                    SupplierCode = "SUP007",
+                    Name = "FreshDairy Plant Dadri",
+                    Gstin = "09LZVFF1695W1Z6",
+                    State = "Uttar Pradesh",
+                    City = "Dadri, Gautam Buddh Nagar",
+                    Pincode = "203207",
+                    ClientId = "CL004",
+                    ClientName = "FreshDairy Producers Co-op Ltd.",
+                    AsnChannel = "EDI 856",
+                    VendorRating = "A",
+                    OtifPctLast90d = 98.4,
+                    Status = "Active",
+                    ContactEmail = "plant.dadri@freshdairy.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "SUP008",
+                    SupplierCode = "SUP008",
+                    Name = "Shree Solvents Pvt. Ltd.",
+                    Gstin = "24YPECS5761K1ZK",
+                    State = "Gujarat",
+                    City = "GIDC Ankleshwar",
+                    Pincode = "393002",
+                    ClientId = "CL005",
+                    ClientName = "Spark Chemicals Ltd.",
+                    AsnChannel = "EDI 856",
+                    VendorRating = "B",
+                    OtifPctLast90d = 94.9,
+                    Status = "Active",
+                    ContactEmail = "dispatch@shreesolvents.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "SUP009",
+                    SupplierCode = "SUP009",
+                    Name = "Clayworks Home Products",
+                    Gstin = "29GEUFC7606X1ZN",
+                    State = "Karnataka",
+                    City = "Peenya Industrial Area, Bengaluru",
+                    Pincode = "560058",
+                    ClientId = "CL006",
+                    ClientName = "UrbanKart E-Commerce Pvt. Ltd.",
+                    AsnChannel = "Portal",
+                    VendorRating = "B",
+                    OtifPctLast90d = 96.1,
+                    Status = "Active",
+                    ContactEmail = "vendor@clayworkshome.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "SUP010",
+                    SupplierCode = "SUP010",
+                    Name = "SoundPeak Electronics",
+                    Gstin = "33AZRFS5972E1ZE",
+                    State = "Tamil Nadu",
+                    City = "Sriperumbudur SEZ",
+                    Pincode = "602105",
+                    ClientId = "CL006",
+                    ClientName = "UrbanKart E-Commerce Pvt. Ltd.",
+                    AsnChannel = "EDI 856",
+                    VendorRating = "A",
+                    OtifPctLast90d = 96.6,
+                    Status = "Active",
+                    ContactEmail = "b2b@soundpeak.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "SUP011",
+                    SupplierCode = "SUP011",
+                    Name = "Tiruppur Knit Fashions",
+                    Gstin = "33JHRFT7346M1ZS",
+                    State = "Tamil Nadu",
+                    City = "Tiruppur",
+                    Pincode = "641604",
+                    ClientId = "CL006",
+                    ClientName = "UrbanKart E-Commerce Pvt. Ltd.",
+                    AsnChannel = "EDI 856",
+                    VendorRating = "B",
+                    OtifPctLast90d = 91.1,
+                    Status = "Active",
+                    ContactEmail = "orders@tiruppurknit.example",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                }
+            };
+
+            foreach (var target in targetSuppliers)
+            {
+                var existing = context.Suppliers.FirstOrDefault(s => s.Id == target.Id);
+                if (existing != null)
+                {
+                    existing.SupplierCode = target.SupplierCode;
+                    existing.Name = target.Name;
+                    existing.Gstin = target.Gstin;
+                    existing.State = target.State;
+                    existing.City = target.City;
+                    existing.Pincode = target.Pincode;
+                    existing.ClientId = target.ClientId;
+                    existing.ClientName = target.ClientName;
+                    existing.AsnChannel = target.AsnChannel;
+                    existing.VendorRating = target.VendorRating;
+                    existing.OtifPctLast90d = target.OtifPctLast90d;
+                    existing.Status = target.Status;
+                    existing.ContactEmail = target.ContactEmail;
+                    existing.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+                    existing.IsDeleted = false;
+                }
+                else
+                {
+                    context.Suppliers.Add(target);
+                }
+            }
+
+            // Remove legacy mock entries if present
+            var obsoleteIds = new[] { "524e9f9b", "d92b3fa6", "sup-01", "sup-02" };
+            var obsoleteSuppliers = context.Suppliers.Where(s => obsoleteIds.Contains(s.Id)).ToList();
+            if (obsoleteSuppliers.Count > 0)
+            {
+                context.Suppliers.RemoveRange(obsoleteSuppliers);
+            }
+
+            context.SaveChanges();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureSuppliersSeed ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+
+    private static void EnsureTransportersSeed(WmsDbContext context)
+    {
+        try
+        {
+            var targetTransporters = new List<TransportCompany>
+            {
+                new()
+                {
+                    Id = "TR001",
+                    Name = "Bharat Cold Chain Logistics Pvt. Ltd.",
+                    Gstin = "27VLACB2347G1ZR",
+                    State = "Maharashtra",
+                    ServiceType = "Reefer FTL",
+                    CargoTransportType = "Third-Party Carrier",
+                    ApiIntegration = "N",
+                    Phone = "022-45678901",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "TR002",
+                    Name = "Premium Freight Movers",
+                    Gstin = "09AVKCP2076H1ZY",
+                    State = "Uttar Pradesh",
+                    ServiceType = "Dry FTL/PTL",
+                    CargoTransportType = "Third-Party Carrier",
+                    ApiIntegration = "N",
+                    Phone = "0120-4545454",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "TR003",
+                    Name = "ColdChain Nexus Own Fleet",
+                    Gstin = "27WSJCC7317Y1ZX",
+                    State = "Maharashtra",
+                    ServiceType = "Reefer + Dry",
+                    CargoTransportType = "Own Fleet",
+                    ApiIntegration = "Y (IIIOT Fleet)",
+                    Phone = "022-40001000",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "TR004",
+                    Name = "Delhivery Ltd.",
+                    Gstin = "06SAJCD5731M1ZV",
+                    State = "Haryana",
+                    ServiceType = "Parcel / PTL",
+                    CargoTransportType = "Third-Party Carrier",
+                    ApiIntegration = "Y (REST API)",
+                    Phone = "0124-6719500",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "TR005",
+                    Name = "Blue Dart Express Ltd.",
+                    Gstin = "27VGFCB5278X1ZM",
+                    State = "Maharashtra",
+                    ServiceType = "Express Parcel",
+                    CargoTransportType = "Third-Party Carrier",
+                    ApiIntegration = "Y (REST API)",
+                    Phone = "022-28396444",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "TR006",
+                    Name = "SafeHaz Tankers & Carriers",
+                    Gstin = "24GDVCS8893N1ZP",
+                    State = "Gujarat",
+                    ServiceType = "Hazmat FTL",
+                    CargoTransportType = "Third-Party Carrier",
+                    ApiIntegration = "N",
+                    Phone = "0260-2401234",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "TR007",
+                    Name = "Indian Railways Freight (CONCOR)",
+                    Gstin = "07VAXCI9977S1Z7",
+                    State = "Delhi",
+                    ServiceType = "Rail Freight",
+                    CargoTransportType = "Rail Freight",
+                    ApiIntegration = "N",
+                    Phone = "011-41222500",
+                    Status = "Inactive",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                }
+            };
+
+            foreach (var target in targetTransporters)
+            {
+                var existing = context.Transporters.FirstOrDefault(t => t.Id == target.Id);
+                if (existing != null)
+                {
+                    existing.Name = target.Name;
+                    existing.Gstin = target.Gstin;
+                    existing.State = target.State;
+                    existing.ServiceType = target.ServiceType;
+                    existing.CargoTransportType = target.CargoTransportType;
+                    existing.ApiIntegration = target.ApiIntegration;
+                    existing.Phone = target.Phone;
+                    existing.Status = target.Status;
+                    existing.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+                    existing.IsDeleted = false;
+                }
+                else
+                {
+                    context.Transporters.Add(target);
+                }
+            }
+            context.SaveChanges();
+
+            // Repoint any old references (e.g. tr-01 to TR001, tr-02 to TR002) in Drivers table
+            try
+            {
+                context.Database.ExecuteSqlRaw(@"
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Drivers')
+                    BEGIN
+                        UPDATE [dbo].[Drivers] SET [TransportCompanyId] = 'TR001', [TransportCompanyName] = 'Bharat Cold Chain Logistics Pvt. Ltd.' WHERE [TransportCompanyId] = 'tr-01';
+                        UPDATE [dbo].[Drivers] SET [TransportCompanyId] = 'TR002', [TransportCompanyName] = 'Premium Freight Movers' WHERE [TransportCompanyId] = 'tr-02';
+                    END
+                ");
+            }
+            catch (Exception exSql)
+            {
+                Console.WriteLine($"[EnsureTransportersSeed SQL Repoint WARNING] {exSql.Message}");
+            }
+
+            // Remove legacy mock entries if present
+            var obsoleteIds = new[] { "tr-01", "tr-02" };
+            var obsoleteTransporters = context.Transporters.Where(t => obsoleteIds.Contains(t.Id)).ToList();
+            if (obsoleteTransporters.Count > 0)
+            {
+                context.Transporters.RemoveRange(obsoleteTransporters);
+                context.SaveChanges();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureTransportersSeed ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+    private static void EnsureDriversSeed(WmsDbContext context)
+    {
+        try
+        {
+            var targetDrivers = new List<DriverItem>
+            {
+                new()
+                {
+                    Id = "DRV001",
+                    Name = "Rajesh Kumar",
+                    TransportCompanyId = "TR001",
+                    TransportCompanyName = "Bharat Cold Chain Logistics Pvt. Ltd.",
+                    License = "MH0420240098765",
+                    LicenseExpiry = "11-Mar-2044",
+                    HazmatEndorsement = "N",
+                    Mobile = "9843052933",
+                    DriverAppEnabled = "Y",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV002",
+                    Name = "Suresh Patil",
+                    TransportCompanyId = "TR002",
+                    TransportCompanyName = "Premium Freight Movers",
+                    License = "MH1220220055432",
+                    LicenseExpiry = "02-Jul-2042",
+                    HazmatEndorsement = "N",
+                    Mobile = "9884991811",
+                    DriverAppEnabled = "Y",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV003",
+                    Name = "Mahesh Gaikwad",
+                    TransportCompanyId = "TR001",
+                    TransportCompanyName = "Bharat Cold Chain Logistics Pvt. Ltd.",
+                    License = "MH0420190034512",
+                    LicenseExpiry = "20-Oct-2026",
+                    HazmatEndorsement = "N",
+                    Mobile = "9845740805",
+                    DriverAppEnabled = "Y",
+                    Status = "Active – Renewal Due",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV004",
+                    Name = "Harpreet Singh",
+                    TransportCompanyId = "TR002",
+                    TransportCompanyName = "Premium Freight Movers",
+                    License = "UP1420180076543",
+                    LicenseExpiry = "15-Sep-2026",
+                    HazmatEndorsement = "N",
+                    Mobile = "9842201108",
+                    DriverAppEnabled = "Y",
+                    Status = "Expired – Block Dispatch",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV005",
+                    Name = "Anil Jadhav",
+                    TransportCompanyId = "TR003",
+                    TransportCompanyName = "ColdChain Nexus Own Fleet",
+                    License = "MH0520210011223",
+                    LicenseExpiry = "30-Jan-2041",
+                    HazmatEndorsement = "N",
+                    Mobile = "9834769565",
+                    DriverAppEnabled = "Y",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV006",
+                    Name = "Deepak Yadav",
+                    TransportCompanyId = "TR003",
+                    TransportCompanyName = "ColdChain Nexus Own Fleet",
+                    License = "UP1620200099887",
+                    LicenseExpiry = "18-Jun-2040",
+                    HazmatEndorsement = "N",
+                    Mobile = "9876694616",
+                    DriverAppEnabled = "Y",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV007",
+                    Name = "Iqbal Shaikh",
+                    TransportCompanyId = "TR006",
+                    TransportCompanyName = "SafeHaz Tankers & Carriers",
+                    License = "GJ1520170044556",
+                    LicenseExpiry = "25-Feb-2037",
+                    HazmatEndorsement = "Y",
+                    Mobile = "9884371642",
+                    DriverAppEnabled = "Y",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV008",
+                    Name = "Prakash More",
+                    TransportCompanyId = "TR003",
+                    TransportCompanyName = "ColdChain Nexus Own Fleet",
+                    License = "MH4320230012121",
+                    LicenseExpiry = "09-Sep-2043",
+                    HazmatEndorsement = "N",
+                    Mobile = "9862645969",
+                    DriverAppEnabled = "Y",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV009",
+                    Name = "Ravi Verma",
+                    TransportCompanyId = "TR004",
+                    TransportCompanyName = "Delhivery Ltd.",
+                    License = "HR2620220033445",
+                    LicenseExpiry = "04-Apr-2042",
+                    HazmatEndorsement = "N",
+                    Mobile = "9811465079",
+                    DriverAppEnabled = "Y",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV010",
+                    Name = "Sunil Kamble",
+                    TransportCompanyId = "TR005",
+                    TransportCompanyName = "Blue Dart Express Ltd.",
+                    License = "MH0220210055667",
+                    LicenseExpiry = "12-Dec-2041",
+                    HazmatEndorsement = "N",
+                    Mobile = "9877396132",
+                    DriverAppEnabled = "Y",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV011",
+                    Name = "Manoj Tiwari",
+                    TransportCompanyId = "TR002",
+                    TransportCompanyName = "Premium Freight Movers",
+                    License = "UP1420190022334",
+                    LicenseExpiry = "08-Aug-2039",
+                    HazmatEndorsement = "N",
+                    Mobile = "9851202122",
+                    DriverAppEnabled = "Y",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                },
+                new()
+                {
+                    Id = "DRV012",
+                    Name = "Ganesh Shinde",
+                    TransportCompanyId = "TR001",
+                    TransportCompanyName = "Bharat Cold Chain Logistics Pvt. Ltd.",
+                    License = "MH0420220077889",
+                    LicenseExpiry = "01-Nov-2042",
+                    HazmatEndorsement = "N",
+                    Mobile = "9810251960",
+                    DriverAppEnabled = "Y",
+                    Status = "Active",
+                    CreatedAt = "2026-08-01 09:00:00",
+                    CreatedBy = "usr-01"
+                }
+            };
+
+            foreach (var target in targetDrivers)
+            {
+                var existing = context.Drivers.FirstOrDefault(d => d.Id == target.Id);
+                if (existing != null)
+                {
+                    existing.Name = target.Name;
+                    existing.TransportCompanyId = target.TransportCompanyId;
+                    existing.TransportCompanyName = target.TransportCompanyName;
+                    existing.License = target.License;
+                    existing.LicenseExpiry = target.LicenseExpiry;
+                    existing.HazmatEndorsement = target.HazmatEndorsement;
+                    existing.Mobile = target.Mobile;
+                    existing.DriverAppEnabled = target.DriverAppEnabled;
+                    existing.Status = target.Status;
+                    existing.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+                    existing.IsDeleted = false;
+                }
+                else
+                {
+                    context.Drivers.Add(target);
+                }
+            }
+            context.SaveChanges();
+
+            // Repoint any old references (e.g. drv-01, drv-02) in Dispatches / Trips
+            try
+            {
+                context.Database.ExecuteSqlRaw(@"
+                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Wms_Trips')
+                    BEGIN
+                        UPDATE [dbo].[Wms_Trips] SET [DriverId] = 'DRV001', [DriverName] = 'Rajesh Kumar' WHERE [DriverId] = 'drv-01';
+                        UPDATE [dbo].[Wms_Trips] SET [DriverId] = 'DRV002', [DriverName] = 'Suresh Patil' WHERE [DriverId] = 'drv-02';
+                    END
+                ");
+            }
+            catch (Exception exSql)
+            {
+                Console.WriteLine($"[EnsureDriversSeed SQL Repoint WARNING] {exSql.Message}");
+            }
+
+            // Remove legacy mock entries if present
+            var obsoleteIds = new[] { "drv-01", "drv-02" };
+            var obsoleteDrivers = context.Drivers.Where(d => obsoleteIds.Contains(d.Id)).ToList();
+            if (obsoleteDrivers.Count > 0)
+            {
+                context.Drivers.RemoveRange(obsoleteDrivers);
+                context.SaveChanges();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureDriversSeed ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+    private static void EnsureEmployeeSkillsSeed(WmsDbContext context)
+    {
+        try
+        {
+            // Create table if not exists
+            context.Database.ExecuteSqlRaw(@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'EmployeeSkills')
+                BEGIN
+                    CREATE TABLE [dbo].[EmployeeSkills] (
+                        [Id] NVARCHAR(450) NOT NULL PRIMARY KEY,
+                        [Name] NVARCHAR(MAX) NOT NULL,
+                        [EmploymentType] NVARCHAR(MAX) NOT NULL,
+                        [AgencyName] NVARCHAR(MAX) NULL,
+                        [HomeSite] NVARCHAR(MAX) NOT NULL,
+                        [Shift] NVARCHAR(MAX) NOT NULL,
+                        [SkillTags] NVARCHAR(MAX) NOT NULL,
+                        [RfidBadge] NVARCHAR(MAX) NOT NULL,
+                        [WearableId] NVARCHAR(MAX) NOT NULL,
+                        [BleTag] NVARCHAR(MAX) NOT NULL,
+                        [ForkliftCertExpiry] NVARCHAR(MAX) NOT NULL,
+                        [ColdChainCertExpiry] NVARCHAR(MAX) NOT NULL,
+                        [HazmatCertExpiry] NVARCHAR(MAX) NOT NULL,
+                        [MedicalFitnessExpiry] NVARCHAR(MAX) NOT NULL,
+                        [CertificationAlert] NVARCHAR(MAX) NOT NULL,
+                        [HourlyCostInr] DECIMAL(18,2) NOT NULL,
+                        [Status] NVARCHAR(MAX) NOT NULL,
+                        [CreatedAt] NVARCHAR(MAX) NULL,
+                        [CreatedBy] NVARCHAR(MAX) NULL,
+                        [UpdatedAt] NVARCHAR(MAX) NULL,
+                        [UpdatedBy] NVARCHAR(MAX) NULL,
+                        [IsDeleted] BIT NULL DEFAULT 0,
+                        [DeletedBy] NVARCHAR(MAX) NULL,
+                        [DeletedAt] NVARCHAR(MAX) NULL
+                    );
+                END
+                ELSE
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('EmployeeSkills') AND name = 'IsDeleted')
+                        ALTER TABLE [dbo].[EmployeeSkills] ADD [IsDeleted] BIT NULL DEFAULT 0;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('EmployeeSkills') AND name = 'DeletedBy')
+                        ALTER TABLE [dbo].[EmployeeSkills] ADD [DeletedBy] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('EmployeeSkills') AND name = 'DeletedAt')
+                        ALTER TABLE [dbo].[EmployeeSkills] ADD [DeletedAt] NVARCHAR(MAX) NULL;
+                END
+            ");
+
+            var employeeSkills = new List<EmployeeSkillItem>
+            {
+                new() { Id = "EMP001", Name = "Rajesh Kale", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-BHW", Shift = "A", SkillTags = "Picking;Voice Pick;Cold Chain", RfidBadge = "RFB-00001", WearableId = "WRB-0001", BleTag = "BLE-P-001", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "01-Mar-2027", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "10-Jan-2027", CertificationAlert = "OK", HourlyCostInr = 509m, Status = "Active" },
+                new() { Id = "EMP002", Name = "Suresh Pawar", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-BHW", Shift = "A", SkillTags = "Receiving;Picking;Forklift;Cold Chain", RfidBadge = "RFB-00002", WearableId = "WRB-0002", BleTag = "BLE-P-002", ForkliftCertExpiry = "01-Jun-2027", ColdChainCertExpiry = "01-Feb-2027", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "02-Feb-2027", CertificationAlert = "OK", HourlyCostInr = 452m, Status = "Active" },
+                new() { Id = "EMP003", Name = "Mohan Dubey", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-NDA", Shift = "A", SkillTags = "Putaway;Reach Truck;Forklift", RfidBadge = "RFB-00003", WearableId = "WRB-0003", BleTag = "BLE-P-003", ForkliftCertExpiry = "18-Oct-2026", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "05-May-2027", CertificationAlert = "Forklift expiring ≤30d", HourlyCostInr = 508m, Status = "Active" },
+                new() { Id = "EMP004", Name = "Priya Salunke", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-BHW", Shift = "A", SkillTags = "Packing;Pack Station QC", RfidBadge = "RFB-00004", WearableId = "WRB-0004", BleTag = "BLE-P-004", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "04-Apr-2027", CertificationAlert = "OK", HourlyCostInr = 519m, Status = "Active" },
+                new() { Id = "EMP005", Name = "Kiran Bhosale", EmploymentType = "Agency", AgencyName = "ManpowerOne Staffing", HomeSite = "WH-BHW", Shift = "A", SkillTags = "Picking", RfidBadge = "RFB-00005", WearableId = "WRB-0005", BleTag = "BLE-P-005", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "30-Sep-2026", CertificationAlert = "Medical EXPIRED", HourlyCostInr = 397m, Status = "Active" },
+                new() { Id = "EMP006", Name = "Sachin Gawde", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-BHW", Shift = "B", SkillTags = "Forklift;Cold Chain;Putaway", RfidBadge = "RFB-00006", WearableId = "WRB-0006", BleTag = "BLE-P-006", ForkliftCertExpiry = "08-Aug-2027", ColdChainCertExpiry = "08-Aug-2027", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "08-Aug-2027", CertificationAlert = "OK", HourlyCostInr = 470m, Status = "Active" },
+                new() { Id = "EMP007", Name = "Ajay Mishra", EmploymentType = "Agency", AgencyName = "ManpowerOne Staffing", HomeSite = "WH-BHW", Shift = "B", SkillTags = "Picking;Packing", RfidBadge = "RFB-00007", WearableId = "WRB-0007", BleTag = "BLE-P-007", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "01-Jan-2027", CertificationAlert = "OK", HourlyCostInr = 383m, Status = "Active" },
+                new() { Id = "EMP008", Name = "Fatima Sheikh", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-BHW", Shift = "A", SkillTags = "Hazmat Handling;Receiving", RfidBadge = "RFB-00008", WearableId = "WRB-0008", BleTag = "BLE-P-008", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "20-Jan-2027", MedicalFitnessExpiry = "20-Jan-2027", CertificationAlert = "OK", HourlyCostInr = 471m, Status = "Active" },
+                new() { Id = "EMP009", Name = "Tushar Naik", EmploymentType = "Agency", AgencyName = "QuickStaff Services", HomeSite = "WH-BHW", Shift = "B", SkillTags = "Loading;Pallet Jack", RfidBadge = "RFB-00009", WearableId = "WRB-0009", BleTag = "BLE-P-009", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "02-Feb-2027", CertificationAlert = "OK", HourlyCostInr = 428m, Status = "Active" },
+                new() { Id = "EMP010", Name = "Pooja Rawat", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-NDA", Shift = "A", SkillTags = "Picking;Cold Chain;Pharma GDP", RfidBadge = "RFB-00010", WearableId = "WRB-0010", BleTag = "BLE-P-010", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "04-Apr-2027", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "04-Apr-2027", CertificationAlert = "OK", HourlyCostInr = 492m, Status = "Active" },
+                new() { Id = "EMP011", Name = "Arif Khan", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-NDA", Shift = "B", SkillTags = "Forklift;Loading", RfidBadge = "RFB-00011", WearableId = "WRB-0011", BleTag = "BLE-P-011", ForkliftCertExpiry = "25-Sep-2026", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "03-Mar-2027", CertificationAlert = "Forklift EXPIRED", HourlyCostInr = 480m, Status = "Active" },
+                new() { Id = "EMP012", Name = "Sunita Devi", EmploymentType = "Agency", AgencyName = "QuickStaff Services", HomeSite = "WH-NDA", Shift = "A", SkillTags = "Packing", RfidBadge = "RFB-00012", WearableId = "WRB-0012", BleTag = "BLE-P-012", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "06-Jun-2027", CertificationAlert = "OK", HourlyCostInr = 396m, Status = "Active" },
+                new() { Id = "EMP013", Name = "Vikas Chauhan", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-NDA", Shift = "A", SkillTags = "Receiving;RF Scanner", RfidBadge = "RFB-00013", WearableId = "WRB-0013", BleTag = "BLE-P-013", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "07-Jul-2027", CertificationAlert = "OK", HourlyCostInr = 463m, Status = "Active" },
+                new() { Id = "EMP014", Name = "Ganesh Patil", EmploymentType = "Contractor", AgencyName = "CleanPro Facility", HomeSite = "WH-BHW", Shift = "G", SkillTags = "Housekeeping", RfidBadge = "RFB-00014", WearableId = "WRB-0014", BleTag = "BLE-P-014", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "01-Jan-2027", CertificationAlert = "OK", HourlyCostInr = 425m, Status = "Active" },
+                new() { Id = "EMP015", Name = "Rohit Jain", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-BHW", Shift = "C", SkillTags = "Forklift;Cold Chain;Picking", RfidBadge = "RFB-00015", WearableId = "WRB-0015", BleTag = "BLE-P-015", ForkliftCertExpiry = "05-May-2027", ColdChainCertExpiry = "12-Oct-2026", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "05-May-2027", CertificationAlert = "Cold chain expiring ≤30d", HourlyCostInr = 448m, Status = "Active" },
+                new() { Id = "EMP016", Name = "Meena Joshi", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-BHW", Shift = "A", SkillTags = "Cycle Count;Inventory Control", RfidBadge = "RFB-00016", WearableId = "WRB-0016", BleTag = "BLE-P-016", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "01-Jan-2027", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "01-Jan-2027", CertificationAlert = "OK", HourlyCostInr = 509m, Status = "Active" },
+                new() { Id = "EMP017", Name = "Abdul Rahim", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-BHW", Shift = "A", SkillTags = "AGV Supervisor;Conveyor", RfidBadge = "RFB-00017", WearableId = "WRB-0017", BleTag = "BLE-P-017", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "N/A", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "09-Sep-2027", CertificationAlert = "OK", HourlyCostInr = 431m, Status = "Active" },
+                new() { Id = "EMP018", Name = "Lata Kulkarni", EmploymentType = "Direct", AgencyName = null, HomeSite = "WH-BHW", Shift = "A", SkillTags = "Pharma GDP;QC Inspection;Cold Chain", RfidBadge = "RFB-00018", WearableId = "WRB-0018", BleTag = "BLE-P-018", ForkliftCertExpiry = "N/A", ColdChainCertExpiry = "03-Mar-2027", HazmatCertExpiry = "N/A", MedicalFitnessExpiry = "03-Mar-2027", CertificationAlert = "OK", HourlyCostInr = 450m, Status = "Active" }
+            };
+
+            foreach (var emp in employeeSkills)
+            {
+                var existing = context.EmployeeSkills.FirstOrDefault(e => e.Id == emp.Id);
+                if (existing == null)
+                {
+                    emp.CreatedAt = DateTime.UtcNow.ToString("o");
+                    context.EmployeeSkills.Add(emp);
+                }
+                else
+                {
+                    existing.Name = emp.Name;
+                    existing.EmploymentType = emp.EmploymentType;
+                    existing.AgencyName = emp.AgencyName;
+                    existing.HomeSite = emp.HomeSite;
+                    existing.Shift = emp.Shift;
+                    existing.SkillTags = emp.SkillTags;
+                    existing.RfidBadge = emp.RfidBadge;
+                    existing.WearableId = emp.WearableId;
+                    existing.BleTag = emp.BleTag;
+                    existing.ForkliftCertExpiry = emp.ForkliftCertExpiry;
+                    existing.ColdChainCertExpiry = emp.ColdChainCertExpiry;
+                    existing.HazmatCertExpiry = emp.HazmatCertExpiry;
+                    existing.MedicalFitnessExpiry = emp.MedicalFitnessExpiry;
+                    existing.CertificationAlert = emp.CertificationAlert;
+                    existing.HourlyCostInr = emp.HourlyCostInr;
+                    existing.Status = emp.Status;
+                    existing.UpdatedAt = DateTime.UtcNow.ToString("o");
+                }
+            }
+
+            context.SaveChanges();
+            Console.WriteLine($"[EnsureEmployeeSkillsSeed] Successfully synced {employeeSkills.Count} Employee Skill records.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureEmployeeSkillsSeed ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+
+    private static void EnsureEquipmentsSeed(WmsDbContext context)
+    {
+        try
+        {
+            // 1. Ensure table exists with all columns
+            context.Database.ExecuteSqlRaw(@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Equipments')
+                BEGIN
+                    CREATE TABLE [dbo].[Equipments] (
+                        [Id] NVARCHAR(450) NOT NULL PRIMARY KEY,
+                        [Code] NVARCHAR(MAX) NOT NULL,
+                        [Name] NVARCHAR(MAX) NOT NULL,
+                        [Type] NVARCHAR(MAX) NOT NULL,
+                        [CapacityKg] FLOAT NOT NULL DEFAULT 0,
+                        [Status] NVARCHAR(MAX) NOT NULL,
+                        [AssignedOperator] NVARCHAR(MAX) NULL,
+                        [Site] NVARCHAR(MAX) NOT NULL,
+                        [OperatingTempMin] FLOAT NULL,
+                        [OperatingTempMax] FLOAT NULL,
+                        [EquipmentCode] NVARCHAR(MAX) NULL,
+                        [EquipmentType] NVARCHAR(MAX) NULL,
+                        [MakeModel] NVARCHAR(MAX) NULL,
+                        [WarehouseCode] NVARCHAR(MAX) NULL,
+                        [EngineHours] FLOAT NULL,
+                        [ServiceIntervalHrs] INT NULL,
+                        [LastServiceDate] NVARCHAR(MAX) NULL,
+                        [HoursToNextService] INT NULL,
+                        [VoltageV] INT NULL,
+                        [PowerSource] NVARCHAR(MAX) NULL,
+                        [BatteryPct] INT NULL,
+                        [TelematicsId] NVARCHAR(MAX) NULL,
+                        [BleTag] NVARCHAR(MAX) NULL,
+                        [CreatedAt] NVARCHAR(MAX) NULL,
+                        [CreatedBy] NVARCHAR(MAX) NULL,
+                        [UpdatedAt] NVARCHAR(MAX) NULL,
+                        [UpdatedBy] NVARCHAR(MAX) NULL,
+                        [IsDeleted] BIT NULL DEFAULT 0,
+                        [DeletedBy] NVARCHAR(MAX) NULL,
+                        [DeletedAt] NVARCHAR(MAX) NULL
+                    );
+                END
+                ELSE
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'MakeModel')
+                        ALTER TABLE [dbo].[Equipments] ADD [MakeModel] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'WarehouseCode')
+                        ALTER TABLE [dbo].[Equipments] ADD [WarehouseCode] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'EngineHours')
+                        ALTER TABLE [dbo].[Equipments] ADD [EngineHours] FLOAT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'ServiceIntervalHrs')
+                        ALTER TABLE [dbo].[Equipments] ADD [ServiceIntervalHrs] INT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'LastServiceDate')
+                        ALTER TABLE [dbo].[Equipments] ADD [LastServiceDate] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'HoursToNextService')
+                        ALTER TABLE [dbo].[Equipments] ADD [HoursToNextService] INT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'VoltageV')
+                        ALTER TABLE [dbo].[Equipments] ADD [VoltageV] INT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'PowerSource')
+                        ALTER TABLE [dbo].[Equipments] ADD [PowerSource] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'BatteryPct')
+                        ALTER TABLE [dbo].[Equipments] ADD [BatteryPct] INT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'TelematicsId')
+                        ALTER TABLE [dbo].[Equipments] ADD [TelematicsId] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'BleTag')
+                        ALTER TABLE [dbo].[Equipments] ADD [BleTag] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'IsDeleted')
+                        ALTER TABLE [dbo].[Equipments] ADD [IsDeleted] BIT NULL DEFAULT 0;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'DeletedBy')
+                        ALTER TABLE [dbo].[Equipments] ADD [DeletedBy] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Equipments') AND name = 'DeletedAt')
+                        ALTER TABLE [dbo].[Equipments] ADD [DeletedAt] NVARCHAR(MAX) NULL;
+                END
+            ");
+
+            var equipments = new List<EquipmentItem>
+            {
+                new()
+                {
+                    Id = "FL-001", Code = "FL-001", Name = "Toyota 8FBE18", Type = "Forklift (Electric Counterbalance)",
+                    MakeModel = "Toyota 8FBE18", WarehouseCode = "WH-BHW", Site = "CFS Bhiwandi",
+                    EngineHours = 320, ServiceIntervalHrs = 350, LastServiceDate = "02-Jun-2026", HoursToNextService = 30,
+                    VoltageV = 48, PowerSource = "Li-ion 48V 560Ah", BatteryPct = 72, TelematicsId = "TLM-FL-001",
+                    BleTag = "BLE-M-001", Status = "In Service", CapacityKg = 1800
+                },
+                new()
+                {
+                    Id = "FL-002", Code = "FL-002", Name = "Toyota 8FBE18", Type = "Forklift (Electric Counterbalance)",
+                    MakeModel = "Toyota 8FBE18", WarehouseCode = "WH-BHW", Site = "CFS Bhiwandi",
+                    EngineHours = 145, ServiceIntervalHrs = 350, LastServiceDate = "20-Aug-2026", HoursToNextService = 205,
+                    VoltageV = 48, PowerSource = "Li-ion 48V 560Ah", BatteryPct = 88, TelematicsId = "TLM-FL-002",
+                    BleTag = "BLE-M-002", Status = "In Service", CapacityKg = 1800
+                },
+                new()
+                {
+                    Id = "FL-003", Code = "FL-003", Name = "Godrej GX300D", Type = "Forklift (Diesel)",
+                    MakeModel = "Godrej GX300D", WarehouseCode = "WH-BHW", Site = "CFS Bhiwandi",
+                    EngineHours = 1210, ServiceIntervalHrs = 500, LastServiceDate = "01-Mar-2026", HoursToNextService = -710,
+                    VoltageV = null, PowerSource = "Diesel", BatteryPct = null, TelematicsId = "TLM-FL-003",
+                    BleTag = "BLE-M-003", Status = "In Service – Service Overdue", CapacityKg = 3000
+                },
+                new()
+                {
+                    Id = "RT-001", Code = "RT-001", Name = "Jungheinrich ETV 216", Type = "Reach Truck (Cold-store rated)",
+                    MakeModel = "Jungheinrich ETV 216", WarehouseCode = "WH-BHW", Site = "CFS Bhiwandi",
+                    EngineHours = 410, ServiceIntervalHrs = 500, LastServiceDate = "10-Jul-2026", HoursToNextService = 90,
+                    VoltageV = 48, PowerSource = "Lead-acid 48V 620Ah", BatteryPct = 34, TelematicsId = "TLM-RT-001",
+                    BleTag = "BLE-M-004", Status = "In Service", CapacityKg = 1600
+                },
+                new()
+                {
+                    Id = "RT-002", Code = "RT-002", Name = "Jungheinrich ETV 216", Type = "Reach Truck",
+                    MakeModel = "Jungheinrich ETV 216", WarehouseCode = "WH-NDA", Site = "CFS Noida",
+                    EngineHours = 260, ServiceIntervalHrs = 500, LastServiceDate = "01-Aug-2026", HoursToNextService = 240,
+                    VoltageV = 48, PowerSource = "Lead-acid 48V 620Ah", BatteryPct = 91, TelematicsId = "TLM-RT-002",
+                    BleTag = "BLE-M-005", Status = "In Service", CapacityKg = 1600
+                },
+                new()
+                {
+                    Id = "FL-N01", Code = "FL-N01", Name = "Godrej UNO 15", Type = "Forklift (Electric)",
+                    MakeModel = "Godrej UNO 15", WarehouseCode = "WH-NDA", Site = "CFS Noida",
+                    EngineHours = 98, ServiceIntervalHrs = 350, LastServiceDate = "01-Sep-2026", HoursToNextService = 252,
+                    VoltageV = 48, PowerSource = "Li-ion 48V 400Ah", BatteryPct = 65, TelematicsId = "TLM-FL-N01",
+                    BleTag = "BLE-M-006", Status = "In Service", CapacityKg = 1500
+                },
+                new()
+                {
+                    Id = "PJ-001", Code = "PJ-001", Name = "Linde T20", Type = "Electric Pallet Jack",
+                    MakeModel = "Linde T20", WarehouseCode = "WH-BHW", Site = "CFS Bhiwandi",
+                    EngineHours = 80, ServiceIntervalHrs = 250, LastServiceDate = "05-Sep-2026", HoursToNextService = 170,
+                    VoltageV = 24, PowerSource = "Li-ion 24V 205Ah", BatteryPct = 55, TelematicsId = "TLM-PJ-001",
+                    BleTag = "BLE-M-007", Status = "In Service", CapacityKg = 2000
+                },
+                new()
+                {
+                    Id = "AGV-01", Code = "AGV-01", Name = "Addverb Dynamo 500", Type = "AGV (Latent lifting)",
+                    MakeModel = "Addverb Dynamo 500", WarehouseCode = "WH-BHW", Site = "CFS Bhiwandi",
+                    EngineHours = 900, ServiceIntervalHrs = 1000, LastServiceDate = "15-Aug-2026", HoursToNextService = 100,
+                    VoltageV = 48, PowerSource = "LFP 48V 100Ah", BatteryPct = 82, TelematicsId = "TLM-AGV-01",
+                    BleTag = "BLE-M-008", Status = "In Service", CapacityKg = 500
+                },
+                new()
+                {
+                    Id = "AGV-02", Code = "AGV-02", Name = "Addverb Dynamo 500", Type = "AGV (Latent lifting)",
+                    MakeModel = "Addverb Dynamo 500", WarehouseCode = "WH-BHW", Site = "CFS Bhiwandi",
+                    EngineHours = 880, ServiceIntervalHrs = 1000, LastServiceDate = "15-Aug-2026", HoursToNextService = 120,
+                    VoltageV = 48, PowerSource = "LFP 48V 100Ah", BatteryPct = 14, TelematicsId = "TLM-AGV-02",
+                    BleTag = "BLE-M-009", Status = "Charging", CapacityKg = 500
+                },
+                new()
+                {
+                    Id = "AGV-03", Code = "AGV-03", Name = "GreyOrange Ranger", Type = "AMR (Tote)",
+                    MakeModel = "GreyOrange Ranger", WarehouseCode = "WH-BHW", Site = "CFS Bhiwandi",
+                    EngineHours = 640, ServiceIntervalHrs = 1000, LastServiceDate = "10-Sep-2026", HoursToNextService = 360,
+                    VoltageV = 48, PowerSource = "LFP 48V 60Ah", BatteryPct = 67, TelematicsId = "TLM-AGV-03",
+                    BleTag = "BLE-M-010", Status = "Fault – E-STOP-07", CapacityKg = 600
+                },
+                new()
+                {
+                    Id = "CNV-01", Code = "CNV-01", Name = "Falcon Autotech 600mm", Type = "Conveyor (Inbound Belt)",
+                    MakeModel = "Falcon Autotech 600mm", WarehouseCode = "WH-BHW", Site = "CFS Bhiwandi",
+                    EngineHours = 3100, ServiceIntervalHrs = 4000, LastServiceDate = "01-Jul-2026", HoursToNextService = 900,
+                    VoltageV = null, PowerSource = "Mains", BatteryPct = null, TelematicsId = "TLM-CNV-01",
+                    BleTag = "BLE-M-011", Status = "In Service", CapacityKg = 1000
+                },
+                new()
+                {
+                    Id = "DL-A1", Code = "DL-A1", Name = "Gandhi Automations HDL", Type = "Dock Leveller A1",
+                    MakeModel = "Gandhi Automations HDL", WarehouseCode = "WH-BHW", Site = "CFS Bhiwandi",
+                    EngineHours = null, ServiceIntervalHrs = null, LastServiceDate = "05-May-2026", HoursToNextService = null,
+                    VoltageV = null, PowerSource = "Mains", BatteryPct = null, TelematicsId = "TLM-DL-A1",
+                    BleTag = "BLE-M-012", Status = "In Service", CapacityKg = 6000
+                }
+            };
+
+            foreach (var eq in equipments)
+            {
+                var existing = context.Equipments.FirstOrDefault(e => e.Id == eq.Id);
+                if (existing == null)
+                {
+                    eq.CreatedAt = DateTime.UtcNow.ToString("o");
+                    context.Equipments.Add(eq);
+                }
+                else
+                {
+                    existing.Code = eq.Code;
+                    existing.Name = eq.Name;
+                    existing.Type = eq.Type;
+                    existing.MakeModel = eq.MakeModel;
+                    existing.WarehouseCode = eq.WarehouseCode;
+                    existing.Site = eq.Site;
+                    existing.EngineHours = eq.EngineHours;
+                    existing.ServiceIntervalHrs = eq.ServiceIntervalHrs;
+                    existing.LastServiceDate = eq.LastServiceDate;
+                    existing.HoursToNextService = eq.HoursToNextService;
+                    existing.VoltageV = eq.VoltageV;
+                    existing.PowerSource = eq.PowerSource;
+                    existing.BatteryPct = eq.BatteryPct;
+                    existing.TelematicsId = eq.TelematicsId;
+                    existing.BleTag = eq.BleTag;
+                    existing.Status = eq.Status;
+                    existing.CapacityKg = eq.CapacityKg;
+                    existing.UpdatedAt = DateTime.UtcNow.ToString("o");
+                }
+            }
+
+            // Remove legacy demo entries if present
+            var obsoleteIds = new[] { "eq-01", "eq-02", "eq-03", "eq-04" };
+            var obsoleteEquips = context.Equipments.Where(e => obsoleteIds.Contains(e.Id)).ToList();
+            if (obsoleteEquips.Count > 0)
+            {
+                context.Equipments.RemoveRange(obsoleteEquips);
+            }
+
+            context.SaveChanges();
+            Console.WriteLine($"[EnsureEquipmentsSeed] Successfully synced {equipments.Count} Equipment records.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureEquipmentsSeed ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+    private static void EnsurePickTasksSchema(WmsDbContext context)
+    {
+        try
+        {
+            context.Database.ExecuteSqlRaw(@"
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PickTasks')
+                BEGIN
+                    -- 8 Missing Fields
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'LotNo')
+                        ALTER TABLE [dbo].[PickTasks] ADD [LotNo] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'ExpiryDate')
+                        ALTER TABLE [dbo].[PickTasks] ADD [ExpiryDate] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'WarehouseCode')
+                        ALTER TABLE [dbo].[PickTasks] ADD [WarehouseCode] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'Uom')
+                        ALTER TABLE [dbo].[PickTasks] ADD [Uom] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'SerialCapture')
+                        ALTER TABLE [dbo].[PickTasks] ADD [SerialCapture] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'PickMethod')
+                        ALTER TABLE [dbo].[PickTasks] ADD [PickMethod] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'StartTime')
+                        ALTER TABLE [dbo].[PickTasks] ADD [StartTime] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'EndTime')
+                        ALTER TABLE [dbo].[PickTasks] ADD [EndTime] NVARCHAR(MAX) NULL;
+
+                    -- Aliases & Alternative Property Names
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'PickTaskId')
+                        ALTER TABLE [dbo].[PickTasks] ADD [PickTaskId] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'SoNo')
+                        ALTER TABLE [dbo].[PickTasks] ADD [SoNo] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'SoLine')
+                        ALTER TABLE [dbo].[PickTasks] ADD [SoLine] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'FuaCode')
+                        ALTER TABLE [dbo].[PickTasks] ADD [FuaCode] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'FromBin')
+                        ALTER TABLE [dbo].[PickTasks] ADD [FromBin] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'QtyToPick')
+                        ALTER TABLE [dbo].[PickTasks] ADD [QtyToPick] FLOAT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'QtyPicked')
+                        ALTER TABLE [dbo].[PickTasks] ADD [QtyPicked] FLOAT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PickTasks') AND name = 'Operator')
+                        ALTER TABLE [dbo].[PickTasks] ADD [Operator] NVARCHAR(MAX) NULL;
+                END
+            ");
+
+            context.Database.ExecuteSqlRaw(@"
+                EXEC('
+                    UPDATE [dbo].[PickTasks]
+                    SET 
+                        [PickTaskId] = COALESCE([PickTaskId], [TaskId], [Id]),
+                        [SoNo] = COALESCE([SoNo], [OrderId]),
+                        [SoLine] = COALESCE([SoLine], [OrderLineId]),
+                        [FuaCode] = COALESCE([FuaCode], [AllocatedFuaId]),
+                        [FromBin] = COALESCE([FromBin], [FromLocation]),
+                        [QtyToPick] = COALESCE([QtyToPick], [Qty]),
+                        [QtyPicked] = COALESCE([QtyPicked], [ConfirmedQty]),
+                        [Operator] = COALESCE([Operator], [OperatorName]),
+                        [WarehouseCode] = COALESCE([WarehouseCode], CASE WHEN [Site] LIKE ''%Noida%'' THEN ''WH-NDA'' ELSE ''WH-BHW'' END),
+                        [Uom] = COALESCE([Uom], ''EA''),
+                        [SerialCapture] = COALESCE([SerialCapture], ''N''),
+                        [PickMethod] = COALESCE([PickMethod], ''RF Scanner'')
+                    WHERE [PickTaskId] IS NULL OR [SoNo] IS NULL OR [FromBin] IS NULL OR [WarehouseCode] IS NULL;
+                ');
+            ");
+            Console.WriteLine("[EnsurePickTasksSchema] Successfully updated PickTasks schema and backfilled columns.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsurePickTasksSchema ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+    private static void EnsureDispatchesSchema(WmsDbContext context)
+    {
+        try
+        {
+            context.Database.ExecuteSqlRaw(@"
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Dispatches')
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'DispatchId')
+                        ALTER TABLE [dbo].[Dispatches] ADD [DispatchId] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'DispatchDate')
+                        ALTER TABLE [dbo].[Dispatches] ADD [DispatchDate] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'WarehouseCode')
+                        ALTER TABLE [dbo].[Dispatches] ADD [WarehouseCode] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'SoNumbers')
+                        ALTER TABLE [dbo].[Dispatches] ADD [SoNumbers] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'CustomerIds')
+                        ALTER TABLE [dbo].[Dispatches] ADD [CustomerIds] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'TransporterId')
+                        ALTER TABLE [dbo].[Dispatches] ADD [TransporterId] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'TransporterName')
+                        ALTER TABLE [dbo].[Dispatches] ADD [TransporterName] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'VehicleNo')
+                        ALTER TABLE [dbo].[Dispatches] ADD [VehicleNo] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'DriverId')
+                        ALTER TABLE [dbo].[Dispatches] ADD [DriverId] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'PalletsManifest')
+                        ALTER TABLE [dbo].[Dispatches] ADD [PalletsManifest] INT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'PalletsLoaded')
+                        ALTER TABLE [dbo].[Dispatches] ADD [PalletsLoaded] INT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'LoadWeightKg')
+                        ALTER TABLE [dbo].[Dispatches] ADD [LoadWeightKg] FLOAT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'VehicleCapacityKg')
+                        ALTER TABLE [dbo].[Dispatches] ADD [VehicleCapacityKg] FLOAT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'WeightUtilisationPct')
+                        ALTER TABLE [dbo].[Dispatches] ADD [WeightUtilisationPct] FLOAT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'InvoiceValueInr')
+                        ALTER TABLE [dbo].[Dispatches] ADD [InvoiceValueInr] DECIMAL(18,2) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'ConsignorState')
+                        ALTER TABLE [dbo].[Dispatches] ADD [ConsignorState] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'ConsigneeState')
+                        ALTER TABLE [dbo].[Dispatches] ADD [ConsigneeState] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'SupplyType')
+                        ALTER TABLE [dbo].[Dispatches] ADD [SupplyType] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'EwbRequired')
+                        ALTER TABLE [dbo].[Dispatches] ADD [EwbRequired] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'EwbNo')
+                        ALTER TABLE [dbo].[Dispatches] ADD [EwbNo] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'EwbValidUntil')
+                        ALTER TABLE [dbo].[Dispatches] ADD [EwbValidUntil] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'DistanceKm')
+                        ALTER TABLE [dbo].[Dispatches] ADD [DistanceKm] FLOAT NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'SealNo')
+                        ALTER TABLE [dbo].[Dispatches] ADD [SealNo] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'LoadingVideoUri')
+                        ALTER TABLE [dbo].[Dispatches] ADD [LoadingVideoUri] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'LoadVerification')
+                        ALTER TABLE [dbo].[Dispatches] ADD [LoadVerification] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Dispatches') AND name = 'GateOutTime')
+                        ALTER TABLE [dbo].[Dispatches] ADD [GateOutTime] NVARCHAR(MAX) NULL;
+                END
+            ");
+
+            context.Database.ExecuteSqlRaw(@"
+                EXEC('
+                    UPDATE [dbo].[Dispatches]
+                    SET 
+                        [DispatchId] = COALESCE([DispatchId], [DispatchCode], [Id]),
+                        [DispatchDate] = COALESCE([DispatchDate], [Date]),
+                        [WarehouseCode] = COALESCE([WarehouseCode], CASE WHEN [Site] LIKE ''%Noida%'' THEN ''WH-NDA'' ELSE ''WH-BHW'' END),
+                        [TransporterName] = COALESCE([TransporterName], [TransportCompany]),
+                        [VehicleNo] = COALESCE([VehicleNo], [TruckPlate]),
+                        [EwbNo] = COALESCE([EwbNo], [EwayBillNumber]),
+                        [EwbRequired] = COALESCE([EwbRequired], CASE WHEN [EwayBillRequired] = 0 THEN ''N'' ELSE ''Y'' END),
+                        [LoadVerification] = COALESCE([LoadVerification], CASE WHEN [VideoVerified] = 1 THEN ''Verified'' ELSE ''Pending'' END),
+                        [SealNo] = COALESCE([SealNo], CASE WHEN [SealConfirmed] = 1 THEN ''SEAL-CONFIRMED'' ELSE NULL END)
+                    WHERE [DispatchId] IS NULL OR [WarehouseCode] IS NULL OR [TransporterName] IS NULL;
+                ');
+            ");
+            Console.WriteLine("[EnsureDispatchesSchema] Successfully updated Dispatches schema and backfilled columns.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureDispatchesSchema ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+    private static void EnsureMultiDeliverySchema(WmsDbContext context)
+    {
+        try
+        {
+            context.Database.ExecuteSqlRaw(@"
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Orders')
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Orders') AND name = 'AllowPartialDelivery')
+                        ALTER TABLE [dbo].[Orders] ADD [AllowPartialDelivery] BIT NOT NULL DEFAULT 1;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Orders') AND name = 'DeliverySplitStatus')
+                        ALTER TABLE [dbo].[Orders] ADD [DeliverySplitStatus] NVARCHAR(30) NOT NULL DEFAULT 'SINGLE';
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Orders') AND name = 'DeliveryCount')
+                        ALTER TABLE [dbo].[Orders] ADD [DeliveryCount] INT NOT NULL DEFAULT 1;
+                END;
+
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'WmsDeliveries')
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'OrderId')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [OrderId] NVARCHAR(100) NULL;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'DeliverySequence')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [DeliverySequence] INT NOT NULL DEFAULT 1;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'DeliveryType')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [DeliveryType] NVARCHAR(30) NOT NULL DEFAULT 'STANDARD';
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'IsBackorderDelivery')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [IsBackorderDelivery] BIT NOT NULL DEFAULT 0;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'LinkedInboundPoNumber')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [LinkedInboundPoNumber] NVARCHAR(100) NULL;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'HoldReason')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [HoldReason] NVARCHAR(200) NULL;
+                END;
+
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'OrderLines')
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OrderLines') AND name = 'DeliveryId')
+                        ALTER TABLE [dbo].[OrderLines] ADD [DeliveryId] NVARCHAR(100) NULL;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OrderLines') AND name = 'DeliverySequence')
+                        ALTER TABLE [dbo].[OrderLines] ADD [DeliverySequence] INT NOT NULL DEFAULT 1;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OrderLines') AND name = 'AvailableWarehouseQty')
+                        ALTER TABLE [dbo].[OrderLines] ADD [AvailableWarehouseQty] FLOAT NOT NULL DEFAULT 0;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OrderLines') AND name = 'ShortageQty')
+                        ALTER TABLE [dbo].[OrderLines] ADD [ShortageQty] FLOAT NOT NULL DEFAULT 0;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OrderLines') AND name = 'StockAvailabilityStatus')
+                        ALTER TABLE [dbo].[OrderLines] ADD [StockAvailabilityStatus] NVARCHAR(30) NOT NULL DEFAULT 'IN_STOCK';
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OrderLines') AND name = 'ParentLineId')
+                        ALTER TABLE [dbo].[OrderLines] ADD [ParentLineId] NVARCHAR(100) NULL;
+                END;
+            ");
+            Console.WriteLine("[EnsureMultiDeliverySchema] Successfully verified and updated multi-delivery schema.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureMultiDeliverySchema ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+    private static void EnsureOracleWmsLocatorSchema(WmsDbContext context)
+    {
+        try
+        {
+            context.Database.ExecuteSqlRaw(@"
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Subinventories')
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Subinventories') AND name = 'LocatorControlType')
+                        ALTER TABLE [dbo].[Subinventories] ADD [LocatorControlType] NVARCHAR(30) NOT NULL DEFAULT 'PRESPECIFIED';
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Subinventories') AND name = 'DefaultLocatorId')
+                        ALTER TABLE [dbo].[Subinventories] ADD [DefaultLocatorId] NVARCHAR(100) NULL;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Subinventories') AND name = 'AllowNegativeBalance')
+                        ALTER TABLE [dbo].[Subinventories] ADD [AllowNegativeBalance] BIT NOT NULL DEFAULT 0;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Subinventories') AND name = 'PickingOrder')
+                        ALTER TABLE [dbo].[Subinventories] ADD [PickingOrder] INT NULL;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Subinventories') AND name = 'EnableCartonization')
+                        ALTER TABLE [dbo].[Subinventories] ADD [EnableCartonization] BIT NOT NULL DEFAULT 1;
+                END;
+
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'StockLocators')
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'SubinventoryId')
+                        ALTER TABLE [dbo].[StockLocators] ADD [SubinventoryId] NVARCHAR(100) NULL;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'CoordX')
+                        ALTER TABLE [dbo].[StockLocators] ADD [CoordX] FLOAT NOT NULL DEFAULT 0.0;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'CoordY')
+                        ALTER TABLE [dbo].[StockLocators] ADD [CoordY] FLOAT NOT NULL DEFAULT 0.0;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'CoordZ')
+                        ALTER TABLE [dbo].[StockLocators] ADD [CoordZ] FLOAT NOT NULL DEFAULT 0.0;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'LocatorType')
+                        ALTER TABLE [dbo].[StockLocators] ADD [LocatorType] NVARCHAR(50) NOT NULL DEFAULT 'STANDARD_RACK';
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'PickingOrder')
+                        ALTER TABLE [dbo].[StockLocators] ADD [PickingOrder] INT NOT NULL DEFAULT 10;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('StockLocators') AND name = 'DroppingOrder')
+                        ALTER TABLE [dbo].[StockLocators] ADD [DroppingOrder] INT NOT NULL DEFAULT 10;
+                END;
+
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Fuas')
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'SubinventoryCode')
+                        ALTER TABLE [dbo].[Fuas] ADD [SubinventoryCode] NVARCHAR(50) NOT NULL DEFAULT 'STORAGE';
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'LocatorId')
+                        ALTER TABLE [dbo].[Fuas] ADD [LocatorId] NVARCHAR(100) NULL;
+
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Fuas') AND name = 'IsLocatorControlled')
+                        ALTER TABLE [dbo].[Fuas] ADD [IsLocatorControlled] BIT NOT NULL DEFAULT 1;
+                END;
+
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'WmsCartonBoxMaster')
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsCartonBoxMaster') AND name = 'CartonGroup')
+                        ALTER TABLE [dbo].[WmsCartonBoxMaster] ADD [CartonGroup] NVARCHAR(100) NULL;
+                END;
+            ");
+            Console.WriteLine("[EnsureOracleWmsLocatorSchema] Successfully verified and updated Oracle WMS subinventory and locator schema.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureOracleWmsLocatorSchema ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+    private static void EnsureOracleWmsShippingSchema(WmsDbContext context)
+    {
+        try
+        {
+            context.Database.ExecuteSqlRaw(@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WmsTransactionReasons')
+                BEGIN
+                    CREATE TABLE [dbo].[WmsTransactionReasons] (
+                        [Id] NVARCHAR(450) NOT NULL PRIMARY KEY,
+                        [ReasonCode] NVARCHAR(50) NOT NULL,
+                        [Description] NVARCHAR(200) NOT NULL,
+                        [ReasonType] NVARCHAR(50) NOT NULL,
+                        [SystemAction] NVARCHAR(50) NOT NULL,
+                        [TargetMaterialStatus] NVARCHAR(50) NULL,
+                        [IsMobileEnabled] BIT NOT NULL DEFAULT 1,
+                        [IsActive] BIT NOT NULL DEFAULT 1,
+                        [CreatedAt] NVARCHAR(MAX) NULL,
+                        [CreatedBy] NVARCHAR(MAX) NULL,
+                        [UpdatedAt] NVARCHAR(MAX) NULL,
+                        [UpdatedBy] NVARCHAR(MAX) NULL,
+                        [IsDeleted] BIT NULL DEFAULT 0,
+                        [DeletedBy] NVARCHAR(MAX) NULL,
+                        [DeletedAt] NVARCHAR(MAX) NULL
+                    );
+                END
+                ELSE
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsTransactionReasons') AND name = 'IsDeleted')
+                        ALTER TABLE [dbo].[WmsTransactionReasons] ADD [IsDeleted] BIT NULL DEFAULT 0;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsTransactionReasons') AND name = 'DeletedBy')
+                        ALTER TABLE [dbo].[WmsTransactionReasons] ADD [DeletedBy] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsTransactionReasons') AND name = 'DeletedAt')
+                        ALTER TABLE [dbo].[WmsTransactionReasons] ADD [DeletedAt] NVARCHAR(MAX) NULL;
+                END;
+
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WmsRaInterfaceLines')
+                BEGIN
+                    CREATE TABLE [dbo].[WmsRaInterfaceLines] (
+                        [Id] NVARCHAR(450) NOT NULL PRIMARY KEY,
+                        [InterfaceLineId] NVARCHAR(100) NOT NULL,
+                        [SalesOrderNumber] NVARCHAR(100) NOT NULL,
+                        [DeliveryId] NVARCHAR(100) NOT NULL,
+                        [DeliveryNumber] NVARCHAR(100) NOT NULL,
+                        [LineType] NVARCHAR(50) NOT NULL,
+                        [SkuCode] NVARCHAR(100) NULL,
+                        [Description] NVARCHAR(255) NULL,
+                        [Quantity] FLOAT NOT NULL DEFAULT 0,
+                        [UnitPrice] FLOAT NOT NULL DEFAULT 0,
+                        [LineAmount] FLOAT NOT NULL DEFAULT 0,
+                        [GrossWeightKg] FLOAT NOT NULL DEFAULT 0,
+                        [FreightCarrier] NVARCHAR(100) NULL,
+                        [WaybillBolNumber] NVARCHAR(100) NULL,
+                        [Status] NVARCHAR(50) NOT NULL DEFAULT 'AWAITING_TRANSFER',
+                        [RejectionReason] NVARCHAR(MAX) NULL,
+                        [ArInvoiceNumber] NVARCHAR(100) NULL,
+                        [InterfacedAt] NVARCHAR(MAX) NULL,
+                        [Site] NVARCHAR(100) NULL DEFAULT 'CFS Bhiwandi',
+                        [CreatedAt] NVARCHAR(MAX) NULL,
+                        [CreatedBy] NVARCHAR(MAX) NULL,
+                        [UpdatedAt] NVARCHAR(MAX) NULL,
+                        [UpdatedBy] NVARCHAR(MAX) NULL,
+                        [IsDeleted] BIT NULL DEFAULT 0,
+                        [DeletedBy] NVARCHAR(MAX) NULL,
+                        [DeletedAt] NVARCHAR(MAX) NULL
+                    );
+                END
+                ELSE
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsRaInterfaceLines') AND name = 'IsDeleted')
+                        ALTER TABLE [dbo].[WmsRaInterfaceLines] ADD [IsDeleted] BIT NULL DEFAULT 0;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsRaInterfaceLines') AND name = 'DeletedBy')
+                        ALTER TABLE [dbo].[WmsRaInterfaceLines] ADD [DeletedBy] NVARCHAR(MAX) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsRaInterfaceLines') AND name = 'DeletedAt')
+                        ALTER TABLE [dbo].[WmsRaInterfaceLines] ADD [DeletedAt] NVARCHAR(MAX) NULL;
+                END;
+
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'WmsDeliveries')
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'FreightAmount')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [FreightAmount] FLOAT NOT NULL DEFAULT 0.0;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'PlannedFreightAmount')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [PlannedFreightAmount] FLOAT NOT NULL DEFAULT 0.0;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'ActualGrossWeightKg')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [ActualGrossWeightKg] FLOAT NOT NULL DEFAULT 0.0;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'BolNumber')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [BolNumber] NVARCHAR(100) NULL;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'InterfacedToAr')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [InterfacedToAr] BIT NOT NULL DEFAULT 0;
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WmsDeliveries') AND name = 'ArInvoiceStatus')
+                        ALTER TABLE [dbo].[WmsDeliveries] ADD [ArInvoiceStatus] NVARCHAR(50) NOT NULL DEFAULT 'NOT_INTERFACED';
+                END;
+            ");
+            Console.WriteLine("[EnsureOracleWmsShippingSchema] Verified and created WmsTransactionReasons, WmsRaInterfaceLines, and WmsDeliveries columns.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureOracleWmsShippingSchema ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
+    }
+
+    private static void EnsureOracleWmsShippingSeed(WmsDbContext context)
+    {
+        try
+        {
+            if (!context.TransactionReasons.Any())
+            {
+                var reasons = new List<WmsTransactionReason>
+                {
+                    new() { Id = "TR-01", ReasonCode = "TRUCK_FULL", Description = "Trailer physical capacity or weight limit reached. Split remaining pallets.", ReasonType = "SHIPPING_EXCEPTION", SystemAction = "SPLIT_DELIVERY", IsMobileEnabled = true, IsActive = true, CreatedAt = DateTime.UtcNow.ToString("o") },
+                    new() { Id = "TR-02", ReasonCode = "BOX_DAMAGED", Description = "Crushed or punctured carton detected at dock door. Quarantine LPN.", ReasonType = "SHIPPING_EXCEPTION", SystemAction = "MOVE_TO_QUARANTINE", TargetMaterialStatus = "DAMAGED_HOLD", IsMobileEnabled = true, IsActive = true, CreatedAt = DateTime.UtcNow.ToString("o") },
+                    new() { Id = "TR-03", ReasonCode = "PALLET_PUNCTURE", Description = "Forklift tine puncture on pallet base during staging.", ReasonType = "SHIPPING_EXCEPTION", SystemAction = "MOVE_TO_QUARANTINE", TargetMaterialStatus = "DAMAGED_HOLD", IsMobileEnabled = true, IsActive = true, CreatedAt = DateTime.UtcNow.ToString("o") },
+                    new() { Id = "TR-04", ReasonCode = "SCALE_DISCREPANCY", Description = "Weight verification deviation exceeds tolerance (+/- 2%).", ReasonType = "SHIPPING_EXCEPTION", SystemAction = "TRIGGER_CYCLE_COUNT", IsMobileEnabled = true, IsActive = true, CreatedAt = DateTime.UtcNow.ToString("o") },
+                    new() { Id = "TR-05", ReasonCode = "SHORT_SHIP", Description = "Customer authorized partial dispatch; remaining units backordered.", ReasonType = "SHIPPING_EXCEPTION", SystemAction = "SPLIT_DELIVERY", IsMobileEnabled = true, IsActive = true, CreatedAt = DateTime.UtcNow.ToString("o") }
+                };
+                context.TransactionReasons.AddRange(reasons);
+                context.SaveChanges();
+                Console.WriteLine("[EnsureOracleWmsShippingSeed] Seeded default WmsTransactionReasons.");
+            }
+
+            if (!context.RaInterfaceLines.Any())
+            {
+                var sampleLines = new List<WmsRaInterfaceLine>
+                {
+                    new()
+                    {
+                        Id = "RA-LINE-101",
+                        InterfaceLineId = "INT-10001",
+                        SalesOrderNumber = "SO-2026-001",
+                        DeliveryId = "DEL-101",
+                        DeliveryNumber = "DEL-BHIW-00101",
+                        LineType = "LINE",
+                        SkuCode = "SKU-COLD-01",
+                        Description = "Cold Vaccine Pack 10ml",
+                        Quantity = 120,
+                        UnitPrice = 250.00,
+                        LineAmount = 30000.00,
+                        GrossWeightKg = 240.0,
+                        FreightCarrier = "Apex Cold Logistics",
+                        WaybillBolNumber = "BOL-2026-0891",
+                        Status = "AWAITING_TRANSFER",
+                        Site = "CFS Bhiwandi",
+                        CreatedAt = DateTime.UtcNow.AddMinutes(-40).ToString("o")
+                    },
+                    new()
+                    {
+                        Id = "RA-LINE-102",
+                        InterfaceLineId = "INT-10002",
+                        SalesOrderNumber = "SO-2026-001",
+                        DeliveryId = "DEL-101",
+                        DeliveryNumber = "DEL-BHIW-00101",
+                        LineType = "FREIGHT",
+                        SkuCode = "FRT-GROUND",
+                        Description = "Freight Charges (Apex Cold 240kg)",
+                        Quantity = 1,
+                        UnitPrice = 1850.00,
+                        LineAmount = 1850.00,
+                        GrossWeightKg = 0,
+                        FreightCarrier = "Apex Cold Logistics",
+                        WaybillBolNumber = "BOL-2026-0891",
+                        Status = "AWAITING_TRANSFER",
+                        Site = "CFS Bhiwandi",
+                        CreatedAt = DateTime.UtcNow.AddMinutes(-40).ToString("o")
+                    },
+                    new()
+                    {
+                        Id = "RA-LINE-103",
+                        InterfaceLineId = "INT-10003",
+                        SalesOrderNumber = "SO-2026-003",
+                        DeliveryId = "DEL-103",
+                        DeliveryNumber = "DEL-BHIW-00103",
+                        LineType = "LINE",
+                        SkuCode = "SKU-AMB-02",
+                        Description = "Ambient Diagnostic Kits",
+                        Quantity = 50,
+                        UnitPrice = 500.00,
+                        LineAmount = 25000.00,
+                        GrossWeightKg = 110.0,
+                        FreightCarrier = "BlueDart Express",
+                        WaybillBolNumber = "BOL-2026-0892",
+                        Status = "VALIDATION_ERROR",
+                        RejectionReason = "AR_ERR_TAX: Customer GSTIN/Tax Registration missing in Oracle Receivables customer master.",
+                        Site = "CFS Bhiwandi",
+                        CreatedAt = DateTime.UtcNow.AddHours(-2).ToString("o")
+                    }
+                };
+                context.RaInterfaceLines.AddRange(sampleLines);
+                context.SaveChanges();
+                Console.WriteLine("[EnsureOracleWmsShippingSeed] Seeded sample WmsRaInterfaceLines.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EnsureOracleWmsShippingSeed ERROR] {ex.Message} -> {ex.InnerException?.Message}");
+        }
     }
 }

@@ -1,0 +1,1807 @@
+<div class="p-5 space-y-6 bg-slate-50/50 min-h-screen">
+  <!-- Top Command Center Banner -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+    <div>
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-2xl shadow-inner">
+          <i class="pi pi-crown text-xl text-indigo-600"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Outbound Sales Order Pipeline Admin</h1>
+            <p-tag value="Control Tower" severity="info" [rounded]="true"></p-tag>
+          </div>
+          <p class="text-sm text-slate-500 font-medium">
+            End-to-End Governance, Real-Time Milestone Tracking, Exception Remediation & Bulk Controls
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 flex-wrap">
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">
+        <i class="pi pi-building text-slate-500"></i>
+        <span>{{ selectedSite }}</span>
+      </div>
+      <button
+        pButton
+        label="Refresh Pipeline"
+        icon="pi pi-refresh"
+        [loading]="isLoading"
+        class="p-button-outlined p-button-sm p-button-secondary text-xs font-semibold"
+        (click)="loadOrders()"
+      ></button>
+      <button
+        pButton
+        label="Batch Actions"
+        icon="pi pi-bolt"
+        class="p-button-sm p-button-primary text-xs font-semibold bg-indigo-600 border-indigo-600 hover:bg-indigo-700"
+        (click)="activeTab = 'batch'"
+      ></button>
+    </div>
+  </div>
+
+  <!-- Toast Notification Bar if present -->
+  <div *ngIf="toastMessage" class="p-3.5 rounded-xl border flex items-center justify-between text-xs font-semibold shadow-sm transition-all animate-fadein"
+    [ngClass]="{
+      'bg-emerald-50 text-emerald-800 border-emerald-200': toastMessage.type === 'success',
+      'bg-amber-50 text-amber-800 border-amber-200': toastMessage.type === 'warn',
+      'bg-rose-50 text-rose-800 border-rose-200': toastMessage.type === 'error',
+      'bg-blue-50 text-blue-800 border-blue-200': toastMessage.type === 'info'
+    }">
+    <div class="flex items-center gap-2">
+      <i class="pi" [ngClass]="{
+        'pi-check-circle text-emerald-600': toastMessage.type === 'success',
+        'pi-exclamation-triangle text-amber-600': toastMessage.type === 'warn',
+        'pi-times-circle text-rose-600': toastMessage.type === 'error',
+        'pi-info-circle text-blue-600': toastMessage.type === 'info'
+      }"></i>
+      <span>{{ toastMessage.text }}</span>
+    </div>
+    <button (click)="toastMessage = null" class="text-slate-400 hover:text-slate-600">
+      <i class="pi pi-times"></i>
+    </button>
+  </div>
+
+  <!-- Unified Pipeline Funnel Metric Ribbon (Strictly 2 Lines) -->
+  <div class="space-y-3 w-full">
+    <!-- Line 1: Ingestion to Pack Station (5 Cards) -->
+    <div class="grid grid-cols-5 gap-3 w-full" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%;">
+      <!-- 1. Total Orders -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 transition-all shadow-xs flex flex-col justify-between min-w-0">
+        <div class="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
+          <span>Total Orders</span>
+          <i class="pi pi-shopping-bag text-indigo-500"></i>
+        </div>
+        <div class="text-2xl font-black text-slate-900">{{ totalOrdersCount }}</div>
+        <span class="text-[10px] text-slate-400 mt-1">Live Pipeline</span>
+      </div>
+
+      <!-- 2. Booked -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 hover:border-slate-400 transition-all shadow-xs flex flex-col justify-between min-w-0">
+        <div class="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
+          <span>Booked</span>
+          <i class="pi pi-inbox text-slate-500"></i>
+        </div>
+        <div class="text-2xl font-black text-slate-700">{{ bookedCount }}</div>
+        <span class="text-[10px] text-slate-400 mt-1">Awaiting Wave</span>
+      </div>
+
+      <!-- 3. Waved -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 transition-all shadow-xs flex flex-col justify-between min-w-0">
+        <div class="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
+          <span>Waved</span>
+          <i class="pi pi-filter text-blue-500"></i>
+        </div>
+        <div class="text-2xl font-black text-blue-600">{{ wavedCount }}</div>
+        <span class="text-[10px] text-blue-400 mt-1">In Wave Plan</span>
+      </div>
+
+      <!-- 4. Picking -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 hover:border-amber-400 transition-all shadow-xs flex flex-col justify-between min-w-0">
+        <div class="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
+          <span>Picking</span>
+          <i class="pi pi-compass text-amber-500"></i>
+        </div>
+        <div class="text-2xl font-black text-amber-600">{{ pickingCount }}</div>
+        <span class="text-[10px] text-amber-500 mt-1">Floor Dispatch</span>
+      </div>
+
+      <!-- 5. Packed -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 hover:border-purple-400 transition-all shadow-xs flex flex-col justify-between min-w-0">
+        <div class="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
+          <span>Packed</span>
+          <i class="pi pi-box text-purple-500"></i>
+        </div>
+        <div class="text-2xl font-black text-purple-600">{{ packedCount }}</div>
+        <span class="text-[10px] text-purple-400 mt-1">At Pack Bench</span>
+      </div>
+    </div>
+
+    <!-- Line 2: Dock Staging, Carrier Departure & Exception Governance (4 Cards) -->
+    <div class="grid grid-cols-4 gap-3 w-full" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%;">
+      <!-- 6. Staged -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 hover:border-teal-400 transition-all shadow-xs flex flex-col justify-between min-w-0">
+        <div class="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
+          <span>Staged</span>
+          <i class="pi pi-th-large text-teal-500"></i>
+        </div>
+        <div class="text-2xl font-black text-teal-600">{{ stagedCount }}</div>
+        <span class="text-[10px] text-teal-400 mt-1">Dock Staging Bay</span>
+      </div>
+
+      <!-- 7. Shipped -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 transition-all shadow-xs flex flex-col justify-between min-w-0">
+        <div class="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
+          <span>Shipped</span>
+          <i class="pi pi-truck text-emerald-500"></i>
+        </div>
+        <div class="text-2xl font-black text-emerald-600">{{ shippedCount }}</div>
+        <span class="text-[10px] text-emerald-400 mt-1">Carrier Dispatched</span>
+      </div>
+
+      <!-- 8. Backordered -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 hover:border-rose-400 transition-all shadow-xs flex flex-col justify-between min-w-0"
+        [ngClass]="{'border-rose-300 bg-rose-50/30': backorderedCount > 0}">
+        <div class="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
+          <span class="text-rose-600">Backordered</span>
+          <i class="pi pi-exclamation-circle text-rose-500"></i>
+        </div>
+        <div class="text-2xl font-black text-rose-600">{{ backorderedCount }}</div>
+        <span class="text-[10px] text-rose-400 mt-1">Stock Blocked</span>
+      </div>
+
+      <!-- 9. On Hold -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 hover:border-amber-400 transition-all shadow-xs flex flex-col justify-between min-w-0"
+        [ngClass]="{'border-amber-300 bg-amber-50/30': onHoldCount > 0}">
+        <div class="flex items-center justify-between text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
+          <span class="text-amber-600">On Hold</span>
+          <i class="pi pi-lock text-amber-500"></i>
+        </div>
+        <div class="text-2xl font-black text-amber-600">{{ onHoldCount }}</div>
+        <span class="text-[10px] text-amber-400 mt-1">Admin Freeze</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabbed Operations Navigation -->
+  <div class="flex items-center gap-2 border-b border-slate-200 pb-2 flex-wrap">
+    <button
+      (click)="switchTab('cockpit')"
+      class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2"
+      [ngClass]="activeTab === 'cockpit' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'"
+    >
+      <i class="pi pi-table"></i>
+      <span>Order Lifecycle Cockpit</span>
+      <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px]"
+        [ngClass]="activeTab === 'cockpit' ? 'bg-indigo-500 text-white' : 'bg-slate-200 text-slate-700'">
+        {{ filteredOrders.length }}
+      </span>
+    </button>
+
+    <button
+      (click)="switchTab('exceptions')"
+      class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2"
+      [ngClass]="activeTab === 'exceptions' ? 'bg-rose-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'"
+    >
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>Exception & Intervention Desk</span>
+      <span *ngIf="exceptionOrders.length > 0" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px]"
+        [ngClass]="activeTab === 'exceptions' ? 'bg-rose-500 text-white' : 'bg-rose-100 text-rose-800'">
+        {{ exceptionOrders.length }}
+      </span>
+    </button>
+
+    <button
+      (click)="switchTab('batch')"
+      class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2"
+      [ngClass]="activeTab === 'batch' ? 'bg-purple-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'"
+    >
+      <i class="pi pi-bolt"></i>
+      <span>Batch Bulk Operations Hub</span>
+      <span *ngIf="selectedOrders.length > 0" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-purple-500 text-white">
+        {{ selectedOrders.length }} selected
+      </span>
+    </button>
+
+    <button
+      (click)="switchTab('audit')"
+      class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2"
+      [ngClass]="activeTab === 'audit' ? 'bg-teal-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'"
+    >
+      <i class="pi pi-history"></i>
+      <span>Audit Trail & Order Timeline</span>
+    </button>
+
+    <button
+      (click)="switchTab('autoinvoice')"
+      class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2"
+      [ngClass]="activeTab === 'autoinvoice' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'"
+    >
+      <i class="pi pi-file-check"></i>
+      <span>AR Invoicing & AutoInvoice Workbench</span>
+      <span *ngIf="autoInvoiceSummary.errorCount > 0" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-rose-500 text-white font-black animate-pulse">
+        {{ autoInvoiceSummary.errorCount }} ERR
+      </span>
+      <span *ngIf="autoInvoiceSummary.awaitingCount > 0 && autoInvoiceSummary.errorCount === 0" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500 text-white font-bold">
+        {{ autoInvoiceSummary.awaitingCount }}
+      </span>
+    </button>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 1: ORDER LIFECYCLE COCKPIT & PROGRESS GRID -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'cockpit'" class="space-y-4">
+    <!-- Search & Filter Controls -->
+    <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-xs">
+      <div class="flex items-center gap-3 flex-1 flex-wrap">
+        <!-- Global Search -->
+        <div class="relative w-full md:w-80">
+          <i class="pi pi-search absolute left-3 top-3 text-slate-400 text-xs"></i>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="globalSearchText"
+            (input)="applyFilters()"
+            placeholder="Search Order ID, Client, Wave, City, SKU..."
+            class="w-full text-xs pl-8 pr-3 py-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-indigo-500"
+          />
+        </div>
+
+        <!-- Stage Filter -->
+        <select
+          [(ngModel)]="selectedStageFilter"
+          (change)="applyFilters()"
+          class="text-xs font-semibold p-2 border border-slate-200 rounded-lg bg-slate-50 focus:ring-1 focus:ring-indigo-500 text-slate-700"
+        >
+          <option value="ALL">All Stages ({{ orders.length }})</option>
+          <option value="BOOKED">Booked ({{ bookedCount }})</option>
+          <option value="WAVED">Waved ({{ wavedCount }})</option>
+          <option value="PICKING">Picking ({{ pickingCount }})</option>
+          <option value="PACKED">Packed ({{ packedCount }})</option>
+          <option value="STAGED">Staged ({{ stagedCount }})</option>
+          <option value="SHIPPED">Shipped ({{ shippedCount }})</option>
+        </select>
+
+        <!-- Priority Filter -->
+        <select
+          [(ngModel)]="selectedPriorityFilter"
+          (change)="applyFilters()"
+          class="text-xs font-semibold p-2 border border-slate-200 rounded-lg bg-slate-50 focus:ring-1 focus:ring-indigo-500 text-slate-700"
+        >
+          <option value="ALL">All Priorities</option>
+          <option value="STANDARD">Standard</option>
+          <option value="RUSH">Rush</option>
+          <option value="EMERGENCY">Emergency</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <span>Showing <strong>{{ filteredOrders.length }}</strong> of {{ orders.length }} orders</span>
+      </div>
+    </div>
+
+    <!-- PrimeNG Data Table -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <p-table
+        [value]="filteredOrders"
+        [paginator]="true"
+        [rows]="10"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        responsiveLayout="scroll"
+        styleClass="p-datatable-sm"
+      >
+        <ng-template pTemplate="header">
+          <tr class="bg-slate-50 text-slate-700 text-xs uppercase font-bold tracking-wider border-b border-slate-200">
+            <th class="py-3 px-4">Order ID & Client</th>
+            <th class="py-3 px-4">Cutoff & Priority</th>
+            <th class="py-3 px-4">Pipeline Milestone Tracker</th>
+            <th class="py-3 px-4 text-center">Fulfillment Progress</th>
+            <th class="py-3 px-4">Operational Links</th>
+            <th class="py-3 px-4 text-right">Intervention Actions</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-order>
+          <tr class="border-b border-slate-100 hover:bg-slate-50/70 transition-all text-xs">
+            <!-- Order ID & Client -->
+            <td class="py-3.5 px-4">
+              <div class="flex items-start gap-2.5">
+                <button
+                  pTooltip="Click for Order Deep-Dive"
+                  (click)="openDeepDiveDrawer(order)"
+                  class="font-mono font-bold text-indigo-600 hover:text-indigo-800 hover:underline text-xs"
+                >
+                  {{ order.orderId }}
+                </button>
+                <p-tag
+                  *ngIf="order.isOnHold"
+                  value="HELD"
+                  severity="danger"
+                  icon="pi pi-lock"
+                  [rounded]="true"
+                ></p-tag>
+                <p-tag
+                  *ngIf="order.isBackordered"
+                  value="BACKORDER"
+                  severity="warn"
+                  icon="pi pi-exclamation-triangle"
+                  [rounded]="true"
+                ></p-tag>
+              </div>
+              <div class="font-medium text-slate-800 text-[11px] mt-0.5">{{ order.clientName }}</div>
+              <div class="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                <i class="pi pi-map-marker text-[9px] text-slate-400"></i>
+                <span>{{ order.destinationCity || 'Mumbai Hub' }}</span>
+                <span>•</span>
+                <span>{{ order.lineCount }} line(s)</span>
+              </div>
+
+              <!-- Stock Availability Flag & Multi-Delivery Badges -->
+              <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
+                <ng-container [ngSwitch]="getStockAvailabilitySummary(order).status">
+                  <span *ngSwitchCase="'IN_STOCK'" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200" pTooltip="100% of ordered units available in clean bin storage">
+                    <i class="pi pi-check text-[9px]"></i> In Stock
+                  </span>
+                  <span *ngSwitchCase="'PARTIAL'" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200" pTooltip="Available: {{ getStockAvailabilitySummary(order).avail }} / Ordered: {{ getStockAvailabilitySummary(order).total }} units">
+                    <i class="pi pi-exclamation-triangle text-[9px]"></i> Partial ({{ getStockAvailabilitySummary(order).avail }}/{{ getStockAvailabilitySummary(order).total }})
+                  </span>
+                  <span *ngSwitchCase="'OUT_OF_STOCK'" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200" pTooltip="Zero available inventory in storage">
+                    <i class="pi pi-ban text-[9px]"></i> Stockout
+                  </span>
+                </ng-container>
+
+                <span *ngIf="order.deliveryCount > 1 || (order.deliveries && order.deliveries.length > 1)"
+                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200"
+                  pTooltip="Multi-Delivery Order: Split across {{ order.deliveryCount }} shipments">
+                  <i class="pi pi-share-alt text-[9px]"></i> {{ order.deliveryCount }} Deliveries
+                </span>
+              </div>
+            </td>
+
+            <!-- Cutoff & Priority -->
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                <p-tag
+                  [value]="order.priority"
+                  [severity]="getPriorityBadgeSeverity(order.priority)"
+                  [rounded]="true"
+                ></p-tag>
+                <span *ngIf="order.priority === 'Rush' || order.priority === 'Emergency'" class="text-orange-500 font-bold">🔥</span>
+              </div>
+              <div class="text-[11px] text-slate-600 font-mono mt-1 flex items-center gap-1">
+                <i class="pi pi-clock text-[10px]" [ngClass]="order.isSlaBreachWarning ? 'text-rose-500' : 'text-slate-400'"></i>
+                <span>Cutoff: {{ order.cutoffTime || '16:00' }}</span>
+              </div>
+              <span *ngIf="order.isSlaBreachWarning" class="text-[9px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 mt-0.5 inline-block">
+                Carrier SLA Warning
+              </span>
+            </td>
+
+            <!-- Stepped Milestone Tracker -->
+            <td class="py-3.5 px-4 min-w-[280px]">
+              <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 mb-1.5">
+                <span class="text-indigo-600 font-extrabold uppercase">Stage: {{ order.currentStage }}</span>
+                <span>{{ order.stageIndex }} / 6</span>
+              </div>
+
+              <!-- Stepped Progress Dots & Lines -->
+              <div class="flex items-center gap-1 w-full">
+                <!-- 1: Booked -->
+                <div class="flex-1 flex flex-col items-center">
+                  <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold"
+                    [ngClass]="order.stageIndex >= 1 ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'">
+                    ✓
+                  </div>
+                  <span class="text-[8px] text-slate-400 mt-0.5">Booked</span>
+                </div>
+                <div class="h-0.5 flex-1" [ngClass]="order.stageIndex >= 2 ? 'bg-indigo-600' : 'bg-slate-200'"></div>
+
+                <!-- 2: Waved -->
+                <div class="flex-1 flex flex-col items-center">
+                  <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold"
+                    [ngClass]="order.stageIndex >= 2 ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'">
+                    <span *ngIf="order.stageIndex > 2">✓</span>
+                    <span *ngIf="order.stageIndex === 2">●</span>
+                    <span *ngIf="order.stageIndex < 2">2</span>
+                  </div>
+                  <span class="text-[8px] text-slate-400 mt-0.5">Waved</span>
+                </div>
+                <div class="h-0.5 flex-1" [ngClass]="order.stageIndex >= 3 ? 'bg-indigo-600' : 'bg-slate-200'"></div>
+
+                <!-- 3: Picking -->
+                <div class="flex-1 flex flex-col items-center">
+                  <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold"
+                    [ngClass]="order.stageIndex >= 3 ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600'">
+                    <span *ngIf="order.stageIndex > 3">✓</span>
+                    <span *ngIf="order.stageIndex === 3">●</span>
+                    <span *ngIf="order.stageIndex < 3">3</span>
+                  </div>
+                  <span class="text-[8px] text-slate-400 mt-0.5">Pick</span>
+                </div>
+                <div class="h-0.5 flex-1" [ngClass]="order.stageIndex >= 4 ? 'bg-indigo-600' : 'bg-slate-200'"></div>
+
+                <!-- 4: Packed -->
+                <div class="flex-1 flex flex-col items-center">
+                  <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold"
+                    [ngClass]="order.stageIndex >= 4 ? 'bg-purple-600 text-white' : 'bg-slate-200 text-slate-600'">
+                    <span *ngIf="order.stageIndex > 4">✓</span>
+                    <span *ngIf="order.stageIndex === 4">●</span>
+                    <span *ngIf="order.stageIndex < 4">4</span>
+                  </div>
+                  <span class="text-[8px] text-slate-400 mt-0.5">Pack</span>
+                </div>
+                <div class="h-0.5 flex-1" [ngClass]="order.stageIndex >= 5 ? 'bg-indigo-600' : 'bg-slate-200'"></div>
+
+                <!-- 5: Staged -->
+                <div class="flex-1 flex flex-col items-center">
+                  <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold"
+                    [ngClass]="order.stageIndex >= 5 ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-600'">
+                    <span *ngIf="order.stageIndex > 5">✓</span>
+                    <span *ngIf="order.stageIndex === 5">●</span>
+                    <span *ngIf="order.stageIndex < 5">5</span>
+                  </div>
+                  <span class="text-[8px] text-slate-400 mt-0.5">Stage</span>
+                </div>
+                <div class="h-0.5 flex-1" [ngClass]="order.stageIndex >= 6 ? 'bg-emerald-600' : 'bg-slate-200'"></div>
+
+                <!-- 6: Shipped -->
+                <div class="flex-1 flex flex-col items-center">
+                  <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold"
+                    [ngClass]="order.stageIndex >= 6 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'">
+                    <span *ngIf="order.stageIndex >= 6">✓</span>
+                    <span *ngIf="order.stageIndex < 6">6</span>
+                  </div>
+                  <span class="text-[8px] text-slate-400 mt-0.5">Ship</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Fulfillment Progress -->
+            <td class="py-3.5 px-4 text-center min-w-[140px]">
+              <div class="flex items-center justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                <span>{{ order.totalPickedQty }} / {{ order.totalOrderedQty }} units</span>
+                <span class="font-mono text-indigo-600">{{ order.pickedPct }}%</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                <div class="h-2 rounded-full transition-all"
+                  [style.width.%]="order.pickedPct"
+                  [ngClass]="order.pickedPct === 100 ? 'bg-emerald-500' : 'bg-indigo-600'">
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[9px] text-slate-400 mt-1">
+                <span>Alloc: {{ order.allocatedPct }}%</span>
+                <span>Packed: {{ order.packedPct }}%</span>
+              </div>
+            </td>
+
+            <!-- Operational Links -->
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex flex-col gap-1 text-[11px]">
+                <div *ngIf="order.waveNumber" class="flex items-center gap-1 text-slate-600 font-mono">
+                  <i class="pi pi-filter text-[10px] text-blue-500"></i>
+                  <span>Wave: <strong>{{ order.waveNumber }}</strong></span>
+                </div>
+                <div *ngIf="order.stagingLane" class="flex items-center gap-1 text-slate-600 font-mono">
+                  <i class="pi pi-th-large text-[10px] text-teal-500"></i>
+                  <span>Bay: <strong>{{ order.stagingLane }}</strong></span>
+                </div>
+                <div *ngIf="order.carrier" class="flex items-center gap-1 text-slate-500 text-[10px]">
+                  <i class="pi pi-truck text-[9px] text-slate-400"></i>
+                  <span>{{ order.carrier }}</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Action Buttons -->
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="flex items-center justify-end gap-1.5">
+                <!-- Split into Multiple Deliveries (Partial Delivery) -->
+                <button
+                  *ngIf="order.currentStage === 'Booked' || order.currentStage === 'Waved' || order.isBackordered || getStockAvailabilitySummary(order).status === 'PARTIAL'"
+                  pButton
+                  icon="pi pi-share-alt"
+                  pTooltip="Split Order: Fulfill Available Stock in Delivery #1 & Backorder Remainder"
+                  class="p-button-text p-button-sm p-button-help text-purple-600 hover:bg-purple-50 p-1.5"
+                  (click)="openSplitDeliveryModal(order)"
+                ></button>
+
+                <!-- Stockout Hold -->
+                <button
+                  *ngIf="!order.isOnHold && (getStockAvailabilitySummary(order).status === 'OUT_OF_STOCK' || getStockAvailabilitySummary(order).status === 'PARTIAL')"
+                  pButton
+                  icon="pi pi-ban"
+                  pTooltip="Place on Stock Shortage Hold"
+                  class="p-button-text p-button-sm p-button-danger text-rose-600 hover:bg-rose-50 p-1.5"
+                  (click)="holdOrderForStockout(order)"
+                ></button>
+
+                <!-- Deep Dive -->
+                <button
+                  pButton
+                  icon="pi pi-search-plus"
+                  pTooltip="Order 360 Deep-Dive"
+                  class="p-button-text p-button-sm p-button-secondary text-indigo-600 hover:bg-indigo-50 p-1.5"
+                  (click)="openDeepDiveDrawer(order)"
+                ></button>
+
+                <!-- Priority Elevate -->
+                <button
+                  pButton
+                  icon="pi pi-bolt"
+                  pTooltip="Escalate Priority (Rush / Emergency)"
+                  class="p-button-text p-button-sm p-button-warning text-amber-600 hover:bg-amber-50 p-1.5"
+                  (click)="openPriorityDialog(order)"
+                ></button>
+
+                <!-- Hold / Release -->
+                <button
+                  *ngIf="!order.isOnHold"
+                  pButton
+                  icon="pi pi-lock"
+                  pTooltip="Freeze / Place on Hold"
+                  class="p-button-text p-button-sm p-button-danger text-rose-600 hover:bg-rose-50 p-1.5"
+                  (click)="openHoldDialog(order, 'HOLD')"
+                ></button>
+                <button
+                  *ngIf="order.isOnHold"
+                  pButton
+                  icon="pi pi-lock-open"
+                  pTooltip="Release Hold"
+                  class="p-button-text p-button-sm p-button-success text-emerald-600 hover:bg-emerald-50 p-1.5"
+                  (click)="openHoldDialog(order, 'RELEASE')"
+                ></button>
+
+                <!-- Timeline / Audit -->
+                <button
+                  pButton
+                  icon="pi pi-history"
+                  pTooltip="View Event Audit Timeline"
+                  class="p-button-text p-button-sm p-button-info text-teal-600 hover:bg-teal-50 p-1.5"
+                  (click)="selectOrderForAudit(order)"
+                ></button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6" class="text-center py-8 text-slate-400 text-xs font-semibold">
+              <i class="pi pi-folder-open text-2xl text-slate-300 block mb-2"></i>
+              No sales orders matched the selected filter criteria.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 2: ADMIN EXCEPTION & INTERVENTION DESK -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'exceptions'" class="space-y-4">
+    <!-- Sub-tab Filter Pills -->
+    <div class="flex items-center gap-2">
+      <button
+        (click)="exceptionSubTab = 'ALL'"
+        class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all"
+        [ngClass]="exceptionSubTab === 'ALL' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'"
+      >
+        All Active Bottlenecks ({{ activeBottlenecksCount }})
+      </button>
+      <button
+        (click)="exceptionSubTab = 'BACKORDER'"
+        class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all"
+        [ngClass]="exceptionSubTab === 'BACKORDER' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-200'"
+      >
+        Backordered Inventory ({{ backorderedCount }})
+      </button>
+      <button
+        (click)="exceptionSubTab = 'HOLD'"
+        class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all"
+        [ngClass]="exceptionSubTab === 'HOLD' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-700 border-amber-200'"
+      >
+        Frozen Orders On Hold ({{ onHoldCount }})
+      </button>
+      <button
+        (click)="exceptionSubTab = 'SHORT_PICK'"
+        class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all"
+        [ngClass]="exceptionSubTab === 'SHORT_PICK' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-orange-700 border-orange-200'"
+      >
+        Short Picks / Discrepancies ({{ shortPicksCount }})
+      </button>
+    </div>
+
+    <!-- Exception Orders Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div *ngFor="let order of exceptionOrders" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+        <div>
+          <!-- Header: Order ID + Status Badges -->
+          <div class="flex items-start justify-between gap-3 mb-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-black text-slate-900 text-base">{{ order.orderId }}</span>
+                <p-tag [value]="order.priority" [severity]="getPriorityBadgeSeverity(order.priority)" [rounded]="true"></p-tag>
+              </div>
+              <p class="text-xs font-semibold text-slate-700 mt-0.5">{{ order.clientName }}</p>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              <span *ngIf="order.isBackordered" class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 font-bold text-[10px] flex items-center gap-1">
+                <i class="pi pi-times-circle"></i> BACKORDERED
+              </span>
+              <span *ngIf="order.isOnHold" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 font-bold text-[10px] flex items-center gap-1">
+                <i class="pi pi-lock"></i> ON HOLD
+              </span>
+              <span *ngIf="order.hasShortPick" class="px-2 py-0.5 rounded-md bg-orange-100 text-orange-700 font-bold text-[10px] flex items-center gap-1">
+                <i class="pi pi-exclamation-triangle"></i> SHORT PICK
+              </span>
+            </div>
+          </div>
+
+          <!-- Bottleneck Description Banner -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 my-3 text-xs">
+            <div class="font-bold text-slate-800 flex items-center gap-1.5 mb-1">
+              <i class="pi pi-info-circle text-indigo-500"></i>
+              <span>Root Cause Diagnosis:</span>
+            </div>
+            <p *ngIf="order.isBackordered" class="text-slate-600">
+              Only <strong>{{ order.totalAllocatedQty }}</strong> of <strong>{{ order.totalOrderedQty }}</strong> units allocated. Stock may be reserved in quarantine, isolated in other zones, or strict FIFO rules blocked allocation.
+            </p>
+            <p *ngIf="order.isOnHold" class="text-slate-600">
+              Frozen by operations: <em>"{{ order.holdReason || 'Administrative freeze pending verification' }}"</em>. Order picking and staging are paused.
+            </p>
+            <p *ngIf="order.hasShortPick && !order.isBackordered" class="text-slate-600">
+              Floor picking recorded a quantity variance or bin damage in directed cold bins.
+            </p>
+          </div>
+
+          <!-- Line SKU Breakdown -->
+          <div class="space-y-1 mb-4">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Affected SKU Lines:</div>
+            <div *ngFor="let line of order.lines" class="flex items-center justify-between p-2 rounded-lg bg-slate-50/70 border border-slate-100 text-xs">
+              <div class="font-mono font-semibold text-slate-800">{{ line.skuCode }}</div>
+              <div class="text-slate-500">{{ line.orderedQty }} {{ line.uom }} ordered • <span class="font-bold text-indigo-600">{{ line.allocatedQty }} alloc</span></div>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded"
+                [ngClass]="line.allocatedQty < line.orderedQty ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'">
+                {{ line.status }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Intervention Action Strip -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <!-- Re-run Allocation -->
+            <button
+              pButton
+              label="Re-run Allocation"
+              icon="pi pi-bolt"
+              class="p-button-xs p-button-primary text-xs font-semibold bg-indigo-600 border-indigo-600"
+              pTooltip="Re-attempt allocation across all storage zones"
+              (click)="executeBatchAction('BATCH_WAVE', order.orderId)"
+            ></button>
+
+            <!-- De-allocate Lines -->
+            <button
+              *ngIf="order.totalAllocatedQty > 0"
+              pButton
+              label="De-allocate"
+              icon="pi pi-replay"
+              class="p-button-xs p-button-outlined p-button-secondary text-xs font-semibold"
+              pTooltip="Release reserved inventory back to pool"
+              (click)="deallocateOrder(order)"
+            ></button>
+
+            <!-- Split Delivery for Partial Stock -->
+            <button
+              pButton
+              label="Split Delivery"
+              icon="pi pi-share-alt"
+              class="p-button-xs p-button-outlined p-button-help text-xs font-semibold text-purple-600 border-purple-300"
+              pTooltip="Split order: Fulfill available stock now in Delivery #1 & hold backorder in Delivery #2"
+              (click)="openSplitDeliveryModal(order)"
+            ></button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <!-- Stockout Hold -->
+            <button
+              *ngIf="!order.isOnHold && (getStockAvailabilitySummary(order).status === 'OUT_OF_STOCK' || order.isBackordered)"
+              pButton
+              label="Stockout Hold"
+              icon="pi pi-ban"
+              class="p-button-xs p-button-outlined p-button-danger text-xs font-semibold"
+              pTooltip="Place on Stock Shortage Hold until PO replenishment arrives"
+              (click)="holdOrderForStockout(order)"
+            ></button>
+
+            <!-- Hold / Release -->
+            <button
+              *ngIf="!order.isOnHold"
+              pButton
+              label="Hold"
+              icon="pi pi-lock"
+              class="p-button-xs p-button-outlined p-button-danger text-xs font-semibold"
+              (click)="openHoldDialog(order, 'HOLD')"
+            ></button>
+            <button
+              *ngIf="order.isOnHold"
+              pButton
+              label="Release Hold"
+              icon="pi pi-lock-open"
+              class="p-button-xs p-button-success text-xs font-semibold"
+              (click)="openHoldDialog(order, 'RELEASE')"
+            ></button>
+
+            <!-- Priority -->
+            <button
+              pButton
+              label="Rush"
+              icon="pi pi-angle-double-up"
+              class="p-button-xs p-button-outlined p-button-warning text-xs font-semibold"
+              (click)="openPriorityDialog(order)"
+            ></button>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="exceptionOrders.length === 0" class="col-span-2 bg-white p-12 text-center rounded-2xl border border-slate-200">
+        <i class="pi pi-check-circle text-4xl text-emerald-500 block mb-3"></i>
+        <h3 class="text-base font-bold text-slate-800">No Active Exceptions</h3>
+        <p class="text-xs text-slate-500 mt-1">All sales orders in the outbound pipeline are progressing smoothly with allocated inventory and no active holds.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 3: BATCH BULK OPERATIONS HUB -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'batch'" class="space-y-4">
+    <!-- Bulk Action Header Bar -->
+    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
+          <i class="pi pi-bolt"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Multi-Select Bulk Intervention Desk</h2>
+          <p class="text-[11px] text-slate-500">Select orders using checkboxes to perform simultaneous wave allocation, carrier changes, or mass holds.</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-bold text-slate-600 mr-1">
+          Selected: <strong class="text-purple-600">{{ selectedOrders.length }}</strong>
+        </span>
+
+        <button
+          pButton
+          label="Batch Wave & Allocate"
+          icon="pi pi-filter"
+          [disabled]="selectedOrders.length === 0 || isBatchRunning"
+          class="p-button-sm p-button-primary text-xs font-semibold bg-indigo-600 border-indigo-600"
+          (click)="executeBatchAction('BATCH_WAVE')"
+        ></button>
+
+        <button
+          pButton
+          label="Change Carrier"
+          icon="pi pi-truck"
+          [disabled]="selectedOrders.length === 0 || isBatchRunning"
+          class="p-button-sm p-button-outlined p-button-secondary text-xs font-semibold"
+          (click)="openBatchCarrierModal()"
+        ></button>
+
+        <button
+          pButton
+          label="Mass Expedite (Rush)"
+          icon="pi pi-bolt"
+          [disabled]="selectedOrders.length === 0 || isBatchRunning"
+          class="p-button-sm p-button-outlined p-button-warning text-xs font-semibold text-amber-700"
+          (click)="executeBatchAction('RUSH_PRIORITY')"
+        ></button>
+
+        <button
+          pButton
+          label="Place On Hold"
+          icon="pi pi-lock"
+          [disabled]="selectedOrders.length === 0 || isBatchRunning"
+          class="p-button-sm p-button-outlined p-button-danger text-xs font-semibold"
+          (click)="executeBatchAction('BATCH_HOLD', 'Batch Admin Freeze')"
+        ></button>
+
+        <button
+          pButton
+          label="Cancel Orders"
+          icon="pi pi-times"
+          [disabled]="selectedOrders.length === 0 || isBatchRunning"
+          class="p-button-sm p-button-text p-button-danger text-xs font-semibold"
+          (click)="executeBatchAction('BATCH_CANCEL')"
+        ></button>
+      </div>
+    </div>
+
+    <!-- Bulk Select Table -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <p-table
+        [value]="orders"
+        [(selection)]="selectedOrders"
+        dataKey="orderId"
+        [paginator]="true"
+        [rows]="15"
+        styleClass="p-datatable-sm"
+      >
+        <ng-template pTemplate="header">
+          <tr class="bg-slate-50 text-slate-700 text-xs uppercase font-bold tracking-wider border-b border-slate-200">
+            <th style="width: 3rem" class="py-3 px-4">
+              <p-tableHeaderCheckbox></p-tableHeaderCheckbox>
+            </th>
+            <th class="py-3 px-4">Order ID & Client</th>
+            <th class="py-3 px-4">Current Stage</th>
+            <th class="py-3 px-4">Priority</th>
+            <th class="py-3 px-4">Carrier</th>
+            <th class="py-3 px-4">Ordered / Alloc</th>
+            <th class="py-3 px-4">Cutoff Time</th>
+            <th class="py-3 px-4">Exception Tags</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-order>
+          <tr class="border-b border-slate-100 hover:bg-slate-50/70 text-xs">
+            <td class="py-3 px-4">
+              <p-tableCheckbox [value]="order"></p-tableCheckbox>
+            </td>
+            <td class="py-3 px-4 font-mono font-bold text-slate-900">
+              {{ order.orderId }}
+              <div class="text-[11px] font-sans font-normal text-slate-500">{{ order.clientName }}</div>
+            </td>
+            <td class="py-3 px-4">
+              <p-tag [value]="order.currentStage" [severity]="getStageBadgeSeverity(order.currentStage)" [rounded]="true"></p-tag>
+            </td>
+            <td class="py-3 px-4 font-semibold">
+              <p-tag [value]="order.priority" [severity]="getPriorityBadgeSeverity(order.priority)" [rounded]="true"></p-tag>
+            </td>
+            <td class="py-3 px-4 text-slate-600 font-medium">
+              {{ order.carrier || 'Unassigned' }}
+            </td>
+            <td class="py-3 px-4 font-mono text-slate-700">
+              {{ order.totalAllocatedQty }} / {{ order.totalOrderedQty }}
+            </td>
+            <td class="py-3 px-4 text-slate-600 font-mono">
+              {{ order.cutoffTime || '16:00' }}
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-1 flex-wrap">
+                <span *ngIf="order.isOnHold" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[9px]">HELD</span>
+                <span *ngIf="order.isBackordered" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-bold text-[9px]">BACKORDER</span>
+                <span *ngIf="!order.isOnHold && !order.isBackordered" class="text-slate-400 text-[10px]">Normal</span>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 4: AUDIT TRAIL & ORDER GENEALOGY -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'audit'" class="space-y-4">
+    <!-- Order Selector for Audit -->
+    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
+          <i class="pi pi-history"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">End-to-End Operational Audit Trail & Event Genealogy</h2>
+          <p class="text-[11px] text-slate-500">Trace immutable chronological event milestones from ingestion to trailer departure.</p>
+        </div>
+      </div>
+
+      <!-- Select Order Dropdown -->
+      <div class="flex items-center gap-2">
+        <label class="text-xs font-bold text-slate-700">Audit Target Order:</label>
+        <select
+          [ngModel]="selectedOrderForTimeline?.orderId"
+          (ngModelChange)="onAuditOrderChange($event)"
+          class="text-xs font-semibold p-2 border border-slate-200 rounded-lg bg-slate-50 focus:ring-1 focus:ring-teal-500 text-slate-800"
+        >
+          <option *ngFor="let ord of orders" [value]="ord.orderId">
+            {{ ord.orderId }} — {{ ord.clientName }} ({{ ord.currentStage }})
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Timeline Body -->
+    <div *ngIf="selectedOrderForTimeline" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+      <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+        <div>
+          <span class="font-mono font-black text-xl text-slate-900">{{ selectedOrderForTimeline.orderId }}</span>
+          <span class="text-xs text-slate-500 ml-2 font-medium">{{ selectedOrderForTimeline.clientName }} • {{ selectedOrderForTimeline.destinationCity }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <p-tag [value]="selectedOrderForTimeline.currentStage" [severity]="getStageBadgeSeverity(selectedOrderForTimeline.currentStage)" [rounded]="true"></p-tag>
+          <p-tag [value]="selectedOrderForTimeline.priority" [severity]="getPriorityBadgeSeverity(selectedOrderForTimeline.priority)" [rounded]="true"></p-tag>
+        </div>
+      </div>
+
+      <!-- PrimeNG Timeline Component -->
+      <p-timeline [value]="timelineEvents" align="alternate" styleClass="customized-timeline">
+        <ng-template pTemplate="marker" let-event>
+          <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs shadow-md"
+            [ngClass]="{
+              'bg-emerald-500': event.status === 'Completed',
+              'bg-amber-500': event.status === 'Warning',
+              'bg-rose-500': event.status === 'Failed',
+              'bg-blue-500': event.status === 'Info'
+            }">
+            <i class="pi" [ngClass]="event.icon || 'pi-check'"></i>
+          </div>
+        </ng-template>
+
+        <ng-template pTemplate="content" let-event>
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 shadow-2xs text-left mb-4">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 font-semibold mb-1">
+              <span class="font-bold text-indigo-600 uppercase">{{ event.stage }}</span>
+              <span class="font-mono">{{ event.timestamp }}</span>
+            </div>
+            <h4 class="text-xs font-bold text-slate-800">{{ event.title }}</h4>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">{{ event.description }}</p>
+            <div class="text-[10px] text-slate-400 mt-2 flex items-center gap-1 font-mono">
+              <i class="pi pi-user text-[9px] text-slate-400"></i>
+              <span>Operator: <strong>{{ event.operator }}</strong></span>
+            </div>
+          </div>
+        </ng-template>
+      </p-timeline>
+
+      <div *ngIf="timelineEvents.length === 0" class="text-center py-8 text-slate-400 text-xs">
+        <i class="pi pi-spin pi-spinner text-2xl text-teal-500 mb-2 block"></i>
+        Loading chronological event audit...
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 5: ORACLE AR AUTOINVOICE & BILLING INTERFACE WORKBENCH -->
+  <!-- ========================================================================= -->
+  <div *ngIf="activeTab === 'autoinvoice'" class="space-y-4">
+    <!-- Header & Action Ribbon -->
+    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg">
+          <i class="pi pi-file-check"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <span>Oracle Receivables (AR) AutoInvoice & Billing Workbench</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-600 font-mono">
+              RA_INTERFACE_LINES_ALL
+            </span>
+          </h2>
+          <p class="text-[11px] text-slate-500">
+            Real-time interface staging between WMS Outbound Shipping, Dynamic Freight Recalculation, and Oracle Financials Cloud / EBS AR Invoicing.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          pButton
+          label="Refresh"
+          icon="pi pi-refresh"
+          class="p-button-outlined p-button-sm p-button-secondary text-xs"
+          [loading]="isLoadingAutoInvoice"
+          (click)="loadAutoInvoiceData()"
+        ></button>
+        <button
+          pButton
+          label="Run AutoInvoice Engine"
+          icon="pi pi-play"
+          class="p-button-sm text-xs font-semibold bg-emerald-600 border-emerald-600 hover:bg-emerald-700 text-white"
+          [loading]="isExecutingAutoInvoiceBatch"
+          (click)="onRunAutoInvoiceBatch()"
+        ></button>
+      </div>
+    </div>
+
+    <!-- AutoInvoice Summary KPI Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+      <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Total Staged</span>
+        <span class="text-xl font-black text-slate-900">{{ autoInvoiceSummary.totalLines }}</span>
+        <span class="text-[10px] text-slate-400 block mt-0.5 font-mono">Interface Lines</span>
+      </div>
+
+      <div class="bg-white p-3 rounded-xl border border-amber-200 bg-amber-50/20 shadow-xs">
+        <span class="text-[10px] uppercase font-bold text-amber-600 block mb-1">Awaiting Transfer</span>
+        <span class="text-xl font-black text-amber-700">{{ autoInvoiceSummary.awaitingCount }}</span>
+        <span class="text-[10px] text-amber-600/70 block mt-0.5 font-mono">Ready for Batch</span>
+      </div>
+
+      <div class="bg-white p-3 rounded-xl border border-emerald-200 bg-emerald-50/20 shadow-xs">
+        <span class="text-[10px] uppercase font-bold text-emerald-600 block mb-1">Interfaced / Billed</span>
+        <span class="text-xl font-black text-emerald-700">{{ autoInvoiceSummary.interfacedCount }}</span>
+        <span class="text-[10px] text-emerald-600/70 block mt-0.5 font-mono">Invoiced in AR</span>
+      </div>
+
+      <div class="bg-white p-3 rounded-xl border border-rose-200 bg-rose-50/20 shadow-xs">
+        <span class="text-[10px] uppercase font-bold text-rose-600 block mb-1">Validation Rejections</span>
+        <span class="text-xl font-black text-rose-700">{{ autoInvoiceSummary.errorCount }}</span>
+        <span class="text-[10px] text-rose-600/70 block mt-0.5 font-mono">Tax / Master Data Fixes</span>
+      </div>
+
+      <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Invoiced Revenue</span>
+        <span class="text-lg font-black text-slate-900 font-mono">INR {{ autoInvoiceSummary.totalInvoicedRevenue | number:'1.0-0' }}</span>
+        <span class="text-[10px] text-slate-400 block mt-0.5 font-mono">+ Freight: INR {{ autoInvoiceSummary.totalFreightRevenue | number:'1.0-0' }}</span>
+      </div>
+
+      <div class="bg-white p-3 rounded-xl border border-indigo-200 bg-indigo-50/20 shadow-xs">
+        <span class="text-[10px] uppercase font-bold text-indigo-600 block mb-1">Pending Billable</span>
+        <span class="text-lg font-black text-indigo-700 font-mono">INR {{ autoInvoiceSummary.pendingRevenue | number:'1.0-0' }}</span>
+        <span class="text-[10px] text-indigo-600/70 block mt-0.5 font-mono">Unbilled Dispatches</span>
+      </div>
+    </div>
+
+    <!-- Interface Lines Filter Bar & Table -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="p-3 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 bg-slate-50/60">
+        <div class="flex items-center gap-1.5">
+          <button
+            (click)="autoInvoiceStatusFilter = 'ALL'; loadAutoInvoiceData()"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all"
+            [ngClass]="autoInvoiceStatusFilter === 'ALL' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'"
+          >
+            All Lines ({{ autoInvoiceSummary.totalLines }})
+          </button>
+          <button
+            (click)="autoInvoiceStatusFilter = 'AWAITING_TRANSFER'; loadAutoInvoiceData()"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all"
+            [ngClass]="autoInvoiceStatusFilter === 'AWAITING_TRANSFER' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50'"
+          >
+            Awaiting Transfer ({{ autoInvoiceSummary.awaitingCount }})
+          </button>
+          <button
+            (click)="autoInvoiceStatusFilter = 'INTERFACED'; loadAutoInvoiceData()"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all"
+            [ngClass]="autoInvoiceStatusFilter === 'INTERFACED' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'"
+          >
+            Interfaced ({{ autoInvoiceSummary.interfacedCount }})
+          </button>
+          <button
+            (click)="autoInvoiceStatusFilter = 'VALIDATION_ERROR'; loadAutoInvoiceData()"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all"
+            [ngClass]="autoInvoiceStatusFilter === 'VALIDATION_ERROR' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'"
+          >
+            Errors ({{ autoInvoiceSummary.errorCount }})
+          </button>
+        </div>
+
+        <span class="text-xs text-slate-500 font-mono">
+          Showing {{ autoInvoiceLines.length }} lines for {{ selectedSite }}
+        </span>
+      </div>
+
+      <p-table
+        [value]="autoInvoiceLines"
+        [paginator]="true"
+        [rows]="10"
+        [loading]="isLoadingAutoInvoice"
+        responsiveLayout="scroll"
+        styleClass="p-datatable-sm p-datatable-striped"
+      >
+        <ng-template pTemplate="header">
+          <tr class="text-[11px] text-slate-600 uppercase tracking-wider bg-slate-50">
+            <th>Line ID & Order</th>
+            <th>Delivery & BOL</th>
+            <th>Type</th>
+            <th>SKU / Service</th>
+            <th class="text-right">Qty & Weight</th>
+            <th class="text-right">Unit Price</th>
+            <th class="text-right">Line Amount</th>
+            <th>Carrier</th>
+            <th>Status</th>
+            <th>Invoice / Exception</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-line>
+          <tr class="text-xs hover:bg-slate-50/80 transition-colors">
+            <td>
+              <div class="font-mono font-bold text-slate-900">{{ line.interfaceLineId }}</div>
+              <div class="font-mono text-[11px] text-indigo-600">{{ line.salesOrderNumber }}</div>
+            </td>
+            <td>
+              <div class="font-mono text-slate-700 font-semibold">{{ line.deliveryNumber }}</div>
+              <div class="font-mono text-[10px] text-slate-400">{{ line.waybillBolNumber || 'BOL Pending' }}</div>
+            </td>
+            <td>
+              <span
+                class="px-2 py-0.5 rounded text-[10px] font-bold"
+                [ngClass]="line.lineType === 'FREIGHT' ? 'bg-purple-100 text-purple-800 border border-purple-200' : 'bg-blue-100 text-blue-800 border border-blue-200'"
+              >
+                {{ line.lineType }}
+              </span>
+            </td>
+            <td>
+              <div class="font-semibold text-slate-800">{{ line.skuCode || 'FREIGHT_SERVICE' }}</div>
+              <div class="text-[11px] text-slate-500 truncate max-w-xs">{{ line.description }}</div>
+            </td>
+            <td class="text-right font-mono">
+              <span class="font-bold text-slate-800">{{ line.quantity }}</span>
+              <span class="text-[10px] text-slate-400 block">{{ line.grossWeightKg }} kg</span>
+            </td>
+            <td class="text-right font-mono text-slate-700">
+              INR {{ line.unitPrice | number:'1.2-2' }}
+            </td>
+            <td class="text-right font-mono font-bold text-slate-900">
+              INR {{ line.lineAmount | number:'1.2-2' }}
+            </td>
+            <td>
+              <span class="text-slate-700 font-medium">{{ line.freightCarrier || 'Apex Logistics' }}</span>
+            </td>
+            <td>
+              <p-tag
+                [value]="line.status"
+                [severity]="line.status === 'INTERFACED' ? 'success' : (line.status === 'VALIDATION_ERROR' ? 'danger' : 'warn')"
+                styleClass="text-[10px] font-mono"
+              ></p-tag>
+            </td>
+            <td>
+              <div *ngIf="line.arInvoiceNumber" class="font-mono font-bold text-emerald-700 text-xs flex items-center gap-1">
+                <i class="pi pi-check text-[10px]"></i>
+                {{ line.arInvoiceNumber }}
+              </div>
+              <div *ngIf="line.rejectionReason" class="text-[10px] text-rose-600 font-medium max-w-xs line-clamp-2" [pTooltip]="line.rejectionReason">
+                <i class="pi pi-exclamation-circle text-rose-500 mr-1"></i>
+                {{ line.rejectionReason }}
+              </div>
+              <div *ngIf="!line.arInvoiceNumber && !line.rejectionReason" class="text-[10px] text-slate-400 font-mono">
+                Awaiting batch
+              </div>
+            </td>
+            <td class="text-center">
+              <div class="flex items-center justify-center gap-1">
+                <button
+                  *ngIf="line.status === 'VALIDATION_ERROR'"
+                  pButton
+                  icon="pi pi-wrench"
+                  pTooltip="Diagnose & Fix Rejection"
+                  class="p-button-rounded p-button-text p-button-sm p-button-danger"
+                  (click)="openErrorDetail(line)"
+                ></button>
+                <button
+                  *ngIf="line.status === 'AWAITING_TRANSFER'"
+                  pButton
+                  icon="pi pi-check"
+                  pTooltip="Direct Interface"
+                  class="p-button-rounded p-button-text p-button-sm p-button-success"
+                  (click)="onRevalidateLine(line)"
+                ></button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="11" class="text-center py-8 text-slate-400 text-xs">
+              No interface records found matching the status filter.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <!-- AUTOINVOICE BATCH EXECUTION SUMMARY MODAL -->
+  <p-dialog
+    [(visible)]="displayAutoInvoiceBatchModal"
+    [modal]="true"
+    [style]="{ width: '480px' }"
+    header="Oracle AR AutoInvoice Engine Result"
+  >
+    <div *ngIf="autoInvoiceBatchResult" class="space-y-4 text-xs">
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-bold text-slate-700">Total Lines Processed:</span>
+          <span class="font-mono font-black text-slate-900">{{ autoInvoiceBatchResult.processedCount }}</span>
+        </div>
+        <div class="flex items-center justify-between text-emerald-700 mb-2">
+          <span class="font-bold">Interfaced to AR:</span>
+          <span class="font-mono font-black">{{ autoInvoiceBatchResult.succeededCount }}</span>
+        </div>
+        <div class="flex items-center justify-between text-rose-700 mb-2">
+          <span class="font-bold">Validation Exceptions:</span>
+          <span class="font-mono font-black">{{ autoInvoiceBatchResult.failedCount }}</span>
+        </div>
+        <div class="flex items-center justify-between text-indigo-700 pt-2 border-t border-slate-200">
+          <span class="font-bold">Total Invoiced Amount:</span>
+          <span class="font-mono font-black text-sm">INR {{ autoInvoiceBatchResult.totalInvoicedAmount | number:'1.2-2' }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="autoInvoiceBatchResult.generatedInvoiceNumbers.length > 0">
+        <span class="font-bold text-slate-800 block mb-1">Generated AR Invoices:</span>
+        <div class="flex flex-wrap gap-1.5 font-mono">
+          <span
+            *ngFor="let inv of autoInvoiceBatchResult.generatedInvoiceNumbers"
+            class="px-2 py-1 rounded bg-emerald-100 text-emerald-800 font-bold text-xs"
+          >
+            {{ inv }}
+          </span>
+        </div>
+      </div>
+
+      <div *ngIf="autoInvoiceBatchResult.validationErrors.length > 0" class="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800">
+        <span class="font-bold block mb-1">Exceptions Encountered:</span>
+        <ul class="list-disc pl-4 space-y-1">
+          <li *ngFor="let err of autoInvoiceBatchResult.validationErrors">{{ err }}</li>
+        </ul>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        label="Close"
+        class="p-button-sm p-button-primary text-xs bg-emerald-600 border-emerald-600"
+        (click)="displayAutoInvoiceBatchModal = false"
+      ></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- AUTOINVOICE ERROR DIAGNOSTIC & REMEDIATION MODAL -->
+  <p-dialog
+    [(visible)]="displayErrorDetailModal"
+    [modal]="true"
+    [style]="{ width: '520px' }"
+    header="AutoInvoice Rejection Diagnostics"
+  >
+    <div *ngIf="selectedErrorLine" class="space-y-4 text-xs">
+      <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl">
+        <div class="flex items-center gap-2 text-rose-800 font-bold mb-1">
+          <i class="pi pi-exclamation-triangle"></i>
+          <span>Oracle Receivables AutoInvoice Validation Error</span>
+        </div>
+        <p class="text-rose-700 leading-relaxed font-mono text-[11px]">
+          {{ selectedErrorLine.rejectionReason }}
+        </p>
+      </div>
+
+      <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 font-semibold">Interface Line ID:</span>
+          <span class="font-mono font-bold text-slate-800">{{ selectedErrorLine.interfaceLineId }}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 font-semibold">Sales Order:</span>
+          <span class="font-mono font-bold text-indigo-600">{{ selectedErrorLine.salesOrderNumber }}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 font-semibold">Delivery Number:</span>
+          <span class="font-mono font-bold text-slate-800">{{ selectedErrorLine.deliveryNumber }}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 font-semibold">Line Amount:</span>
+          <span class="font-mono font-bold text-slate-900">INR {{ selectedErrorLine.lineAmount | number:'1.2-2' }}</span>
+        </div>
+      </div>
+
+      <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 space-y-1">
+        <span class="font-bold block flex items-center gap-1.5">
+          <i class="pi pi-info-circle text-blue-600"></i>
+          Remediation Procedure
+        </span>
+        <p class="text-[11px] leading-relaxed">
+          The system will apply the fallback Indian GST customer profile for <strong>{{ selectedErrorLine.salesOrderNumber }}</strong> and re-validate against Oracle Cloud AR Customer Tax Master.
+        </p>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        label="Cancel"
+        class="p-button-text p-button-sm p-button-secondary text-xs"
+        (click)="displayErrorDetailModal = false"
+      ></button>
+      <button
+        pButton
+        label="Apply Tax Fix & Revalidate"
+        icon="pi pi-check"
+        class="p-button-sm text-xs font-semibold bg-emerald-600 border-emerald-600 hover:bg-emerald-700 text-white"
+        (click)="onFixAndRevalidate()"
+      ></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- ONE-CLICK ORDER DEEP-DIVE SLIDE-OVER DRAWER -->
+  <!-- ========================================================================= -->
+  <p-dialog
+    [(visible)]="displayDrawer"
+    [modal]="true"
+    [style]="{ width: '70vw', maxWidth: '950px' }"
+    [draggable]="false"
+    [resizable]="false"
+    header="Order 360 Deep-Dive Command Drawer"
+  >
+    <div *ngIf="selectedOrderForDrawer" class="space-y-5 text-xs">
+      <!-- Order Summary Card -->
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-bold block">Order Number</span>
+          <span class="font-mono font-black text-slate-900 text-sm">{{ selectedOrderForDrawer.orderId }}</span>
+        </div>
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-bold block">Customer Client</span>
+          <span class="font-bold text-slate-800">{{ selectedOrderForDrawer.clientName }}</span>
+        </div>
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-bold block">Carrier / Transporter</span>
+          <span class="font-semibold text-slate-700">{{ selectedOrderForDrawer.carrier || 'Apex Cold Line' }}</span>
+        </div>
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-bold block">Cutoff & SLA</span>
+          <span class="font-mono font-bold text-amber-600">{{ selectedOrderForDrawer.cutoffTime || '16:00' }}</span>
+        </div>
+      </div>
+
+      <!-- Linked Operational IDs -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="p-3 rounded-lg border border-slate-200 bg-white">
+          <span class="text-[10px] text-slate-400 uppercase font-bold block">Assigned Wave</span>
+          <span class="font-mono font-bold text-blue-600">{{ selectedOrderForDrawer.waveNumber || 'Awaiting Wave' }}</span>
+        </div>
+        <div class="p-3 rounded-lg border border-slate-200 bg-white">
+          <span class="text-[10px] text-slate-400 uppercase font-bold block">Floor Pick Tasks</span>
+          <span class="font-mono font-bold text-amber-600">{{ selectedOrderForDrawer.completedPickTasksCount }} / {{ selectedOrderForDrawer.pickTasksCount }} Done</span>
+        </div>
+        <div class="p-3 rounded-lg border border-slate-200 bg-white">
+          <span class="text-[10px] text-slate-400 uppercase font-bold block">Packed Cartons (LPNs)</span>
+          <span class="font-mono font-bold text-purple-600">{{ selectedOrderForDrawer.cartonsCount }} Cartons</span>
+        </div>
+        <div class="p-3 rounded-lg border border-slate-200 bg-white">
+          <span class="text-[10px] text-slate-400 uppercase font-bold block">Dock Staging Bay</span>
+          <span class="font-mono font-bold text-teal-600">{{ selectedOrderForDrawer.stagingLane || 'STAGE-LANE-01' }}</span>
+        </div>
+      </div>
+
+      <!-- Multi-Delivery Split Breakdown (If split or multiple deliveries exist) -->
+      <div *ngIf="selectedOrderForDrawer.deliveries && selectedOrderForDrawer.deliveries.length > 0">
+        <h4 class="font-bold text-slate-900 mb-2 flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <i class="pi pi-share-alt text-purple-600"></i>
+            <span>Multi-Delivery Shipments ({{ selectedOrderForDrawer.deliveries.length }} Split Deliveries)</span>
+          </div>
+          <span class="text-[10px] text-purple-600 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded font-bold">
+            Order Status: {{ selectedOrderForDrawer.deliverySplitStatus || 'SPLIT_ACTIVE' }}
+          </span>
+        </h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div *ngFor="let del of selectedOrderForDrawer.deliveries"
+            class="p-3.5 rounded-xl border transition-all"
+            [ngClass]="del.isBackorderDelivery ? 'bg-amber-50/50 border-amber-200' : 'bg-emerald-50/40 border-emerald-200'">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-mono font-bold text-xs" [ngClass]="del.isBackorderDelivery ? 'text-amber-800' : 'text-emerald-800'">
+                {{ del.deliveryNumber }}
+              </span>
+              <span class="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider"
+                [ngClass]="del.isBackorderDelivery ? 'bg-amber-200 text-amber-900' : 'bg-emerald-200 text-emerald-900'">
+                {{ del.deliveryType === 'BACKORDER_REMAINDER' ? 'Delivery #2: Backorder' : 'Delivery #1: Available Now' }}
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-[11px] mt-2">
+              <div>
+                <span class="text-slate-400 text-[10px] block">Units</span>
+                <span class="font-bold text-slate-800 font-mono">{{ del.totalQuantity }} units</span>
+              </div>
+              <div>
+                <span class="text-slate-400 text-[10px] block">Stage</span>
+                <span class="font-bold" [ngClass]="del.isBackorderDelivery ? 'text-amber-600' : 'text-emerald-600'">
+                  {{ del.status }}
+                </span>
+              </div>
+              <div>
+                <span class="text-slate-400 text-[10px] block">Carrier / PO</span>
+                <span class="font-medium text-slate-700 truncate block">
+                  {{ del.linkedInboundPoNumber ? 'PO: ' + del.linkedInboundPoNumber : (del.carrier || 'Pending') }}
+                </span>
+              </div>
+            </div>
+            <div *ngIf="del.holdReason" class="mt-2 text-[10px] text-amber-700 bg-amber-100/70 px-2 py-1 rounded">
+              <i class="pi pi-lock text-[9px] mr-1"></i>{{ del.holdReason }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SKU Lines Detailed Table -->
+      <div>
+        <h4 class="font-bold text-slate-900 mb-2 flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <i class="pi pi-list text-indigo-500"></i>
+            <span>Order Line Items & Real-Time Stock Availability</span>
+          </div>
+          <button
+            *ngIf="selectedOrderForDrawer.isBackordered || getStockAvailabilitySummary(selectedOrderForDrawer).status === 'PARTIAL'"
+            pButton
+            label="Split & Dispatch Available"
+            icon="pi pi-share-alt"
+            class="p-button-xs p-button-help text-xs font-semibold bg-purple-600 border-purple-600"
+            (click)="displayDrawer = false; openSplitDeliveryModal(selectedOrderForDrawer)"
+          ></button>
+        </h4>
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3">SKU Code & Description</th>
+                <th class="py-2.5 px-3 text-right">Ordered</th>
+                <th class="py-2.5 px-3 text-right">Whs Free Avail</th>
+                <th class="py-2.5 px-3 text-right">Allocated</th>
+                <th class="py-2.5 px-3 text-right">Shortage</th>
+                <th class="py-2.5 px-3 text-right">Picked</th>
+                <th class="py-2.5 px-3 text-right">Packed</th>
+                <th class="py-2.5 px-3">Stock Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr *ngFor="let line of selectedOrderForDrawer.lines" class="hover:bg-slate-50/50">
+                <td class="py-2 px-3 text-slate-400 font-mono">{{ line.lineNumber }}</td>
+                <td class="py-2 px-3">
+                  <div class="font-mono font-bold text-slate-900">{{ line.skuCode }}</div>
+                  <div class="text-[10px] text-slate-400">{{ line.skuDescription || 'Standard Stock Item' }}</div>
+                </td>
+                <td class="py-2 px-3 text-right font-mono font-semibold">{{ line.orderedQty }}</td>
+                <td class="py-2 px-3 text-right font-mono font-semibold text-emerald-600 bg-emerald-50/40">
+                  {{ line.availableWarehouseQty ?? '-' }}
+                </td>
+                <td class="py-2 px-3 text-right font-mono" [ngClass]="line.allocatedQty < line.orderedQty ? 'text-rose-600 font-bold' : 'text-slate-800'">
+                  {{ line.allocatedQty }}
+                </td>
+                <td class="py-2 px-3 text-right font-mono" [ngClass]="(line.shortageQty || 0) > 0 ? 'text-rose-600 font-bold' : 'text-slate-400'">
+                  {{ line.shortageQty || 0 }}
+                </td>
+                <td class="py-2 px-3 text-right font-mono text-amber-600 font-semibold">{{ line.pickedQty }}</td>
+                <td class="py-2 px-3 text-right font-mono text-purple-600 font-semibold">{{ line.packedQty }}</td>
+                <td class="py-2 px-3">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                    [ngClass]="{
+                      'bg-emerald-100 text-emerald-800': line.stockAvailabilityStatus === 'IN_STOCK' || (line.allocatedQty === line.orderedQty && line.orderedQty > 0),
+                      'bg-amber-100 text-amber-800': line.stockAvailabilityStatus === 'PARTIAL',
+                      'bg-rose-100 text-rose-800': line.stockAvailabilityStatus === 'OUT_OF_STOCK' || line.allocatedQty < line.orderedQty
+                    }">
+                    {{ line.stockAvailabilityStatus || (line.allocatedQty === line.orderedQty ? 'IN_STOCK' : 'SHORTAGE') }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-between w-full">
+        <button
+          pButton
+          label="View Audit Timeline"
+          icon="pi pi-history"
+          class="p-button-outlined p-button-secondary text-xs font-semibold"
+          (click)="displayDrawer = false; selectOrderForAudit(selectedOrderForDrawer!)"
+        ></button>
+        <button
+          pButton
+          label="Close Drawer"
+          icon="pi pi-check"
+          class="p-button-primary text-xs font-semibold bg-indigo-600 border-indigo-600"
+          (click)="displayDrawer = false"
+        ></button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- HOLD / RELEASE MODAL -->
+  <!-- ========================================================================= -->
+  <p-dialog
+    [(visible)]="displayHoldModal"
+    [modal]="true"
+    [style]="{ width: '420px' }"
+    [header]="holdActionType === 'HOLD' ? 'Place Order on Hold' : 'Release Order Hold'"
+  >
+    <div class="space-y-4 text-xs">
+      <p class="text-slate-600">
+        You are about to {{ holdActionType === 'HOLD' ? 'freeze' : 'release' }} order
+        <strong class="text-slate-900 font-mono">{{ holdTargetOrder?.orderId }}</strong>.
+      </p>
+      <div class="form-group flex flex-col gap-1.5">
+        <label class="font-bold text-slate-700">Reason / Justification *</label>
+        <select
+          [(ngModel)]="holdReasonInput"
+          class="w-full text-xs p-2 border border-slate-300 rounded-lg bg-slate-50 focus:ring-1 focus:ring-indigo-500"
+        >
+          <option value="Credit Verification Required">Credit Verification Required</option>
+          <option value="Customer Address Amendment">Customer Address Amendment</option>
+          <option value="QC Audit Hold">QC Audit Hold</option>
+          <option value="Stock Shortage / Backorder Review">Stock Shortage / Backorder Review</option>
+          <option value="Customer Cancel Request">Customer Cancel Request</option>
+          <option value="Resolution Confirmed by Operations">Resolution Confirmed by Operations</option>
+        </select>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        label="Cancel"
+        class="p-button-text p-button-sm p-button-secondary text-xs"
+        (click)="displayHoldModal = false"
+      ></button>
+      <button
+        pButton
+        [label]="holdActionType === 'HOLD' ? 'Confirm Hold' : 'Confirm Release'"
+        [icon]="holdActionType === 'HOLD' ? 'pi pi-lock' : 'pi pi-lock-open'"
+        [class]="holdActionType === 'HOLD' ? 'p-button-danger text-xs font-semibold' : 'p-button-success text-xs font-semibold'"
+        (click)="confirmHoldStatus()"
+      ></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- PRIORITY CHANGE MODAL -->
+  <!-- ========================================================================= -->
+  <p-dialog
+    [(visible)]="displayPriorityModal"
+    [modal]="true"
+    [style]="{ width: '380px' }"
+    header="Escalate Order Priority"
+  >
+    <div class="space-y-4 text-xs">
+      <p class="text-slate-600">
+        Adjust processing priority for order
+        <strong class="text-slate-900 font-mono">{{ priorityTargetOrder?.orderId }}</strong>.
+      </p>
+      <div class="form-group flex flex-col gap-1.5">
+        <label class="font-bold text-slate-700">Priority Tier *</label>
+        <select
+          [(ngModel)]="newPriorityValue"
+          class="w-full text-xs p-2 border border-slate-300 rounded-lg bg-slate-50 focus:ring-1 focus:ring-indigo-500"
+        >
+          <option value="Standard">Standard</option>
+          <option value="Rush">Rush (Elevated Wave Precedence)</option>
+          <option value="Emergency">Emergency (Immediate Front-of-Wave)</option>
+        </select>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        label="Cancel"
+        class="p-button-text p-button-sm p-button-secondary text-xs"
+        (click)="displayPriorityModal = false"
+      ></button>
+      <button
+        pButton
+        label="Update Priority"
+        icon="pi pi-check"
+        class="p-button-warning text-xs font-semibold"
+        (click)="confirmPriorityChange()"
+      ></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- BATCH CARRIER MODAL -->
+  <!-- ========================================================================= -->
+  <p-dialog
+    [(visible)]="displayCarrierModal"
+    [modal]="true"
+    [style]="{ width: '400px' }"
+    header="Reassign Transporter / Carrier"
+  >
+    <div class="space-y-4 text-xs">
+      <p class="text-slate-600">
+        Reassign carrier for all <strong class="text-purple-600">{{ selectedOrders.length }}</strong> selected orders:
+      </p>
+      <div class="form-group flex flex-col gap-1.5">
+        <label class="font-bold text-slate-700">Select Transporter *</label>
+        <select
+          [(ngModel)]="newCarrierValue"
+          class="w-full text-xs p-2 border border-slate-300 rounded-lg bg-slate-50 focus:ring-1 focus:ring-indigo-500"
+        >
+          <option *ngFor="let c of carrierOptions" [value]="c">{{ c }}</option>
+        </select>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        label="Cancel"
+        class="p-button-text p-button-sm p-button-secondary text-xs"
+        (click)="displayCarrierModal = false"
+      ></button>
+      <button
+        pButton
+        label="Apply Carrier"
+        icon="pi pi-check"
+        class="p-button-primary text-xs font-semibold bg-indigo-600 border-indigo-600"
+        (click)="confirmBatchCarrier()"
+      ></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- MULTI-DELIVERY PARTIAL FULFILLMENT MODAL -->
+  <!-- ========================================================================= -->
+  <p-dialog
+    [(visible)]="displaySplitModal"
+    [modal]="true"
+    [style]="{ width: '75vw', maxWidth: '900px' }"
+    [draggable]="false"
+    [resizable]="false"
+    header="Split Order into Multiple Deliveries (Partial Fulfillment)"
+  >
+    <div *ngIf="splitTargetOrder" class="space-y-4 text-xs">
+      <!-- Explanatory Header Banner -->
+      <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200 flex items-start gap-3">
+        <i class="pi pi-share-alt text-purple-600 text-lg mt-0.5"></i>
+        <div>
+          <div class="font-bold text-purple-900 text-sm">
+            Partial Delivery Split Engine — Order {{ splitTargetOrder.orderId }}
+          </div>
+          <p class="text-purple-700 mt-0.5 text-xs">
+            Due to warehouse stock constraints, split this sales order into <strong>Delivery #1</strong> (available stock fulfilled and waved immediately) and <strong>Delivery #2</strong> (backordered stock held pending inbound PO receipt).
+          </p>
+        </div>
+      </div>
+
+      <!-- Order Context Strip -->
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-bold block">Customer</span>
+          <span class="font-bold text-slate-800">{{ splitTargetOrder.clientName }}</span>
+        </div>
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-bold block">Carrier SLA</span>
+          <span class="font-mono font-semibold text-slate-700">{{ splitTargetOrder.carrier || 'Standard' }} ({{ splitTargetOrder.cutoffTime || '16:00' }})</span>
+        </div>
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-bold block">Total Ordered</span>
+          <span class="font-mono font-bold text-slate-900">{{ splitTargetOrder.totalOrderedQty }} units</span>
+        </div>
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-bold block">Storage Available</span>
+          <span class="font-mono font-bold text-emerald-600">
+            {{ getStockAvailabilitySummary(splitTargetOrder).avail }} units
+          </span>
+        </div>
+      </div>
+
+      <!-- SKU Lines Distribution Grid -->
+      <div>
+        <label class="font-bold text-slate-800 text-xs block mb-2 flex items-center justify-between">
+          <span>Assign Quantities to Deliveries:</span>
+          <span class="text-slate-400 font-normal text-[11px]">Values auto-suggested based on available bin inventory</span>
+        </label>
+        <div class="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">SKU</th>
+                <th class="py-2.5 px-3 text-right">Ordered</th>
+                <th class="py-2.5 px-3 text-right">Whs Available</th>
+                <th class="py-2.5 px-3 text-center text-emerald-700 bg-emerald-50/60 font-bold">
+                  Delivery #1 (Ship Now)
+                </th>
+                <th class="py-2.5 px-3 text-center text-amber-700 bg-amber-50/60 font-bold">
+                  Delivery #2 (Backorder)
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr *ngFor="let item of splitLinesState" class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-3">
+                  <div class="font-mono font-bold text-slate-900">{{ item.skuCode }}</div>
+                  <div class="text-[10px] text-slate-400">{{ item.skuDescription }}</div>
+                </td>
+                <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800">{{ item.orderedQty }}</td>
+                <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-600">
+                  {{ item.availableWarehouseQty }}
+                </td>
+                <!-- Ship Now Quantity Input -->
+                <td class="py-2.5 px-3 text-center bg-emerald-50/20">
+                  <input
+                    type="number"
+                    [(ngModel)]="item.shipNowQty"
+                    (ngModelChange)="onShipNowChange(item)"
+                    min="0"
+                    [max]="item.orderedQty"
+                    class="w-20 text-center font-mono font-bold text-emerald-700 p-1.5 border border-emerald-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  />
+                </td>
+                <!-- Backorder Remainder -->
+                <td class="py-2.5 px-3 text-center bg-amber-50/20 font-mono font-bold text-amber-700">
+                  {{ item.backorderQty }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Fulfillment Policy Options -->
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <span class="font-bold text-slate-800 text-xs block">Automation & Linking Settings:</span>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              [(ngModel)]="autoWavePartial"
+              class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
+            />
+            <div>
+              <span class="font-semibold text-slate-800 text-xs block">Release Delivery #1 to Wave & Picking</span>
+              <span class="text-[11px] text-slate-500 block">Allocate and wave available inventory immediately for floor dispatch.</span>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              [(ngModel)]="placeBackorderOnHold"
+              class="mt-0.5 rounded text-amber-600 focus:ring-amber-500"
+            />
+            <div>
+              <span class="font-semibold text-slate-800 text-xs block">Place Delivery #2 on Backorder Hold</span>
+              <span class="text-[11px] text-slate-500 block">Freeze remaining items until expected inbound PO/GRN receipt.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200">
+          <label class="font-semibold text-slate-700 text-xs block mb-1">
+            Link Delivery #2 to Expected Inbound Purchase Order (PO):
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="linkedInboundPo"
+            placeholder="e.g. PO-2026-8801 / ASN-9921"
+            class="w-full md:w-1/2 p-2 border border-slate-300 rounded-lg text-xs font-mono bg-white focus:ring-1 focus:ring-indigo-500"
+          />
+        </div>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        label="Cancel"
+        class="p-button-text p-button-sm p-button-secondary text-xs"
+        [disabled]="isSplitting"
+        (click)="displaySplitModal = false"
+      ></button>
+      <button
+        pButton
+        label="Confirm Split & Dispatch Available"
+        icon="pi pi-share-alt"
+        class="p-button-primary text-xs font-semibold bg-purple-600 border-purple-600 hover:bg-purple-700"
+        [loading]="isSplitting"
+        (click)="confirmSplitDelivery()"
+      ></button>
+    </ng-template>
+  </p-dialog>
+</div>

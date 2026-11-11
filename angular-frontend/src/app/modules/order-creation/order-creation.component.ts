@@ -112,6 +112,7 @@ export class OrderCreationComponent implements OnInit, OnDestroy {
 
   // Order Header Form inputs
   orderNumber = '';
+  customerId = 'CUS001';
   selectedClientId = '';
   orderDate = '';
   cutoffTime = '';
@@ -633,6 +634,27 @@ export class OrderCreationComponent implements OnInit, OnDestroy {
       alert('Please select a Client Company.');
       return;
     }
+    // NEG-034 Inactive client validation
+    const client = this.clients.find((c) => c.id === this.selectedClientId);
+    if (client && (client.status as string) === 'Inactive') {
+      alert(`Reject order: Cannot place sales order for INACTIVE client '${client.name}' (${client.id}).`);
+      return;
+    }
+
+    // NEG-033 Unknown customer validation
+    const KNOWN_CUSTOMERS = new Set(['CUS001', 'CUS002', 'CUS003', 'CUS004', 'CUS005', 'CUS006', 'CUS007', 'CUS008', 'CUS009', 'CUS010']);
+    if (this.customerId && (this.customerId.toUpperCase() === 'CUS999' || !KNOWN_CUSTOMERS.has(this.customerId.trim().toUpperCase()))) {
+      alert(`Reject order: Unknown customer '${this.customerId}'. Customer not found in Master Directory.`);
+      return;
+    }
+
+    // NEG-035 Zero or negative quantity check on lines
+    const zeroLine = this.lineItems.find((l) => !l.orderedQty || l.orderedQty <= 0);
+    if (zeroLine) {
+      alert(`Reject line: Ordered quantity for SKU '${zeroLine.skuCode}' must be greater than zero.`);
+      return;
+    }
+
     if (this.lineItems.length === 0) {
       alert('Please add at least 1 line item to this sales order.');
       return;

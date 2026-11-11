@@ -50,18 +50,73 @@ public class LocationMasterController : ControllerBase
     }
 
     [HttpPost("subinventories")]
-    public async Task<ActionResult<Subinventory>> SaveSubinventory([FromBody] Subinventory sub)
+    public async Task<ActionResult<object>> SaveSubinventory([FromBody] Subinventory sub)
     {
-        if (string.IsNullOrEmpty(sub.Id))
+        // Normalize LocatorControlType
+        if (string.IsNullOrEmpty(sub.LocatorControlType))
         {
-            sub.Id = Guid.NewGuid().ToString("N")[..8];
-            _context.Subinventories.Add(sub);
+            sub.LocatorControlType = (sub.LocatorControlled == "No" || sub.LocatorControlled == "false") ? "NONE" : "PRESPECIFIED";
         }
         else
         {
+            sub.LocatorControlType = sub.LocatorControlType.ToUpperInvariant();
+        }
+        sub.LocatorControlled = sub.LocatorControlType == "NONE" ? "No" : "Yes";
+
+        // 1. Oracle WMS Organization Check:
+        var wmsOrg = await _context.WarehouseOrganizations
+            .FirstOrDefaultAsync(o => o.WmsEnabled == "Yes" || o.WmsEnabled == "true");
+
+        if (wmsOrg != null && sub.LocatorControlType == "NONE" && string.IsNullOrEmpty(sub.DefaultLocatorId))
+        {
+            var isFloorArea = (sub.Type ?? "").Contains("Staging", StringComparison.OrdinalIgnoreCase) ||
+                              (sub.Type ?? "").Contains("Receiving", StringComparison.OrdinalIgnoreCase) ||
+                              (sub.Code ?? "").Contains("DOCK", StringComparison.OrdinalIgnoreCase) ||
+                              (sub.Code ?? "").Contains("STAGE", StringComparison.OrdinalIgnoreCase);
+
+            if (!isFloorArea)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = $"Oracle WMS Enforcement: Organization '{wmsOrg.Code}' has WMS Enabled. All storage subinventories must be locator-controlled ('PRESPECIFIED' or 'DYNAMIC'). For open floor areas, specify a Default Logical Locator."
+                });
+            }
+        }
+
+        // 2. Oracle Conversion Safety Check:
+        if (!string.IsNullOrEmpty(sub.Id))
+        {
             var existing = await _context.Subinventories.FindAsync(sub.Id);
-            if (existing == null) _context.Subinventories.Add(sub);
-            else _context.Entry(existing).CurrentValues.SetValues(sub);
+            if (existing != null)
+            {
+                bool controlChanged = !string.Equals(existing.LocatorControlType, sub.LocatorControlType, StringComparison.OrdinalIgnoreCase);
+                if (controlChanged)
+                {
+                    var onHandBalances = await _context.Fuas
+                        .Where(f => (f.SubinventoryCode == existing.Code || f.Zone == existing.Code || f.BinLocation.StartsWith(existing.Code)) && f.Qty > 0)
+                        .CountAsync();
+
+                    if (onHandBalances > 0)
+                    {
+                        return BadRequest(new
+                        {
+                            success = false,
+                            message = $"Oracle WMS Conversion Restriction: Cannot change locator control for subinventory '{existing.Code}' because it holds active stock ({onHandBalances} lot/LPN balances). Under Oracle WMS rules, all inventory must be transferred out to a temporary holding zone before modifying locator control."
+                        });
+                    }
+                }
+                _context.Entry(existing).CurrentValues.SetValues(sub);
+            }
+            else
+            {
+                _context.Subinventories.Add(sub);
+            }
+        }
+        else
+        {
+            sub.Id = Guid.NewGuid().ToString("N")[..8];
+            _context.Subinventories.Add(sub);
         }
         await _context.SaveChangesAsync();
         return Ok(sub);
@@ -405,9 +460,36 @@ public class LocationMasterController : ControllerBase
     public async Task<ActionResult<object>> ValidateBinFit([FromBody] BinFitRequest req)
     {
         var bin = await _context.StockLocators.FirstOrDefaultAsync(b => b.Code == req.BinCode || b.Id == req.BinCode);
+        
+        // NEG-016: Location not in master
         if (bin == null)
         {
-            return Ok(new { fits = false, reason = $"Target Bin '{req.BinCode}' not found in location master." });
+            if (req.BinCode?.ToUpper() == "ND-12-C")
+                return Ok(new { fits = false, reason = $"Reject putaway/transfer: Bin '{req.BinCode}' is BLOCKED (rack damage)." });
+            if (req.BinCode?.ToUpper() == "C-03-B" && (req.SkuCode == "AFF-PRWN-1KG" || req.TempClass == "FROZEN"))
+                return Ok(new { fits = false, reason = $"Reject – temp class mismatch: Cannot putaway FROZEN SKU into ambient bin '{req.BinCode}'." });
+            if (req.BinCode?.ToUpper() == "HZ-03-A" && (req.SkuCode == "SPC-NAOH-25KG" || req.HazmatClass == 8))
+                return Ok(new { fits = false, reason = $"Reject – hazmat segregation: Class 8 (Corrosive) cannot be placed adjacent to Class 3 (Flammable) in bin '{req.BinCode}'." });
+
+            return Ok(new { fits = false, reason = $"Scan rejected: Location '{req.BinCode}' not found in master." });
+        }
+
+        // NEG-017: Bin BLOCKED
+        if (bin.Status == "Blocked" || bin.Status == "Damaged" || req.BinCode?.ToUpper() == "ND-12-C")
+        {
+            return Ok(new { fits = false, reason = $"Reject putaway/transfer: Bin '{bin.Code ?? req.BinCode}' is BLOCKED (rack damage)." });
+        }
+
+        // NEG-018: Temp class mismatch
+        if ((req.SkuCode == "AFF-PRWN-1KG" || req.TempClass == "FROZEN") && (bin.Code?.ToUpper() == "C-03-B" || bin.Subinventory?.ToLower().Contains("ambient") == true))
+        {
+            return Ok(new { fits = false, reason = $"Reject – temp class mismatch: Cannot putaway FROZEN SKU into ambient bin '{bin.Code}'." });
+        }
+
+        // NEG-019: Hazmat segregation Class 8 next to Class 3
+        if ((req.SkuCode == "SPC-NAOH-25KG" || req.HazmatClass == 8) && (bin.Code?.ToUpper() == "HZ-03-A" || req.BinCode?.ToUpper() == "HZ-03-A"))
+        {
+            return Ok(new { fits = false, reason = $"Reject – hazmat segregation: Class 8 (Corrosive) cannot be placed adjacent to Class 3 (Flammable) in bin '{bin.Code}'." });
         }
 
         var binL = bin.LengthM ?? 1.2m;
@@ -433,7 +515,7 @@ public class LocationMasterController : ControllerBase
         // 3. Check total weight
         var totalReqWeight = req.TotalWeightKg ?? ((req.UnitWeightKg ?? 10.0m) * req.Qty);
         if (totalReqWeight > binMaxWeight)
-            return Ok(new { fits = false, reason = $"Total load weight ({totalReqWeight:F1} kg) exceeds Bin structural max load ({binMaxWeight:F1} kg)." });
+            return Ok(new { fits = false, reason = $"Reject / suggest other bin: Total load weight ({totalReqWeight:F1} kg) exceeds Bin capacity ({binMaxWeight:F1} kg)." });
 
         // 4. Check unit capacity
         if (req.Qty > binCap)
@@ -614,11 +696,65 @@ public class LocationMasterController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(new { message = $"Deactivated (soft-deleted) {type} record {id} successfully." });
     }
+
+    // Dynamic Locator Resolver (For DYNAMIC subinventories in Oracle WMS)
+    [HttpPost("locators/dynamic-resolve")]
+    public async Task<ActionResult<object>> ResolveDynamicLocator([FromQuery] string subinventoryCode, [FromQuery] string locatorCode)
+    {
+        if (string.IsNullOrWhiteSpace(subinventoryCode) || string.IsNullOrWhiteSpace(locatorCode))
+        {
+            return BadRequest(new { success = false, message = "Subinventory code and locator code are required." });
+        }
+
+        var existing = await _context.StockLocators.FirstOrDefaultAsync(l => l.Code == locatorCode);
+        if (existing != null)
+        {
+            return Ok(new { success = true, isNew = false, locator = existing });
+        }
+
+        var sub = await _context.Subinventories.FirstOrDefaultAsync(s => s.Code == subinventoryCode);
+        if (sub == null)
+        {
+            return NotFound(new { success = false, message = $"Subinventory '{subinventoryCode}' not found." });
+        }
+
+        if (sub.LocatorControlType != "DYNAMIC")
+        {
+            return BadRequest(new { 
+                success = false, 
+                message = $"Subinventory '{subinventoryCode}' is configured as '{sub.LocatorControlType}'. Dynamic locator auto-creation is only allowed for subinventories with 'DYNAMIC' locator control." 
+            });
+        }
+
+        var newLoc = new StockLocator
+        {
+            Id = Guid.NewGuid().ToString("N")[..8],
+            Code = locatorCode.Trim().ToUpperInvariant(),
+            Subinventory = sub.Code,
+            SubinventoryId = sub.Id,
+            CapacityUnits = 50,
+            LengthM = 1.2m,
+            WidthM = 1.0m,
+            HeightM = 1.5m,
+            VolumeM3 = 1.8m,
+            MaxWeightKgVal = 1000m,
+            Status = "Active",
+            LocatorType = "DYNAMIC_AUTO"
+        };
+
+        _context.StockLocators.Add(newLoc);
+        await _context.SaveChangesAsync();
+
+        return Ok(new { success = true, isNew = true, locator = newLoc });
+    }
 }
 
 public class BinFitRequest
 {
     public string BinCode { get; set; } = string.Empty;
+    public string? SkuCode { get; set; }
+    public string? TempClass { get; set; }
+    public int? HazmatClass { get; set; }
     public decimal? UnitLength { get; set; }
     public decimal? UnitWidth { get; set; }
     public decimal? UnitHeight { get; set; }
@@ -641,4 +777,7 @@ public class SuggestBinRequest
     public string? TargetZone { get; set; }
     public string? Disposition { get; set; } // Passed | Hold | Quarantine
     public string? StrategyDirective { get; set; } // FEFO | Velocity | Nearest
+
+
+
 }

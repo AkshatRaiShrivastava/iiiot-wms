@@ -91,7 +91,7 @@ export class OutboundQcAuditComponent implements OnInit, OnDestroy {
       taskId: 'TASK-F7AFEAF6-EA05-43D1-A4E1-39886D62381F',
       orderId: 'ORD-2026-002',
       skuCode: 'SKU-FZ-MEAT-01',
-      skuDescription: 'Premium Wagyu Beef Cut',
+      skuDescription: 'Premium Wagyu Cut',
       pickedQty: 9,
       damagedQty: 1,
       damageCategory: 'PUNCTURED_LEAKING',
@@ -110,7 +110,7 @@ export class OutboundQcAuditComponent implements OnInit, OnDestroy {
     public apiService: ApiService,
     private router: Router,
     private route: ActivatedRoute
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.subs.add(
@@ -158,7 +158,7 @@ export class OutboundQcAuditComponent implements OnInit, OnDestroy {
   refreshData(): void {
     // Filter completed or picked tasks at this site that need pre-pack verification
     const sitePicks = this.wmsService.pickTasks.filter((pt) => pt.site === this.currentSite);
-    
+
     // Ensure all completed picks default to PENDING if not yet audited
     sitePicks.forEach((p) => {
       if (!p.prePackQcStatus) {

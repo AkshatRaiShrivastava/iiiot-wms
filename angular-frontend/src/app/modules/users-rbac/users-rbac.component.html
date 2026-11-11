@@ -681,227 +681,428 @@
     </div>
   </div>
 
-  <!-- TAB 4: OPERATOR SKILLS & CERTIFICATIONS MASTER CATALOG -->
+  <!-- TAB 4: OPERATOR SKILLS & CERTIFICATIONS MASTER -->
   <div *ngIf="activeTab === 'skills'" class="card">
-    <div class="matrix-header">
-      <div>
-        <h3 class="card-title-text">🎓 Operator Skills &amp; Safety Certifications Master</h3>
-        <p class="card-subtitle-text">Master catalog of equipment handling skills, cold chain hazard clearances, and operator qualifications.</p>
+    <!-- Sub-view Navigation Bar -->
+    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E2E8F0; padding-bottom: 12px; margin-bottom: 16px;">
+      <div style="display: flex; gap: 8px;">
+        <button
+          type="button"
+          class="btn btn-sm"
+          [style.background]="skillsSubView === 'operators' ? '#0F172A' : '#F1F5F9'"
+          [style.color]="skillsSubView === 'operators' ? '#FFFFFF' : '#475569'"
+          [style.font-weight]="skillsSubView === 'operators' ? '600' : '500'"
+          [style.border]="'1px solid ' + (skillsSubView === 'operators' ? '#0F172A' : '#CBD5E1')"
+          (click)="skillsSubView = 'operators'"
+        >
+          👥 Operator Workforce &amp; Certifications Matrix ({{ filteredOperatorList.length }} / {{ employeeSkills.length }})
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          [style.background]="skillsSubView === 'catalog' ? '#0F172A' : '#F1F5F9'"
+          [style.color]="skillsSubView === 'catalog' ? '#FFFFFF' : '#475569'"
+          [style.font-weight]="skillsSubView === 'catalog' ? '600' : '500'"
+          [style.border]="'1px solid ' + (skillsSubView === 'catalog' ? '#0F172A' : '#CBD5E1')"
+          (click)="skillsSubView = 'catalog'"
+        >
+          📚 Skills Master Catalog ({{ filteredSkillsList.length }} / {{ skills.length }})
+        </button>
       </div>
-      <div class="legend-row">
-        <span class="badge badge-gray">Total Skills: {{ filteredSkillsList.length }} / {{ skills.length }}</span>
-        <button class="btn btn-primary btn-xs ml-2" (click)="openCreateSkillModal()">
+
+      <div>
+        <button *ngIf="skillsSubView === 'operators'" class="btn btn-primary btn-sm" (click)="openCreateOperatorModal()">
+          + Add New Operator
+        </button>
+        <button *ngIf="skillsSubView === 'catalog'" class="btn btn-primary btn-sm" (click)="openCreateSkillModal()">
           + Add New Skill Qualification
         </button>
       </div>
     </div>
 
-    <!-- Standardized Filter Toolbar & Search Bar -->
-    <div class="filter-card">
-      <div class="search-input-wrap">
-        <span class="search-icon">🔍</span>
-        <input
-          type="text"
-          class="form-control"
-          [(ngModel)]="skillSearchQuery"
-          placeholder="Search skill by code, title, category, description..."
-        />
+    <!-- SUBVIEW 1: OPERATOR WORKFORCE & CERTIFICATIONS MATRIX -->
+    <div *ngIf="skillsSubView === 'operators'">
+      <!-- Summary Metrics Bar -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px;">
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px;">
+          <div style="font-size: 11px; text-transform: uppercase; color: #64748B; font-weight: 600;">Total Operators</div>
+          <div style="font-size: 22px; font-weight: 700; color: #0F172A;">{{ employeeSkills.length }}</div>
+        </div>
+        <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 12px;">
+          <div style="font-size: 11px; text-transform: uppercase; color: #166534; font-weight: 600;">Active Status</div>
+          <div style="font-size: 22px; font-weight: 700; color: #15803D;">{{ activeOperatorsCount }}</div>
+        </div>
+        <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 12px;">
+          <div style="font-size: 11px; text-transform: uppercase; color: #1E40AF; font-weight: 600;">Cold Chain Certified</div>
+          <div style="font-size: 22px; font-weight: 700; color: #2563EB;">{{ coldChainOperatorsCount }}</div>
+        </div>
+        <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 12px;">
+          <div style="font-size: 11px; text-transform: uppercase; color: #92400E; font-weight: 600;">Cert Alerts / Due</div>
+          <div style="font-size: 22px; font-weight: 700; color: #D97706;">{{ certAlertsCount }}</div>
+        </div>
+        <div style="background: #FAF5FF; border: 1px solid #E9D5FF; border-radius: 8px; padding: 12px;">
+          <div style="font-size: 11px; text-transform: uppercase; color: #6B21A8; font-weight: 600;">Avg Hourly Cost</div>
+          <div style="font-size: 22px; font-weight: 700; color: #7E22CE;">₹{{ avgHourlyRate }}/hr</div>
+        </div>
       </div>
 
-      <div class="filter-actions-group">
-        <!-- Filter Popover Component -->
-        <div class="filter-popover-container">
-          <button
-            type="button"
-            class="filter-btn"
-            [class.btn-active-filter]="skillActiveFilterCount > 0"
-            (click)="toggleSkillFilterPopover()"
-            title="Filter Operator Skills"
-          >
-            <app-icon name="sliders" [size]="14"></app-icon>
-            <span>Filter</span>
-            <span *ngIf="skillActiveFilterCount > 0" class="filter-badge">{{ skillActiveFilterCount }}</span>
-          </button>
+      <!-- Operator Filter & Search Toolbar -->
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; background: #F8FAFC; padding: 10px; border-radius: 6px; border: 1px solid #E2E8F0;">
+        <div style="flex: 1; min-width: 240px; position: relative;">
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="operatorSearchQuery"
+            placeholder="Search by Employee ID, Name, Badge, Skill, Agency..."
+            style="padding-left: 28px; font-size: 12px;"
+          />
+          <span style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #94A3B8;">🔍</span>
+        </div>
 
-          <!-- Filter Popover Panel -->
-          <div *ngIf="skillFilterOpen" class="filter-popover-panel">
-            <div class="filter-popover-header">
-              <span class="filter-popover-title">Filter Operator Skills</span>
-              <button type="button" class="filter-reset-link" (click)="clearSkillFilters()">Reset All</button>
-            </div>
+        <select class="form-control" [(ngModel)]="operatorSiteFilter" style="width: 140px; font-size: 12px;">
+          <option value="ALL">All Sites</option>
+          <option value="WH-BHW">WH-BHW (Bhiwandi)</option>
+          <option value="WH-NDA">WH-NDA (Noida)</option>
+        </select>
 
-            <div class="filter-popover-body">
-              <!-- Skill Category Section -->
-              <div class="filter-section">
-                <label class="filter-section-label">Skill Category</label>
+        <select class="form-control" [(ngModel)]="operatorShiftFilter" style="width: 120px; font-size: 12px;">
+          <option value="ALL">All Shifts</option>
+          <option value="A">Shift A</option>
+          <option value="B">Shift B</option>
+          <option value="C">Shift C</option>
+          <option value="G">Shift G (General)</option>
+        </select>
+
+        <select class="form-control" [(ngModel)]="operatorTypeFilter" style="width: 130px; font-size: 12px;">
+          <option value="ALL">All Types</option>
+          <option value="Direct">Direct</option>
+          <option value="Agency">Agency</option>
+          <option value="Contractor">Contractor</option>
+        </select>
+
+        <select class="form-control" [(ngModel)]="operatorAlertFilter" style="width: 140px; font-size: 12px;">
+          <option value="ALL">All Alerts</option>
+          <option value="OK">OK Only</option>
+          <option value="EXPIRING">Expiring ≤30d</option>
+          <option value="EXPIRED">Expired Alerts</option>
+        </select>
+
+        <button type="button" class="btn btn-outline btn-xs" (click)="resetOperatorFilters()" title="Reset Filters">
+          Reset
+        </button>
+      </div>
+
+      <!-- 17-Column Table -->
+      <div class="table-responsive" style="overflow-x: auto; max-height: 620px;">
+        <table class="data-table" style="font-size: 12px; width: 100%; white-space: nowrap;">
+          <thead>
+            <tr style="background: #0F172A; color: #FFFFFF;">
+              <th (click)="toggleOperatorSort('id')" style="cursor: pointer;">ID {{ getOperatorSortIcon('id') }}</th>
+              <th (click)="toggleOperatorSort('name')" style="cursor: pointer;">Name {{ getOperatorSortIcon('name') }}</th>
+              <th (click)="toggleOperatorSort('employmentType')" style="cursor: pointer;">Type {{ getOperatorSortIcon('employmentType') }}</th>
+              <th>Agency</th>
+              <th (click)="toggleOperatorSort('homeSite')" style="cursor: pointer;">Site {{ getOperatorSortIcon('homeSite') }}</th>
+              <th (click)="toggleOperatorSort('shift')" style="cursor: pointer;">Shift {{ getOperatorSortIcon('shift') }}</th>
+              <th>Skill Tags</th>
+              <th>RFID Badge</th>
+              <th>Wearable ID</th>
+              <th>BLE Tag</th>
+              <th>Forklift Expiry</th>
+              <th>Cold Chain Expiry</th>
+              <th>Hazmat Expiry</th>
+              <th>Medical Expiry</th>
+              <th (click)="toggleOperatorSort('certificationAlert')" style="cursor: pointer;">Cert Alert {{ getOperatorSortIcon('certificationAlert') }}</th>
+              <th (click)="toggleOperatorSort('hourlyCostInr')" style="cursor: pointer;">Hourly Cost {{ getOperatorSortIcon('hourlyCostInr') }}</th>
+              <th (click)="toggleOperatorSort('status')" style="cursor: pointer;">Status {{ getOperatorSortIcon('status') }}</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let op of filteredOperatorList">
+              <td><span style="font-family: monospace; font-weight: 700; color: #2563EB;">{{ op.id }}</span></td>
+              <td><strong>{{ op.name }}</strong></td>
+              <td>
+                <span class="badge" [ngClass]="{'badge-blue': op.employmentType === 'Direct', 'badge-purple': op.employmentType === 'Agency', 'badge-gray': op.employmentType === 'Contractor'}">
+                  {{ op.employmentType }}
+                </span>
+              </td>
+              <td><span style="color: #64748B;">{{ op.agencyName || '—' }}</span></td>
+              <td><span class="badge badge-gray">{{ op.homeSite }}</span></td>
+              <td><span style="display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: #E2E8F0; font-weight: 700;">{{ op.shift }}</span></td>
+              <td>
+                <div style="display: flex; gap: 4px; flex-wrap: wrap; max-width: 240px;">
+                  <span *ngFor="let tag of parseSkillTags(op.skillTags)" class="badge badge-purple" style="font-size: 10px; padding: 2px 6px;">
+                    {{ tag }}
+                  </span>
+                </div>
+              </td>
+              <td><span style="font-family: monospace; font-size: 11px; background: #F1F5F9; padding: 2px 6px; border-radius: 4px; border: 1px solid #E2E8F0;">📶 {{ op.rfidBadge }}</span></td>
+              <td><span style="font-family: monospace; font-size: 11px; background: #F1F5F9; padding: 2px 6px; border-radius: 4px; border: 1px solid #E2E8F0;">⌚ {{ op.wearableId }}</span></td>
+              <td><span style="font-family: monospace; font-size: 11px; background: #F1F5F9; padding: 2px 6px; border-radius: 4px; border: 1px solid #E2E8F0;">📍 {{ op.bleTag }}</span></td>
+              <td><span [style.color]="op.forkliftCertExpiry === 'N/A' ? '#94A3B8' : '#0F172A'">{{ op.forkliftCertExpiry }}</span></td>
+              <td><span [style.color]="op.coldChainCertExpiry === 'N/A' ? '#94A3B8' : '#0F172A'">{{ op.coldChainCertExpiry }}</span></td>
+              <td><span [style.color]="op.hazmatCertExpiry === 'N/A' ? '#94A3B8' : '#0F172A'">{{ op.hazmatCertExpiry }}</span></td>
+              <td><span [style.color]="op.medicalFitnessExpiry === 'N/A' ? '#94A3B8' : '#0F172A'">{{ op.medicalFitnessExpiry }}</span></td>
+              <td>
+                <span *ngIf="op.certificationAlert === 'OK'" class="badge badge-green">● OK</span>
+                <span *ngIf="op.certificationAlert.includes('expiring')" class="badge" style="background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;">
+                  ⚠️ {{ op.certificationAlert }}
+                </span>
+                <span *ngIf="op.certificationAlert.includes('EXPIRED')" class="badge" style="background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;">
+                  ⛔ {{ op.certificationAlert }}
+                </span>
+              </td>
+              <td style="font-weight: 600; font-family: monospace;">₹{{ op.hourlyCostInr }}</td>
+              <td>
+                <span class="badge" [class.badge-green]="op.status === 'Active'" [class.badge-gray]="op.status !== 'Active'">
+                  {{ op.status }}
+                </span>
+              </td>
+              <td>
+                <div style="display: flex; gap: 4px;">
+                  <button type="button" class="btn btn-xs btn-outline" (click)="openEditOperatorModal(op)" title="Edit Operator">
+                    ✏️
+                  </button>
+                  <button type="button" class="btn btn-xs btn-outline" style="color: #DC2626;" (click)="deleteOperator(op.id)" title="Delete Operator">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredOperatorList.length === 0">
+              <td colspan="18" style="text-align: center; padding: 32px; color: #64748B;">
+                No operators match the selected search and filter criteria.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SUBVIEW 2: SKILLS MASTER DEFINITIONS CATALOG -->
+    <div *ngIf="skillsSubView === 'catalog'">
+      <div class="matrix-header">
+        <div>
+          <h3 class="card-title-text">🎓 Operator Skills &amp; Safety Certifications Master</h3>
+          <p class="card-subtitle-text">Master catalog of equipment handling skills, cold chain hazard clearances, and operator qualifications.</p>
+        </div>
+        <div class="legend-row">
+          <span class="badge badge-gray">Total Skills: {{ filteredSkillsList.length }} / {{ skills.length }}</span>
+        </div>
+      </div>
+
+      <!-- Standardized Filter Toolbar & Search Bar -->
+      <div class="filter-card">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="skillSearchQuery"
+            placeholder="Search skill by code, title, category, description..."
+          />
+        </div>
+
+        <div class="filter-actions-group">
+          <!-- Filter Popover Component -->
+          <div class="filter-popover-container">
+            <button
+              type="button"
+              class="filter-btn"
+              [class.btn-active-filter]="skillActiveFilterCount > 0"
+              (click)="toggleSkillFilterPopover()"
+              title="Filter Operator Skills"
+            >
+              <app-icon name="sliders" [size]="14"></app-icon>
+              <span>Filter</span>
+              <span *ngIf="skillActiveFilterCount > 0" class="filter-badge">{{ skillActiveFilterCount }}</span>
+            </button>
+
+            <!-- Filter Popover Panel -->
+            <div *ngIf="skillFilterOpen" class="filter-popover-panel">
+              <div class="filter-popover-header">
+                <span class="filter-popover-title">Filter Operator Skills</span>
+                <button type="button" class="filter-reset-link" (click)="clearSkillFilters()">Reset All</button>
+              </div>
+
+              <!-- Filter Section: Category -->
+              <div class="filter-popover-section">
+                <label class="filter-popover-label">Skill Category</label>
                 <div class="filter-chips-grid">
-                  <button
-                    type="button"
-                    class="popover-chip"
+                  <span
+                    class="filter-chip"
                     [class.active]="skillCategoryFilter === 'ALL'"
                     (click)="setSkillCategoryFilter('ALL')"
                   >
                     All ({{ skills.length }})
-                  </button>
-                  <button
+                  </span>
+                  <span
                     *ngFor="let cat of skillCategoriesList"
-                    type="button"
-                    class="popover-chip"
+                    class="filter-chip"
                     [class.active]="skillCategoryFilter === cat"
                     (click)="setSkillCategoryFilter(cat)"
                   >
                     {{ cat }}
-                  </button>
+                  </span>
                 </div>
               </div>
 
-              <!-- Qualification Status Section -->
-              <div class="filter-section">
-                <label class="filter-section-label">Qualification Status</label>
+              <!-- Filter Section: Status -->
+              <div class="filter-popover-section">
+                <label class="filter-popover-label">Status</label>
                 <div class="filter-chips-grid">
-                  <button
-                    type="button"
-                    class="popover-chip"
+                  <span
+                    class="filter-chip"
                     [class.active]="skillStatusFilter === 'ALL'"
                     (click)="setSkillStatusFilter('ALL')"
                   >
-                    All Statuses
-                  </button>
-                  <button
-                    type="button"
-                    class="popover-chip"
+                    All
+                  </span>
+                  <span
+                    class="filter-chip"
                     [class.active]="skillStatusFilter === 'Active'"
                     (click)="setSkillStatusFilter('Active')"
                   >
-                    ● Active Qualifications
-                  </button>
-                  <button
-                    type="button"
-                    class="popover-chip"
+                    Active
+                  </span>
+                  <span
+                    class="filter-chip"
                     [class.active]="skillStatusFilter === 'Inactive'"
                     (click)="setSkillStatusFilter('Inactive')"
                   >
-                    ○ Inactive Qualifications
-                  </button>
+                    Inactive
+                  </span>
                 </div>
               </div>
 
-              <!-- Min Experience Requirement Section -->
-              <div class="filter-section">
-                <label class="filter-section-label">Min Experience Requirement</label>
+              <!-- Filter Section: Experience Required -->
+              <div class="filter-popover-section">
+                <label class="filter-popover-label">Min Experience</label>
                 <div class="filter-chips-grid">
-                  <button
-                    type="button"
-                    class="popover-chip"
+                  <span
+                    class="filter-chip"
                     [class.active]="skillExpFilter === 'ALL'"
                     (click)="setSkillExpFilter('ALL')"
                   >
-                    All Experience
-                  </button>
-                  <button
-                    type="button"
-                    class="popover-chip"
+                    Any
+                  </span>
+                  <span
+                    class="filter-chip"
                     [class.active]="skillExpFilter === 'ENTRY'"
                     (click)="setSkillExpFilter('ENTRY')"
                   >
-                    Entry (≤ 6 Mos)
-                  </button>
-                  <button
-                    type="button"
-                    class="popover-chip"
+                    ≤ 6 Months
+                  </span>
+                  <span
+                    class="filter-chip"
                     [class.active]="skillExpFilter === 'MID'"
                     (click)="setSkillExpFilter('MID')"
                   >
-                    Mid (7-12 Mos)
-                  </button>
-                  <button
-                    type="button"
-                    class="popover-chip"
+                    7 - 12 Months
+                  </span>
+                  <span
+                    class="filter-chip"
                     [class.active]="skillExpFilter === 'SENIOR'"
                     (click)="setSkillExpFilter('SENIOR')"
                   >
-                    Senior (> 12 Mos)
-                  </button>
+                    &gt; 12 Months
+                  </span>
                 </div>
               </div>
             </div>
+          </div>
 
-            <div class="filter-popover-footer">
-              <button type="button" class="btn btn-primary btn-full" (click)="skillFilterOpen = false">
-                Apply Filters
-              </button>
-            </div>
+          <!-- Standard Export Actions -->
+          <div class="export-actions-group">
+            <button
+              type="button"
+              class="export-btn export-btn-excel"
+              (click)="exportSkillsToExcel()"
+              title="Export skills to Excel spreadsheet"
+            >
+              <app-icon name="download" [size]="14"></app-icon>
+              <span>Excel</span>
+            </button>
+            <button
+              type="button"
+              class="export-btn export-btn-csv"
+              (click)="exportSkillsToCsv()"
+              title="Export skills to CSV text"
+            >
+              <app-icon name="file-text" [size]="14"></app-icon>
+              <span>CSV</span>
+            </button>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Active Filter Tags Bar -->
-    <div *ngIf="skillActiveFilterCount > 0" class="active-filters-bar" style="display: flex; gap: 6px; align-items: center; padding: 8px 16px; background: #EEF2FF; border-bottom: 1px solid #C7D2FE; flex-wrap: wrap;">
-      <span style="font-size: 11px; font-weight: 700; color: #4338CA;">Active Filters:</span>
-      <span *ngIf="skillCategoryFilter !== 'ALL'" class="badge badge-purple" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" (click)="setSkillCategoryFilter('ALL')">🏷️ {{ skillCategoryFilter }} ✕</span>
-      <span *ngIf="skillStatusFilter !== 'ALL'" class="badge badge-green" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" (click)="setSkillStatusFilter('ALL')">● {{ skillStatusFilter }} ✕</span>
-      <span *ngIf="skillExpFilter !== 'ALL'" class="badge badge-blue" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" (click)="setSkillExpFilter('ALL')">⏱️ {{ skillExpFilter === 'ENTRY' ? '≤ 6 Mos' : (skillExpFilter === 'MID' ? '7-12 Mos' : '> 12 Mos') }} ✕</span>
-      <button type="button" style="background: none; border: none; color: #4338CA; text-decoration: underline; font-weight: 600; font-size: 11px; cursor: pointer; margin-left: 6px;" (click)="clearSkillFilters()">Clear All</button>
-    </div>
+      <!-- Active Filter Pill Feedback Area -->
+      <div class="active-filter-chips-bar" *ngIf="skillActiveFilterCount > 0 || skillSearchQuery.trim()">
+        <span class="active-filters-label">Active Filters:</span>
+        <span *ngIf="skillCategoryFilter !== 'ALL'" class="badge badge-purple" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" (click)="setSkillCategoryFilter('ALL')">🏷️ {{ skillCategoryFilter }} ✕</span>
+        <span *ngIf="skillStatusFilter !== 'ALL'" class="badge badge-green" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" (click)="setSkillStatusFilter('ALL')">● {{ skillStatusFilter }} ✕</span>
+        <span *ngIf="skillExpFilter !== 'ALL'" class="badge badge-blue" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" (click)="setSkillExpFilter('ALL')">⏱️ {{ skillExpFilter }} ✕</span>
+        <span *ngIf="skillSearchQuery.trim()" class="badge badge-gray" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" (click)="skillSearchQuery = ''">🔍 "{{ skillSearchQuery }}" ✕</span>
+        <button type="button" class="clear-all-link" (click)="clearSkillFilters()">Clear All</button>
+      </div>
 
-    <!-- Standardized Scrollable Table Container -->
-    <div class="table-responsive-wrapper table-scroll-container">
-      <table class="wms-table">
-        <thead>
-          <tr>
-            <th class="sortable-th" (click)="toggleSkillSort('code')" style="cursor: pointer; user-select: none;" title="Sort by Code">
-              Skill Code
-              <span class="sort-icon">{{ getSkillSortIcon('code') }}</span>
-            </th>
-            <th class="sortable-th" (click)="toggleSkillSort('name')" style="cursor: pointer; user-select: none;" title="Sort by Name">
-              Skill Name &amp; Qualification
-              <span class="sort-icon">{{ getSkillSortIcon('name') }}</span>
-            </th>
-            <th class="sortable-th" (click)="toggleSkillSort('category')" style="cursor: pointer; user-select: none;" title="Sort by Category">
-              Category
-              <span class="sort-icon">{{ getSkillSortIcon('category') }}</span>
-            </th>
-            <th class="sortable-th" (click)="toggleSkillSort('description')" style="cursor: pointer; user-select: none;" title="Sort by Description & Scope">
-              Description &amp; Scope
-              <span class="sort-icon">{{ getSkillSortIcon('description') }}</span>
-            </th>
-            <th class="sortable-th" (click)="toggleSkillSort('minExperienceMonths')" style="cursor: pointer; user-select: none;" title="Sort by Experience">
-              Min Exp Required
-              <span class="sort-icon">{{ getSkillSortIcon('minExperienceMonths') }}</span>
-            </th>
-            <th class="sortable-th" (click)="toggleSkillSort('validityDays')" style="cursor: pointer; user-select: none;" title="Sort by Validity">
-              Validity Period
-              <span class="sort-icon">{{ getSkillSortIcon('validityDays') }}</span>
-            </th>
-            <th class="sortable-th" (click)="toggleSkillSort('status')" style="cursor: pointer; user-select: none;" title="Sort by Status">
-              Status
-              <span class="sort-icon">{{ getSkillSortIcon('status') }}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let s of filteredSkillsList">
-            <td class="username-cell">{{ s.code }}</td>
-            <td><strong>{{ s.name }}</strong></td>
-            <td><span class="badge badge-purple">🏷️ {{ s.category }}</span></td>
-            <td><span class="desc-text-sm">{{ s.description }}</span></td>
-            <td><span class="badge badge-blue">⏱️ {{ s.minExperienceMonths }} Months</span></td>
-            <td><span class="badge badge-gray">📅 {{ s.validityDays }} Days</span></td>
-            <td><span class="badge" [class.badge-green]="s.status === 'Active'" [class.badge-gray]="s.status !== 'Active'">{{ s.status }}</span></td>
-          </tr>
-          <tr *ngIf="filteredSkillsList.length === 0" class="empty-state-row">
-            <td colspan="7">
-              <div class="empty-state-card" style="text-align: center; padding: 32px 16px;">
-                <div style="font-size: 32px; margin-bottom: 8px;">🎓</div>
-                <div style="font-weight: 700; font-size: 14px; color: #0F172A; margin-bottom: 4px;">No skill qualifications match your filter or search query</div>
-                <p style="color: #64748B; font-size: 12px; margin-bottom: 12px;">Try adjusting your search terms or resetting the active category/status filters.</p>
-                <button type="button" class="btn btn-secondary btn-xs" (click)="clearSkillFilters()">Reset Filters &amp; Search</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="sortable-th" (click)="toggleSkillSort('code')" style="cursor: pointer; user-select: none;" title="Sort by Code">
+                Code
+                <span class="sort-icon">{{ getSkillSortIcon('code') }}</span>
+              </th>
+              <th class="sortable-th" (click)="toggleSkillSort('name')" style="cursor: pointer; user-select: none;" title="Sort by Name">
+                Skill / Qualification Name
+                <span class="sort-icon">{{ getSkillSortIcon('name') }}</span>
+              </th>
+              <th class="sortable-th" (click)="toggleSkillSort('category')" style="cursor: pointer; user-select: none;" title="Sort by Category">
+                Category
+                <span class="sort-icon">{{ getSkillSortIcon('category') }}</span>
+              </th>
+              <th class="sortable-th" (click)="toggleSkillSort('description')" style="cursor: pointer; user-select: none;" title="Sort by Description &amp; Scope">
+                Description &amp; Operational Scope
+                <span class="sort-icon">{{ getSkillSortIcon('description') }}</span>
+              </th>
+              <th class="sortable-th" (click)="toggleSkillSort('minExperienceMonths')" style="cursor: pointer; user-select: none;" title="Sort by Experience">
+                Min Exp Req
+                <span class="sort-icon">{{ getSkillSortIcon('minExperienceMonths') }}</span>
+              </th>
+              <th class="sortable-th" (click)="toggleSkillSort('validityDays')" style="cursor: pointer; user-select: none;" title="Sort by Validity">
+                Cert Validity
+                <span class="sort-icon">{{ getSkillSortIcon('validityDays') }}</span>
+              </th>
+              <th class="sortable-th" (click)="toggleSkillSort('status')" style="cursor: pointer; user-select: none;" title="Sort by Status">
+                Status
+                <span class="sort-icon">{{ getSkillSortIcon('status') }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let s of filteredSkillsList">
+              <td class="username-cell">{{ s.code }}</td>
+              <td><strong>{{ s.name }}</strong></td>
+              <td><span class="badge badge-purple">🏷️ {{ s.category }}</span></td>
+              <td><span class="desc-text-sm">{{ s.description }}</span></td>
+              <td><span class="badge badge-blue">⏱️ {{ s.minExperienceMonths }} Months</span></td>
+              <td><span class="badge badge-gray">📅 {{ s.validityDays }} Days</span></td>
+              <td><span class="badge" [class.badge-green]="s.status === 'Active'" [class.badge-gray]="s.status !== 'Active'">{{ s.status }}</span></td>
+            </tr>
+            <tr *ngIf="filteredSkillsList.length === 0" class="empty-state-row">
+              <td colspan="7">
+                <div class="empty-state-card" style="text-align: center; padding: 32px 16px;">
+                  <div style="font-size: 32px; margin-bottom: 8px;">🎓</div>
+                  <div style="font-weight: 700; font-size: 14px; color: #0F172A; margin-bottom: 4px;">No skill qualifications match your filter or search query</div>
+                  <p style="color: #64748B; font-size: 12px; margin-bottom: 12px;">Try adjusting your search terms or resetting the active category/status filters.</p>
+                  <button type="button" class="btn btn-secondary btn-xs" (click)="clearSkillFilters()">Reset Filters &amp; Search</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -1743,3 +1944,116 @@
   </div>
 </div>
 
+  <!-- MODAL: Create / Edit Operator Skill & Certification -->
+  <div *ngIf="showOperatorModal" class="modal-overlay" (click)="closeOperatorModal()">
+    <div class="modal-card" style="max-width: 650px;" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">Operator Profile &amp; Badges</span>
+          <h3 class="modal-title">{{ editingOperator ? 'Edit Operator: ' + editingOperator.name : 'Add New Operator' }}</h3>
+        </div>
+        <button class="close-btn" (click)="closeOperatorModal()">✕</button>
+      </div>
+
+      <div class="modal-body" style="padding: 16px; max-height: 70vh; overflow-y: auto;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Employee ID</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.id" [disabled]="!!editingOperator" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Full Name</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.name" placeholder="e.g. Rajesh Kale" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Employment Type</label>
+            <select class="form-control" [(ngModel)]="operatorForm.employmentType">
+              <option value="Direct">Direct</option>
+              <option value="Agency">Agency</option>
+              <option value="Contractor">Contractor</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Agency Name (if applicable)</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.agencyName" placeholder="e.g. ManpowerOne Staffing" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Home Site</label>
+            <select class="form-control" [(ngModel)]="operatorForm.homeSite">
+              <option value="WH-BHW">WH-BHW (Bhiwandi)</option>
+              <option value="WH-NDA">WH-NDA (Noida)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Shift</label>
+            <select class="form-control" [(ngModel)]="operatorForm.shift">
+              <option value="A">Shift A</option>
+              <option value="B">Shift B</option>
+              <option value="C">Shift C</option>
+              <option value="G">Shift G (General)</option>
+            </select>
+          </div>
+          <div style="grid-column: span 2;">
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Skill Tags (semicolon-separated)</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.skillTags" placeholder="e.g. Picking;Voice Pick;Cold Chain" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">RFID Badge</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.rfidBadge" placeholder="e.g. RFB-00001" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Wearable ID</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.wearableId" placeholder="e.g. WRB-0001" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">BLE Tag</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.bleTag" placeholder="e.g. BLE-P-001" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Hourly Cost (INR)</label>
+            <input type="number" class="form-control" [(ngModel)]="operatorForm.hourlyCostInr" placeholder="450" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Forklift Cert Expiry</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.forkliftCertExpiry" placeholder="e.g. 01-Jun-2027 or N/A" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Cold Chain Cert Expiry</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.coldChainCertExpiry" placeholder="e.g. 01-Mar-2027 or N/A" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Hazmat Cert Expiry</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.hazmatCertExpiry" placeholder="e.g. 20-Jan-2027 or N/A" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Medical Fitness Expiry</label>
+            <input type="text" class="form-control" [(ngModel)]="operatorForm.medicalFitnessExpiry" placeholder="e.g. 10-Jan-2027" />
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Certification Alert</label>
+            <select class="form-control" [(ngModel)]="operatorForm.certificationAlert">
+              <option value="OK">OK</option>
+              <option value="Forklift expiring ≤30d">Forklift expiring ≤30d</option>
+              <option value="Cold chain expiring ≤30d">Cold chain expiring ≤30d</option>
+              <option value="Forklift EXPIRED">Forklift EXPIRED</option>
+              <option value="Medical EXPIRED">Medical EXPIRED</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 600; color: #475569;">Status</label>
+            <select class="form-control" [(ngModel)]="operatorForm.status">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="padding: 12px 16px; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeOperatorModal()">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="saveOperator()">
+          {{ editingOperator ? 'Update Operator' : 'Create Operator' }}
+        </button>
+      </div>
+    </div>
+  </div>

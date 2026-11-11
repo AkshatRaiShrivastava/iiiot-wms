@@ -4,7 +4,7 @@ import { RouterModule } from '@angular/router';
 import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
-import { isValidVehiclePlate, isValidPhone } from '../../core/utils/validation.utils';
+import { isValidVehiclePlate, isValidPhone, isValidSscc18 } from '../../core/utils/validation.utils';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -568,6 +568,22 @@ export class AsnManagementComponent implements OnInit {
     const selectedItems = this.lineItems.filter((item) => item.selected !== false);
     if (selectedItems.length === 0) {
       alert('Please select at least one item with remaining quantity to include in the Advance Shipping Notice.');
+      return;
+    }
+
+    const invalidDates = selectedItems.find(
+      (item: any) => item.mfgDate && item.expiryDate && new Date(item.expiryDate).getTime() <= new Date(item.mfgDate).getTime()
+    ) as any;
+    if (invalidDates) {
+      alert(`Reject ASN line: Expiry Date (${invalidDates.expiryDate}) must be strictly after Manufacturing Date (${invalidDates.mfgDate}) for SKU ${invalidDates.skuCode}.`);
+      return;
+    }
+
+    const invalidSsccItem = selectedItems.find(
+      (item: any) => item.sscc && !isValidSscc18(item.sscc)
+    );
+    if (invalidSsccItem) {
+      alert(`Reject: 'SSCC check digit invalid' for SSCC '${(invalidSsccItem as any).sscc}'.`);
       return;
     }
 

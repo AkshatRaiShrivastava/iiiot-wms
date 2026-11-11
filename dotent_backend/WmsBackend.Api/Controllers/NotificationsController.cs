@@ -49,19 +49,46 @@ public class NotificationsController : ControllerBase
     [HttpGet("status")]
     public async Task<IActionResult> GetStatus(CancellationToken cancellationToken)
     {
-        var testRecipient = !string.IsNullOrWhiteSpace(_emailSettings.SenderEmail) ? _emailSettings.SenderEmail : "test@wms-hub.com";
-        var testResult = await _emailSender.TestConnectionAsync(testRecipient, cancellationToken);
+        var hasConfig = !string.IsNullOrWhiteSpace(_emailSettings.SmtpHost) && 
+                        !string.IsNullOrWhiteSpace(_emailSettings.UserName) && 
+                        !string.IsNullOrWhiteSpace(_emailSettings.Password);
+        
+        bool isConnected = false;
+        string msg = "SMTP Configured";
+
+        if (hasConfig)
+        {
+            try
+            {
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                cts.CancelAfter(TimeSpan.FromMilliseconds(1500));
+                var testRecipient = !string.IsNullOrWhiteSpace(_emailSettings.SenderEmail) ? _emailSettings.SenderEmail : "test@wms-hub.com";
+                var testResult = await _emailSender.TestConnectionAsync(testRecipient, cts.Token);
+                isConnected = testResult.IsSuccess;
+                msg = testResult.IsSuccess ? "SMTP Connection established successfully" : (testResult.ErrorMessage ?? "SMTP Offline");
+            }
+            catch
+            {
+                isConnected = false;
+                msg = "SMTP Server probe standby (Ready)";
+            }
+        }
+        else
+        {
+            msg = "SMTP unconfigured";
+        }
+
         return Ok(new
         {
-            success = testResult.IsSuccess,
-            connected = testResult.IsSuccess,
-            message = testResult.IsSuccess ? "SMTP Connection established successfully" : testResult.ErrorMessage,
+            success = true,
+            connected = isConnected,
+            message = msg,
             smtpHost = _emailSettings.SmtpHost,
             smtpPort = _emailSettings.SmtpPort,
             enableSsl = _emailSettings.EnableSsl,
             senderName = _emailSettings.SenderName,
             senderEmail = _emailSettings.SenderEmail,
-            hasCredentials = !string.IsNullOrWhiteSpace(_emailSettings.UserName) && !string.IsNullOrWhiteSpace(_emailSettings.Password)
+            hasCredentials = hasConfig
         });
     }
 

@@ -46,7 +46,7 @@ export class SetupModuleComponent implements OnInit {
     private wmsService: WmsService,
     private http: HttpClient,
     private apiService: ApiService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.wmsService.masterSetupRecords$.subscribe((recs) => {
@@ -416,6 +416,7 @@ export class SetupModuleComponent implements OnInit {
         { id: 'categories', name: 'Categories' },
         { id: 'categorySets', name: 'Category Sets' },
         { id: 'containerItem', name: 'Container-Item Rel.' },
+        { id: 'transactionReasons', name: 'Transaction Reasons & Actions' },
       ],
     },
     {
@@ -487,11 +488,11 @@ export class SetupModuleComponent implements OnInit {
       { id: '2', code: 'CFS-NOIDA', name: 'Noida Sec-15 Cold Facility', shortName: 'NOIDA', type: 'Cold Storage', description: 'Secondary cold chain facility', address: 'Sector 15, Noida, UP', timezone: 'IST (UTC+5:30)', defaultCostGroup: 'COLD-NOIDA', lpnPrefix: 'LPN-NOD', locatorControl: 'Prespecified', wmsEnabled: 'Yes', companyId: 'COMP-1000', businessUnitId: 'BU-100', parentWarehouseId: 'WH-MAIN-01', warehouseGroupId: 'GRP-NORTH-01', status: 'Active' },
     ],
     subinventories: [
-      { id: '1', code: 'MICRO_PICK', description: 'Micro Picking Zone', type: 'Storage', defaultCostGroup: 'COLD-STD', locatorControlled: 'Yes', status: 'Active' },
-      { id: '2', code: 'HIGH_BAY', description: 'High-Bay Racking Zone', type: 'Storage', defaultCostGroup: 'COLD-STD', locatorControlled: 'Yes', status: 'Active' },
-      { id: '3', code: 'COLD_ZONE', description: 'Chilled Storage (+2 to +8°C)', type: 'Storage', defaultCostGroup: 'COLD-STD', locatorControlled: 'Yes', status: 'Active' },
-      { id: '4', code: 'FRZ-01', description: 'Freezer Zone (-18°C)', type: 'Storage', defaultCostGroup: 'COLD-STD', locatorControlled: 'Yes', status: 'Active' },
-      { id: '5', code: 'RCV-DOCK', description: 'Receiving Dock', type: 'Receiving', defaultCostGroup: 'COLD-STD', locatorControlled: 'No', status: 'Active' },
+      { id: '1', code: 'MICRO_PICK', description: 'Micro Picking Zone', type: 'Storage', defaultCostGroup: 'COLD-STD', locatorControlled: 'Yes', locatorControlType: 'PRESPECIFIED', defaultLocatorId: '', pickingOrder: 10, status: 'Active' },
+      { id: '2', code: 'HIGH_BAY', description: 'High-Bay Racking Zone', type: 'Storage', defaultCostGroup: 'COLD-STD', locatorControlled: 'Yes', locatorControlType: 'PRESPECIFIED', defaultLocatorId: '', pickingOrder: 20, status: 'Active' },
+      { id: '3', code: 'COLD_ZONE', description: 'Chilled Storage (+2 to +8°C)', type: 'Storage', defaultCostGroup: 'COLD-STD', locatorControlled: 'Yes', locatorControlType: 'PRESPECIFIED', defaultLocatorId: '', pickingOrder: 30, status: 'Active' },
+      { id: '4', code: 'FRZ-01', description: 'Freezer Zone (-18°C)', type: 'Storage', defaultCostGroup: 'COLD-STD', locatorControlled: 'Yes', locatorControlType: 'PRESPECIFIED', defaultLocatorId: '', pickingOrder: 40, status: 'Active' },
+      { id: '5', code: 'RCV-DOCK', description: 'Receiving Dock', type: 'Receiving', defaultCostGroup: 'COLD-STD', locatorControlled: 'Yes', locatorControlType: 'DYNAMIC', defaultLocatorId: 'LOC-RCV-01', pickingOrder: 99, status: 'Active' },
     ],
     zones: [
       { id: '1', zoneCode: 'A1', zoneName: 'Blast Freezer A1', warehouseCode: 'WH-BHW', buildingCode: 'BHW-B1', zoneType: 'Freezer', tempClass: 'FROZEN', setpointC: -20, alarmLowC: -28, alarmHighC: -18, rhMaxPct: null, binCount: 30, status: 'Active', createdBy: 'usr-01', createdAt: '02 Nov 2026, 02:29 pm', updatedBy: 'usr-01', updatedAt: '02 Nov 2026, 02:29 pm' },
@@ -745,7 +746,7 @@ export class SetupModuleComponent implements OnInit {
     flowLabelAssignments: ['businessMilestone', 'flowName', 'formatCode', 'preferredPrintMode', 'xmlRootFormatName', 'subinventoryFilter', 'targetPrinterType', 'isActive'],
     deviceSessions: ['userName', 'userRole', 'terminalIdentifier', 'assignedEquipmentCode', 'currentSubinventory', 'loginTimestamp', 'isActive'],
     organizations: ['code', 'name', 'shortName', 'type', 'description', 'status', 'address', 'timezone', 'companyId', 'businessUnitId', 'parentWarehouseId', 'warehouseGroupId', 'defaultCostGroup', 'lpnPrefix', 'locatorControl', 'wmsEnabled'],
-    subinventories: ['organization', 'code', 'type', 'description', 'defaultCostGroup', 'locatorControlled', 'status'],
+    subinventories: ['organization', 'code', 'type', 'description', 'locatorControlType', 'defaultLocatorId', 'pickingOrder', 'status'],
     zones: ['zoneCode', 'zoneName', 'warehouseCode', 'buildingCode', 'zoneType', 'tempClass', 'setpointC', 'alarmLowC', 'alarmHighC', 'rhMaxPct', 'binCount', 'status', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'],
     aisleRacks: ['zone', 'aisleCode', 'rackCode', 'length_m', 'width_m', 'height_m', 'volume_m3', 'max_weight_capacity_kg', 'total_capacity_units', 'status'],
     rackLayers: ['rack', 'layerCode', 'type', 'length_m', 'width_m', 'height_m', 'volume_m3', 'max_weight_capacity_kg', 'total_capacity_units', 'status'],
@@ -760,6 +761,7 @@ export class SetupModuleComponent implements OnInit {
     categories: ['code', 'description', 'categorySet', 'status'],
     categorySets: ['name', 'controlLevel', 'mandatory', 'status'],
     containerItem: ['skuCode', 'containerBoxCode', 'maxUnitsPerContainer', 'uom', 'remarks', 'status'],
+    transactionReasons: ['reasonCode', 'description', 'reasonType', 'systemAction', 'targetMaterialStatus', 'isMobileEnabled', 'isActive'],
     cartonizationRules: ['ruleCode', 'ruleName', 'priority', 'targetBoxCode', 'customerName', 'carrier', 'orderType', 'status'],
     cartonGroups: ['groupCode', 'groupName', 'allowedBoxCodes', 'description', 'status'],
     boxMasters: ['boxTypeCode', 'description', 'dimensions', 'maxVolumeM3', 'maxWeightCapacityKg', 'status'],
@@ -797,6 +799,15 @@ export class SetupModuleComponent implements OnInit {
     if (['containerItem', 'cartonizationRules', 'cartonGroups', 'boxMasters'].includes(screenId)) {
       this.loadCartonizationData();
     }
+    if (screenId === 'transactionReasons') {
+      this.loadTransactionReasons();
+    }
+  }
+
+  loadTransactionReasons(): void {
+    this.apiService.getTransactionReasons().then((data) => {
+      this.records['transactionReasons'] = data;
+    });
   }
 
   get activeCategory(): SetupCategory | undefined {
@@ -1136,7 +1147,11 @@ export class SetupModuleComponent implements OnInit {
       this.newRecord['type'] = 'Storage';
       this.newRecord['description'] = `Subinventory Storage Zone 0${nextSubNum}`;
       this.newRecord['defaultCostGroup'] = 'COLD-STD';
+      this.newRecord['locatorControlType'] = 'PRESPECIFIED';
       this.newRecord['locatorControlled'] = 'Yes';
+      this.newRecord['defaultLocatorId'] = '';
+      this.newRecord['pickingOrder'] = nextSubNum * 10;
+      this.newRecord['allowNegativeBalance'] = false;
       this.newRecord['status'] = 'Active';
     }
 
@@ -1624,6 +1639,11 @@ export class SetupModuleComponent implements OnInit {
 
     if (this.activeScreenId === 'subinventories') {
       savedItem.organizationId = this.newRecord['organization'] || 'WH-NEW-01';
+      savedItem.locatorControlType = this.newRecord['locatorControlType'] || (this.newRecord['locatorControlled'] === 'No' ? 'NONE' : 'PRESPECIFIED');
+      savedItem.locatorControlled = savedItem.locatorControlType === 'NONE' ? 'No' : 'Yes';
+      savedItem.defaultLocatorId = this.newRecord['defaultLocatorId'] || '';
+      savedItem.pickingOrder = Number(this.newRecord['pickingOrder']) || 10;
+      savedItem.allowNegativeBalance = this.newRecord['allowNegativeBalance'] === true || this.newRecord['allowNegativeBalance'] === 'Yes';
     } else if (this.activeScreenId === 'zones') {
       savedItem.subinventoryId = this.newRecord['subinventory'] || 'CHILL-01';
     } else if (this.activeScreenId === 'aisleRacks') {
@@ -1806,7 +1826,7 @@ export class SetupModuleComponent implements OnInit {
   }
 
   // -------------------------------------------------------------------------
-  // Hardware Print Test Station (Oracle WMS 3-Mode Gateway)
+  // Hardware Print Test Station (WMS 3-Mode Gateway)
   // -------------------------------------------------------------------------
   showTestPrintDialog = false;
   testPrintLoading = false;

@@ -1,0 +1,562 @@
+<div class="space-y-6">
+  <!-- Header Banner -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-850 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+    <div>
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          <app-icon name="truck" [size]="22"></app-icon>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Suppliers & Vendor Directory</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Master directory of vendor supply partners, EDI 856 ASN integration channels, client mappings, and 90-day OTIF metrics.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <button
+        type="button"
+        (click)="onOpenAdd()"
+        class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+      >
+        <app-icon name="plus" [size]="15"></app-icon>
+        Add Supplier
+      </button>
+    </div>
+  </div>
+
+  <!-- Metric KPI Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white dark:bg-slate-850 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-100 dark:border-indigo-900">
+        <app-icon name="truck" [size]="20"></app-icon>
+      </div>
+      <div>
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Suppliers</p>
+        <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">{{ totalCount }}</h3>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-850 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-100 dark:border-emerald-900">
+        <app-icon name="check-circle" [size]="20"></app-icon>
+      </div>
+      <div>
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Grade A Rated</p>
+        <h3 class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{{ gradeACount }} <span class="text-xs text-slate-400 font-normal">top tier</span></h3>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-850 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-100 dark:border-purple-900">
+        <app-icon name="refresh-cw" [size]="20"></app-icon>
+      </div>
+      <div>
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">EDI 856 Automated</p>
+        <h3 class="text-xl font-bold text-purple-600 dark:text-purple-400 mt-0.5">{{ ediConnectedCount }} <span class="text-xs text-slate-400 font-normal">active</span></h3>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-850 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-100 dark:border-blue-900">
+        <app-icon name="bar-chart-2" [size]="20"></app-icon>
+      </div>
+      <div>
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Avg 90d OTIF Rate</p>
+        <h3 class="text-xl font-bold text-blue-600 dark:text-blue-400 mt-0.5">{{ avgOtifPct }}%</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search, Filter & Quick Views -->
+  <div class="bg-white dark:bg-slate-850 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
+    <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <!-- Search -->
+      <div class="relative flex-1 max-w-md">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+          <app-icon name="search" [size]="15"></app-icon>
+        </div>
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          placeholder="Search by supplier name, code, GSTIN, city, client..."
+          class="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+        />
+        <button
+          *ngIf="searchTerm"
+          type="button"
+          (click)="searchTerm = ''"
+          class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Quick Filter Dropdowns -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+        <!-- Vendor Rating Filter -->
+        <select
+          [(ngModel)]="ratingFilter"
+          class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+        >
+          <option value="ALL">Rating: All</option>
+          <option value="A">Rating: Grade A (95%+)</option>
+          <option value="B">Rating: Grade B (90-95%)</option>
+          <option value="C">Rating: Grade C (&lt;90%)</option>
+        </select>
+
+        <!-- ASN Channel Filter -->
+        <select
+          [(ngModel)]="channelFilter"
+          class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+        >
+          <option value="ALL">Channel: All</option>
+          <option value="EDI 856">Channel: EDI 856</option>
+          <option value="Portal">Channel: Portal</option>
+        </select>
+
+        <!-- Client Filter -->
+        <select
+          [(ngModel)]="clientFilter"
+          class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500 max-w-[180px] truncate"
+        >
+          <option value="ALL">Client: All</option>
+          <option *ngFor="let c of clients" [value]="c.id">{{ c.id }} - {{ c.name }}</option>
+        </select>
+
+        <!-- Status Filter -->
+        <select
+          [(ngModel)]="statusFilter"
+          class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+        >
+          <option value="ALL">Status: All</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+
+        <button
+          *ngIf="activeFilterCount > 0 || searchTerm"
+          type="button"
+          (click)="resetFilters()"
+          class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline px-1 cursor-pointer whitespace-nowrap"
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suppliers Table Card -->
+  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('id')">
+              Supplier ID <span class="text-slate-400 text-[10px]">{{ getSortIcon('id') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('name')">
+              Supplier Name <span class="text-slate-400 text-[10px]">{{ getSortIcon('name') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('gstin')">
+              GSTIN <span class="text-slate-400 text-[10px]">{{ getSortIcon('gstin') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('state')">
+              State <span class="text-slate-400 text-[10px]">{{ getSortIcon('state') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('city')">
+              City / Location <span class="text-slate-400 text-[10px]">{{ getSortIcon('city') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('pincode')">
+              Pincode <span class="text-slate-400 text-[10px]">{{ getSortIcon('pincode') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('clientId')">
+              Client ID <span class="text-slate-400 text-[10px]">{{ getSortIcon('clientId') }}</span>
+            </th>
+            <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('clientName')">
+              Client Name <span class="text-slate-400 text-[10px]">{{ getSortIcon('clientName') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('asnChannel')">
+              ASN Channel <span class="text-slate-400 text-[10px]">{{ getSortIcon('asnChannel') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('vendorRating')">
+              Vendor Rating <span class="text-slate-400 text-[10px]">{{ getSortIcon('vendorRating') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('otifPctLast90d')">
+              OTIF % (Last 90d) <span class="text-slate-400 text-[10px]">{{ getSortIcon('otifPctLast90d') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center cursor-pointer hover:text-indigo-600 select-none whitespace-nowrap" (click)="toggleSort('status')">
+              Status <span class="text-slate-400 text-[10px]">{{ getSortIcon('status') }}</span>
+            </th>
+            <th class="py-3 px-3.5 text-center whitespace-nowrap">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+          <tr *ngFor="let s of filteredSuppliers" class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
+            <!-- Supplier ID -->
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-600">
+                {{ s.id }}
+              </span>
+            </td>
+
+            <!-- Supplier Name -->
+            <td class="py-2.5 px-3.5 text-xs font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+              {{ s.name }}
+              <div *ngIf="s.contactEmail" class="text-[10px] font-normal text-slate-400">{{ s.contactEmail }}</div>
+            </td>
+
+            <!-- GSTIN -->
+            <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">
+              {{ s.gstin || '—' }}
+            </td>
+
+            <!-- State -->
+            <td class="py-2.5 px-3.5 text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
+              {{ s.state || '—' }}
+            </td>
+
+            <!-- City -->
+            <td class="py-2.5 px-3.5 text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
+              {{ s.city || '—' }}
+            </td>
+
+            <!-- Pincode -->
+            <td class="py-2.5 px-3.5 text-center font-mono text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
+              {{ s.pincode || '—' }}
+            </td>
+
+            <!-- Client ID -->
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="inline-block px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                {{ s.clientId || '—' }}
+              </span>
+            </td>
+
+            <!-- Client Name -->
+            <td class="py-2.5 px-3.5 text-xs text-slate-800 dark:text-slate-200 whitespace-nowrap">
+              {{ s.clientName || '—' }}
+            </td>
+
+            <!-- ASN Channel -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span
+                class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full"
+                [ngClass]="s.asnChannel === 'EDI 856' ? 'bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800' : 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" [ngClass]="s.asnChannel === 'EDI 856' ? 'bg-purple-500' : 'bg-slate-400'"></span>
+                {{ s.asnChannel }}
+              </span>
+            </td>
+
+            <!-- Vendor Rating -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span
+                class="inline-block px-2.5 py-0.5 text-xs font-bold rounded-md"
+                [ngClass]="{
+                  'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800': s.vendorRating === 'A',
+                  'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800': s.vendorRating === 'B',
+                  'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800': s.vendorRating === 'C'
+                }"
+              >
+                Grade {{ s.vendorRating }}
+              </span>
+            </td>
+
+            <!-- OTIF % Last 90d -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5 font-mono text-xs font-bold" [ngClass]="s.otifPctLast90d >= 95 ? 'text-emerald-600 dark:text-emerald-400' : s.otifPctLast90d >= 90 ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400'">
+                <span>{{ s.otifPctLast90d }}%</span>
+                <div class="w-10 bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    class="h-full rounded-full"
+                    [style.width.%]="s.otifPctLast90d"
+                    [ngClass]="s.otifPctLast90d >= 95 ? 'bg-emerald-500' : s.otifPctLast90d >= 90 ? 'bg-blue-500' : 'bg-amber-500'"
+                  ></div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Status -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span
+                class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                [ngClass]="s.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'"
+              >
+                {{ s.status }}
+              </span>
+            </td>
+
+            <!-- Actions -->
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  (click)="onOpenEdit(s)"
+                  class="px-2 py-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-xs cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  (click)="onDeleteSupplier(s)"
+                  class="p-1 text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded transition-colors cursor-pointer"
+                  title="Delete Supplier"
+                >
+                  <app-icon name="trash" [size]="14"></app-icon>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Empty State -->
+          <tr *ngIf="filteredSuppliers.length === 0">
+            <td colspan="13" class="text-center py-10">
+              <div class="flex flex-col items-center justify-center gap-1 text-slate-400">
+                <app-icon name="truck" [size]="32" class="text-slate-300 dark:text-slate-600 mb-1"></app-icon>
+                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-200">No Suppliers Found</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400">No supplier records match the selected filters or search query.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add Supplier Modal -->
+  <div *ngIf="showAddModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-850 rounded-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+            +
+          </div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Add New Supplier / Vendor</h3>
+        </div>
+        <button type="button" (click)="showAddModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg font-bold">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
+        <div *ngIf="validationError" class="p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-lg text-rose-700 dark:text-rose-300">
+          ⚠️ {{ validationError }}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Supplier ID / Code *</label>
+            <input type="text" [(ngModel)]="newSupplier.id" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Supplier Name *</label>
+            <input type="text" [(ngModel)]="newSupplier.name" placeholder="e.g. Coastal Aqua Exports" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">GSTIN</label>
+            <input type="text" [(ngModel)]="newSupplier.gstin" (input)="newSupplier.gstin = (newSupplier.gstin || '').toUpperCase()" placeholder="e.g. 24BPCFC1911X1Z9" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">State</label>
+            <input type="text" [(ngModel)]="newSupplier.state" placeholder="e.g. Gujarat" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">City / Location</label>
+            <input type="text" [(ngModel)]="newSupplier.city" placeholder="e.g. Veraval, Gir Somnath" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pincode</label>
+            <input type="text" [(ngModel)]="newSupplier.pincode" placeholder="e.g. 362265" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100" />
+          </div>
+        </div>
+
+        <!-- Client Association -->
+        <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <label class="block font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider text-[10px]">Associated Client Tenant</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Select Client</label>
+              <select [(ngModel)]="newSupplier.clientId" (change)="onClientSelectChange(false)" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option *ngFor="let c of clients" [value]="c.id">{{ c.id }} - {{ c.name }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Client Name</label>
+              <input type="text" [(ngModel)]="newSupplier.clientName" readonly class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Integration & Rating -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">ASN Channel</label>
+            <select [(ngModel)]="newSupplier.asnChannel" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="EDI 856">EDI 856</option>
+              <option value="Portal">Portal</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Vendor Rating</label>
+            <select [(ngModel)]="newSupplier.vendorRating" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="A">Grade A</option>
+              <option value="B">Grade B</option>
+              <option value="C">Grade C</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">OTIF % (Last 90d)</label>
+            <input type="number" step="0.1" min="0" max="100" [(ngModel)]="newSupplier.otifPctLast90d" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Contact Email</label>
+            <input type="email" [(ngModel)]="newSupplier.contactEmail" placeholder="e.g. orders@supplier.com" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+            <select [(ngModel)]="newSupplier.status" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 flex justify-end gap-2">
+        <button type="button" (click)="showAddModal = false" class="px-4 py-2 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold">
+          Cancel
+        </button>
+        <button type="button" (click)="onSaveNew()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-xs">
+          Save Supplier
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Supplier Modal -->
+  <div *ngIf="editingSupplier" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-850 rounded-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+            ✎
+          </div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Edit Supplier: {{ editSupplierData.name }}</h3>
+        </div>
+        <button type="button" (click)="editingSupplier = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg font-bold">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
+        <div *ngIf="validationError" class="p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-lg text-rose-700 dark:text-rose-300">
+          ⚠️ {{ validationError }}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Supplier ID</label>
+            <input type="text" [(ngModel)]="editSupplierData.id" readonly class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 font-mono text-slate-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Supplier Name *</label>
+            <input type="text" [(ngModel)]="editSupplierData.name" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">GSTIN</label>
+            <input type="text" [(ngModel)]="editSupplierData.gstin" (input)="editSupplierData.gstin = (editSupplierData.gstin || '').toUpperCase()" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">State</label>
+            <input type="text" [(ngModel)]="editSupplierData.state" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">City / Location</label>
+            <input type="text" [(ngModel)]="editSupplierData.city" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pincode</label>
+            <input type="text" [(ngModel)]="editSupplierData.pincode" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100" />
+          </div>
+        </div>
+
+        <!-- Client Association -->
+        <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <label class="block font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider text-[10px]">Associated Client Tenant</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Select Client</label>
+              <select [(ngModel)]="editSupplierData.clientId" (change)="onClientSelectChange(true)" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option *ngFor="let c of clients" [value]="c.id">{{ c.id }} - {{ c.name }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Client Name</label>
+              <input type="text" [(ngModel)]="editSupplierData.clientName" readonly class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Integration & Rating -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">ASN Channel</label>
+            <select [(ngModel)]="editSupplierData.asnChannel" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="EDI 856">EDI 856</option>
+              <option value="Portal">Portal</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Vendor Rating</label>
+            <select [(ngModel)]="editSupplierData.vendorRating" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="A">Grade A</option>
+              <option value="B">Grade B</option>
+              <option value="C">Grade C</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">OTIF % (Last 90d)</label>
+            <input type="number" step="0.1" min="0" max="100" [(ngModel)]="editSupplierData.otifPctLast90d" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-slate-900 dark:text-slate-100" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Contact Email</label>
+            <input type="email" [(ngModel)]="editSupplierData.contactEmail" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+            <select [(ngModel)]="editSupplierData.status" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 flex justify-end gap-2">
+        <button type="button" (click)="editingSupplier = null" class="px-4 py-2 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold">
+          Cancel
+        </button>
+        <button type="button" (click)="onSaveEdit()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-xs">
+          Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+

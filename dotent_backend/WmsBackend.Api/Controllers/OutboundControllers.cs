@@ -63,6 +63,68 @@ public class OrdersController : ApiControllerBase<OrderItem>
         var result = await _outboundService.CalculateCartonizationAsync(id);
         return Ok(new { data = result });
     }
+
+    // --- Outbound Sales Order Admin Command Center Endpoints ---
+    [HttpGet("admin-pipeline")]
+    public async Task<IActionResult> GetAdminPipeline([FromQuery] string? site)
+    {
+        var result = await _outboundService.GetAdminPipelineOrdersAsync(site);
+        return Ok(new { data = result });
+    }
+
+    [HttpPost("{id}/hold-status")]
+    public async Task<IActionResult> SetHoldStatus(string id, [FromBody] WmsBackend.Api.Dtos.AdminOrderHoldRequest request)
+    {
+        var success = await _outboundService.SetOrderHoldStatusAsync(id, request.IsHold, request.Reason, request.ChangedBy);
+        if (!success) return NotFound(new { message = $"Order '{id}' not found" });
+        return Ok(new { message = request.IsHold ? $"Order '{id}' placed on HOLD" : $"Order '{id}' released from HOLD" });
+    }
+
+    [HttpPost("{id}/priority")]
+    public async Task<IActionResult> UpdatePriority(string id, [FromBody] WmsBackend.Api.Dtos.AdminOrderPriorityRequest request)
+    {
+        var success = await _outboundService.UpdateOrderPriorityAsync(id, request.Priority, request.ChangedBy);
+        if (!success) return NotFound(new { message = $"Order '{id}' not found" });
+        return Ok(new { message = $"Priority for Order '{id}' updated to {request.Priority}" });
+    }
+
+    [HttpPost("{id}/deallocate")]
+    public async Task<IActionResult> DeallocateOrder(string id, [FromQuery] string? operatorName)
+    {
+        var success = await _outboundService.DeallocateOrderAsync(id, operatorName);
+        if (!success) return BadRequest(new { message = $"Could not deallocate order '{id}'" });
+        return Ok(new { message = $"Order '{id}' allocations released back to available inventory" });
+    }
+
+    [HttpPost("batch-admin")]
+    public async Task<IActionResult> ExecuteBatchAction([FromBody] WmsBackend.Api.Dtos.AdminOrderBatchRequest request)
+    {
+        var result = await _outboundService.ExecuteBatchOrderActionAsync(request);
+        return Ok(new { message = "Batch processing finished", data = result });
+    }
+
+    [HttpGet("{id}/timeline")]
+    public async Task<IActionResult> GetTimeline(string id)
+    {
+        var events = await _outboundService.GetOrderTimelineAsync(id);
+        return Ok(new { data = events });
+    }
+
+    [HttpPost("split-delivery")]
+    public async Task<IActionResult> SplitOrderForDelivery([FromBody] WmsBackend.Api.Dtos.SplitOrderDeliveryRequestDto request)
+    {
+        var result = await _outboundService.SplitOrderForPartialDeliveryAsync(request);
+        if (!result.Success) return BadRequest(new { message = result.Message });
+        return Ok(new { message = result.Message, data = result });
+    }
+
+    [HttpPost("{id}/hold-stockout")]
+    public async Task<IActionResult> HoldOrderForStockout(string id, [FromQuery] string reason = "Stock Shortage - Awaiting Inbound Replenishment", [FromQuery] string? operatorName = "Admin")
+    {
+        var success = await _outboundService.HoldOrderForStockoutAsync(id, reason, operatorName ?? "Admin");
+        if (!success) return NotFound(new { message = $"Order '{id}' not found" });
+        return Ok(new { message = $"Order '{id}' placed on HOLD due to stockout." });
+    }
 }
 
 // =========================================================================================
@@ -392,6 +454,52 @@ public class DispatchesController : ApiControllerBase<DispatchItem>
         catch (Exception ex)
         {
             return StatusCode(500, new { message = "Error confirming shipment", error = ex.Message });
+        }
+    }
+
+    [HttpPost("ez-ship")]
+    public async Task<IActionResult> EzShip([FromBody] EzShipRequestDto request)
+    {
+        try
+        {
+            var result = await _outboundService.EzShipAsync(request);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "Error executing EZ Ship", error = ex.Message });
+        }
+    }
+
+    [HttpPost("short-ship")]
+    public async Task<IActionResult> ExecuteShortShip([FromBody] ShortShipRequestDto request)
+    {
+        try
+        {
+            var result = await _outboundService.ExecuteShortShipAsync(request);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "Error executing short ship split", error = ex.Message });
+        }
+    }
+
+    [HttpPost("report-damage")]
+    public async Task<IActionResult> ReportDamage([FromBody] DockLpnDamageRequestDto request)
+    {
+        try
+        {
+            var result = await _outboundService.ReportDockLpnDamageAsync(request);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "Error processing dock damage quarantine", error = ex.Message });
         }
     }
 }

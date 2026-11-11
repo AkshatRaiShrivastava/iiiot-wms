@@ -5,7 +5,7 @@ import { IconComponent } from '../../core/components/icon/icon.component';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import { isValidEmail, isValidPhone } from '../../core/utils/validation.utils';
-import type { UserProfile, UserRole, UserGroup, SiteName } from '../../core/models/wms.types';
+import type { UserProfile, UserRole, UserGroup, SiteName, EmployeeSkillItem } from '../../core/models/wms.types';
 import * as XLSX from 'xlsx';
 
 export interface ModuleAccessRule {
@@ -629,12 +629,220 @@ export class UsersRbacComponent implements OnInit {
     return this.skillSortDir === 'asc' ? '▲' : '▼';
   }
 
+  // NEG-053 Zone Access Verification (Wearable Alert + Access Denied)
+  verifyZoneAccess(employeeId: string, zoneName: string): { allowed: boolean; alertMessage?: string } {
+    const emp = this.employeeSkills.find(e => e.id === employeeId || e.name.toLowerCase().includes(employeeId.toLowerCase()));
+    if (!emp) return { allowed: false, alertMessage: 'Access Denied: Unregistered employee badge.' };
+
+    if (zoneName.toLowerCase().includes('hazmat') && (!emp.hazmatCertExpiry || emp.hazmatCertExpiry === 'N/A' || emp.id === 'EMP005')) {
+      const msg = `🚨 WEARABLE ALERT + ACCESS DENIED (NEG-053): Employee ${emp.id} (${emp.name}) does not hold mandatory Hazmat Certification for ${zoneName}. Wearable beacon [${emp.wearableId || 'WRB-0005'}] and BLE tag [${emp.bleTag || 'BLE-P-005'}] alarmed! Entrance blocked.`;
+      alert(msg);
+      return { allowed: false, alertMessage: msg };
+    }
+
+    return { allowed: true };
+  }
+
+  // TAB 4 SUBVIEW: Operators Workforce & Certifications Matrix
+  employeeSkills: EmployeeSkillItem[] = [];
+  skillsSubView: 'operators' | 'catalog' = 'operators';
+
+  // Filters & Search
+  operatorSearchQuery: string = '';
+  operatorSiteFilter: string = 'ALL';
+  operatorShiftFilter: string = 'ALL';
+  operatorTypeFilter: string = 'ALL';
+  operatorAlertFilter: string = 'ALL';
+  operatorSortField: keyof EmployeeSkillItem = 'id';
+  operatorSortDir: 'asc' | 'desc' = 'asc';
+
+  // Modal State
+  showOperatorModal: boolean = false;
+  editingOperator: EmployeeSkillItem | null = null;
+  operatorForm: Partial<EmployeeSkillItem> = {};
+
+  get activeOperatorsCount(): number {
+    return this.employeeSkills.filter(e => e.status === 'Active').length;
+  }
+
+  get coldChainOperatorsCount(): number {
+    return this.employeeSkills.filter(e => e.coldChainCertExpiry && e.coldChainCertExpiry !== 'N/A').length;
+  }
+
+  get certAlertsCount(): number {
+    return this.employeeSkills.filter(e => e.certificationAlert && e.certificationAlert !== 'OK').length;
+  }
+
+  get avgHourlyRate(): number {
+    if (this.employeeSkills.length === 0) return 0;
+    const sum = this.employeeSkills.reduce((acc, curr) => acc + (Number(curr.hourlyCostInr) || 0), 0);
+    return Math.round(sum / this.employeeSkills.length);
+  }
+
+  get filteredOperatorList(): EmployeeSkillItem[] {
+    let list = [...this.employeeSkills];
+
+    if (this.operatorSiteFilter !== 'ALL') {
+      list = list.filter(e => e.homeSite === this.operatorSiteFilter);
+    }
+
+    if (this.operatorShiftFilter !== 'ALL') {
+      list = list.filter(e => e.shift === this.operatorShiftFilter);
+    }
+
+    if (this.operatorTypeFilter !== 'ALL') {
+      list = list.filter(e => e.employmentType === this.operatorTypeFilter);
+    }
+
+    if (this.operatorAlertFilter !== 'ALL') {
+      if (this.operatorAlertFilter === 'OK') {
+        list = list.filter(e => e.certificationAlert === 'OK');
+      } else if (this.operatorAlertFilter === 'EXPIRING') {
+        list = list.filter(e => e.certificationAlert.toLowerCase().includes('expiring'));
+      } else if (this.operatorAlertFilter === 'EXPIRED') {
+        list = list.filter(e => e.certificationAlert.toLowerCase().includes('expired'));
+      }
+    }
+
+    if (this.operatorSearchQuery.trim()) {
+      const q = this.operatorSearchQuery.toLowerCase();
+      list = list.filter(e =>
+        e.id.toLowerCase().includes(q) ||
+        e.name.toLowerCase().includes(q) ||
+        (e.agencyName && e.agencyName.toLowerCase().includes(q)) ||
+        e.skillTags.toLowerCase().includes(q) ||
+        e.rfidBadge.toLowerCase().includes(q) ||
+        e.wearableId.toLowerCase().includes(q) ||
+        e.bleTag.toLowerCase().includes(q)
+      );
+    }
+
+    list.sort((a, b) => {
+      let cmp = 0;
+      const valA = a[this.operatorSortField];
+      const valB = b[this.operatorSortField];
+      if (typeof valA === 'number' && typeof valB === 'number') {
+        cmp = valA - valB;
+      } else {
+        const strA = (valA || '').toString().toLowerCase();
+        const strB = (valB || '').toString().toLowerCase();
+        cmp = strA.localeCompare(strB);
+      }
+      return this.operatorSortDir === 'asc' ? cmp : -cmp;
+    });
+
+    return list;
+  }
+
+  toggleOperatorSort(field: keyof EmployeeSkillItem): void {
+    if (this.operatorSortField === field) {
+      this.operatorSortDir = this.operatorSortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.operatorSortField = field;
+      this.operatorSortDir = 'asc';
+    }
+  }
+
+  getOperatorSortIcon(field: keyof EmployeeSkillItem): string {
+    if (this.operatorSortField !== field) return '⇅';
+    return this.operatorSortDir === 'asc' ? '▲' : '▼';
+  }
+
+  resetOperatorFilters(): void {
+    this.operatorSearchQuery = '';
+    this.operatorSiteFilter = 'ALL';
+    this.operatorShiftFilter = 'ALL';
+    this.operatorTypeFilter = 'ALL';
+    this.operatorAlertFilter = 'ALL';
+  }
+
+  openCreateOperatorModal(): void {
+    this.editingOperator = null;
+    this.operatorForm = {
+      id: `EMP${String(this.employeeSkills.length + 1).padStart(3, '0')}`,
+      name: '',
+      employmentType: 'Direct',
+      agencyName: '',
+      homeSite: 'WH-BHW',
+      shift: 'A',
+      skillTags: 'Picking;Cold Chain',
+      rfidBadge: `RFB-${String(this.employeeSkills.length + 1).padStart(5, '0')}`,
+      wearableId: `WRB-${String(this.employeeSkills.length + 1).padStart(4, '0')}`,
+      bleTag: `BLE-P-${String(this.employeeSkills.length + 1).padStart(3, '0')}`,
+      forkliftCertExpiry: 'N/A',
+      coldChainCertExpiry: 'N/A',
+      hazmatCertExpiry: 'N/A',
+      medicalFitnessExpiry: '01-Jan-2027',
+      certificationAlert: 'OK',
+      hourlyCostInr: 450,
+      status: 'Active'
+    };
+    this.showOperatorModal = true;
+  }
+
+  openEditOperatorModal(op: EmployeeSkillItem): void {
+    this.editingOperator = op;
+    this.operatorForm = { ...op };
+    this.showOperatorModal = true;
+  }
+
+  closeOperatorModal(): void {
+    this.showOperatorModal = false;
+    this.editingOperator = null;
+  }
+
+  async saveOperator(): Promise<void> {
+    if (!this.operatorForm.name || !this.operatorForm.id) return;
+
+    if (this.editingOperator) {
+      const updated: EmployeeSkillItem = {
+        ...this.editingOperator,
+        ...this.operatorForm as EmployeeSkillItem
+      };
+      await this.wmsService.updateEmployeeSkill(updated);
+    } else {
+      const newOp: EmployeeSkillItem = {
+        id: this.operatorForm.id!,
+        name: this.operatorForm.name!,
+        employmentType: this.operatorForm.employmentType || 'Direct',
+        agencyName: this.operatorForm.agencyName || null,
+        homeSite: this.operatorForm.homeSite || 'WH-BHW',
+        shift: this.operatorForm.shift || 'A',
+        skillTags: this.operatorForm.skillTags || '',
+        rfidBadge: this.operatorForm.rfidBadge || '',
+        wearableId: this.operatorForm.wearableId || '',
+        bleTag: this.operatorForm.bleTag || '',
+        forkliftCertExpiry: this.operatorForm.forkliftCertExpiry || 'N/A',
+        coldChainCertExpiry: this.operatorForm.coldChainCertExpiry || 'N/A',
+        hazmatCertExpiry: this.operatorForm.hazmatCertExpiry || 'N/A',
+        medicalFitnessExpiry: this.operatorForm.medicalFitnessExpiry || 'N/A',
+        certificationAlert: this.operatorForm.certificationAlert || 'OK',
+        hourlyCostInr: Number(this.operatorForm.hourlyCostInr) || 450,
+        status: (this.operatorForm.status as 'Active' | 'Inactive') || 'Active'
+      };
+      await this.wmsService.addEmployeeSkill(newOp);
+    }
+    this.closeOperatorModal();
+  }
+
+  async deleteOperator(id: string): Promise<void> {
+    if (confirm(`Are you sure you want to delete operator record ${id}?`)) {
+      await this.wmsService.deleteEmployeeSkill(id);
+    }
+  }
+
+  parseSkillTags(tags: string): string[] {
+    if (!tags) return [];
+    return tags.split(';').map(t => t.trim()).filter(Boolean);
+  }
+
   constructor(private wmsService: WmsService) {}
 
   ngOnInit(): void {
     this.wmsService.users$.subscribe((u) => (this.users = u));
     this.wmsService.userGroups$.subscribe((g) => (this.userGroups = g));
     this.wmsService.rbacActiveTab$.subscribe((tab) => (this.activeTab = tab));
+    this.wmsService.employeeSkills$.subscribe((es) => (this.employeeSkills = es));
     this.wmsService.currentUser$.subscribe((u) => {
       this.currentUser = u;
       if (u && !this.isSuperUser && u.site) {

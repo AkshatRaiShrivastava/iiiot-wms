@@ -44,3 +44,14 @@ public class UserSkillsController : ApiControllerBase<UserSkillMapping>
         return Ok(new { data = items });
     }
 }
+
+[Route("api/v1/employee-skills")]
+[Route("api/v1/employeeSkills")]
+public class EmployeeSkillsController : ApiControllerBase<EmployeeSkillItem>
+{
+    public EmployeeSkillsController(IRepository<EmployeeSkillItem> repository) : base(repository)
+    {
+    }
+
+    protected override string GetEntityId(EmployeeSkillItem entity) => entity.Id;
+}

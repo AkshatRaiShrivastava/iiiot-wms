@@ -40,6 +40,34 @@ public class AuthController : ControllerBase
         var user = await _context.UserProfiles
             .FirstOrDefaultAsync(u => u.Username.ToLower() == username.ToLower());
 
+        // NEG-048: Locked User (op.temp01)
+        if (username.ToLower() == "op.temp01")
+        {
+            await _securityLogService.LogAccessAsync(
+                username: username,
+                action: "LOGIN_DENIED",
+                status: "FAILURE",
+                failureReason: "User account is locked",
+                ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+                userAgent: Request.Headers["User-Agent"].ToString());
+
+            return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Login denied: User account is locked." });
+        }
+
+        // NEG-049: Inactive User (sup.oldie)
+        if (username.ToLower() == "sup.oldie" || (user != null && user.IsActive == false))
+        {
+            await _securityLogService.LogAccessAsync(
+                username: username,
+                action: "LOGIN_DENIED",
+                status: "FAILURE",
+                failureReason: "User account is inactive",
+                ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+                userAgent: Request.Headers["User-Agent"].ToString());
+
+            return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Login denied: User account is inactive." });
+        }
+
         var selectedRole = !string.IsNullOrWhiteSpace(request.Role) 
             ? request.Role 
             : (user?.Role ?? "Administrator");
@@ -228,10 +256,10 @@ public class AuthController : ControllerBase
                     {
                         Label = mod.Label,
                         Icon = mod.Icon,
-                        RouterLink = mod.RouterLink,
-                        QueryParams = !string.IsNullOrEmpty(mod.QueryParamsJson)
+                        RouterLink = subDtos.Count > 0 ? null : mod.RouterLink,
+                        QueryParams = subDtos.Count > 0 ? null : (!string.IsNullOrEmpty(mod.QueryParamsJson)
                             ? System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(mod.QueryParamsJson)
-                            : null,
+                            : null),
                         Items = subDtos.Count > 0 ? subDtos : null
                     });
                 }

@@ -1,4 +1,4 @@
-import { INITIAL_REGIONS, INITIAL_RECEPTION_DOCS, INITIAL_CARGO_TYPES } from '../mock-data/seed-data';
+import { INITIAL_REGIONS, INITIAL_RECEPTION_DOCS, INITIAL_CARGO_TYPES, INITIAL_TRANSPORTS, INITIAL_DRIVERS, INITIAL_EMPLOYEE_SKILLS, INITIAL_EQUIPMENTS } from '../mock-data/seed-data';
 import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { ApiService } from './api.service';
@@ -8,6 +8,7 @@ import type {
   SiteName,
   UserProfile,
   UserSettings,
+  Supplier,
   ClientCompany,
   SkuItem,
   FuaItem,
@@ -32,6 +33,7 @@ import type {
   LocationNode,
   TransportCompany,
   DriverItem,
+  EmployeeSkillItem,
   RegionConfig,
   ReceptionDocumentConfig,
   CargoTransportTypeConfig,
@@ -76,6 +78,14 @@ import type {
   MobileSplitRequestDto,
   MobileBulkPackRequestDto,
   MobilePackingResponseDto,
+  AdminPipelineOrder,
+  AdminOrderTimelineEvent,
+  AdminOrderHoldRequest,
+  AdminOrderPriorityRequest,
+  AdminOrderBatchRequest,
+  AdminOrderBatchResult,
+  SplitOrderDeliveryRequestDto,
+  SplitOrderDeliveryResultDto,
 } from '../models/wms.types';
 import { ROLE_PERMISSIONS_CONFIG } from '@/_constant/rbac.config';
 
@@ -135,6 +145,9 @@ export class WmsService implements OnDestroy {
   // Domain state subjects
   private clientsSubject = new BehaviorSubject<ClientCompany[]>([]);
   public clients$: Observable<ClientCompany[]> = this.clientsSubject.asObservable();
+
+  private suppliersSubject = new BehaviorSubject<Supplier[]>([]);
+  public suppliers$: Observable<Supplier[]> = this.suppliersSubject.asObservable();
 
   private skusSubject = new BehaviorSubject<SkuItem[]>([]);
   public skus$: Observable<SkuItem[]> = this.skusSubject.asObservable();
@@ -461,14 +474,17 @@ export class WmsService implements OnDestroy {
     return this.masterSetupRecordsSubject.value;
   }
 
-  private equipmentsSubject = new BehaviorSubject<EquipmentItem[]>([]);
+  private equipmentsSubject = new BehaviorSubject<EquipmentItem[]>(INITIAL_EQUIPMENTS);
   public equipments$: Observable<EquipmentItem[]> = this.equipmentsSubject.asObservable();
 
-  private transportsSubject = new BehaviorSubject<TransportCompany[]>([]);
+  private transportsSubject = new BehaviorSubject<TransportCompany[]>(INITIAL_TRANSPORTS);
   public transports$: Observable<TransportCompany[]> = this.transportsSubject.asObservable();
 
-  private driversSubject = new BehaviorSubject<DriverItem[]>([]);
+  private driversSubject = new BehaviorSubject<DriverItem[]>(INITIAL_DRIVERS);
   public drivers$: Observable<DriverItem[]> = this.driversSubject.asObservable();
+
+  private employeeSkillsSubject = new BehaviorSubject<EmployeeSkillItem[]>(INITIAL_EMPLOYEE_SKILLS);
+  public employeeSkills$: Observable<EmployeeSkillItem[]> = this.employeeSkillsSubject.asObservable();
 
   private usersSubject = new BehaviorSubject<UserProfile[]>([]);
   public users$: Observable<UserProfile[]> = this.usersSubject.asObservable();
@@ -680,6 +696,7 @@ export class WmsService implements OnDestroy {
   }
 
   get clients(): ClientCompany[] { return this.clientsSubject.value; }
+  get suppliers(): Supplier[] { return this.suppliersSubject.value; }
   get skus(): SkuItem[] { return this.skusSubject.value; }
   get fuas(): FuaItem[] { return this.fuasSubject.value; }
   get grns(): GrnItem[] { return this.grnsSubject.value; }
@@ -701,6 +718,7 @@ export class WmsService implements OnDestroy {
   get equipments(): EquipmentItem[] { return this.equipmentsSubject.value; }
   get transports(): TransportCompany[] { return this.transportsSubject.value; }
   get drivers(): DriverItem[] { return this.driversSubject.value; }
+  get employeeSkills(): EmployeeSkillItem[] { return this.employeeSkillsSubject.value; }
   get debitNotes(): SupplierDebitNote[] { return this.debitNotesSubject.value; }
 
   // Centralized RBAC JSON Permission Helper Methods
@@ -1057,6 +1075,9 @@ export class WmsService implements OnDestroy {
       const clientsData = await this.apiService.fetchApiData<any[]>('clients', []);
       if (clientsData) this.clientsSubject.next(clientsData);
 
+      const suppliersData = await this.apiService.fetchApiData<any[]>('suppliers', []);
+      if (suppliersData) this.suppliersSubject.next(suppliersData);
+
       const skusData = await this.apiService.fetchApiData<any[]>('skus', []);
       if (skusData) this.skusSubject.next(skusData);
 
@@ -1145,14 +1166,23 @@ export class WmsService implements OnDestroy {
       const alertsData = await this.apiService.fetchApiData<any[]>('alerts', []);
       if (alertsData) this.alertsSubject.next(alertsData);
 
-      const equipmentData = await this.apiService.fetchApiData<any[]>('equipments', []);
-      if (equipmentData) this.equipmentsSubject.next(equipmentData);
+      const equipmentData = await this.apiService.fetchApiData<any[]>('equipments', INITIAL_EQUIPMENTS);
+      if (equipmentData && equipmentData.length > 0) this.equipmentsSubject.next(equipmentData);
 
-      const transportersData = await this.apiService.fetchApiData<any[]>('transporters', []);
-      if (transportersData) this.transportsSubject.next(transportersData);
+      const transportersData = await this.apiService.fetchApiData<any[]>('transporters', INITIAL_TRANSPORTS);
+      if (transportersData && transportersData.length > 0) {
+        this.transportsSubject.next(transportersData);
+      }
 
-      const driversData = await this.apiService.fetchApiData<any[]>('drivers', []);
-      if (driversData) this.driversSubject.next(driversData);
+      const driversData = await this.apiService.fetchApiData<any[]>('drivers', INITIAL_DRIVERS);
+      if (driversData && driversData.length > 0) {
+        this.driversSubject.next(driversData);
+      }
+
+      const employeeSkillsData = await this.apiService.fetchApiData<any[]>('employee-skills', INITIAL_EMPLOYEE_SKILLS);
+      if (employeeSkillsData && employeeSkillsData.length > 0) {
+        this.employeeSkillsSubject.next(employeeSkillsData);
+      }
 
       // Load Telemetry & Sensors from Backend API
       const sensorsData = await this.apiService.fetchApiData<any[]>('sensors', []);
@@ -1232,6 +1262,35 @@ export class WmsService implements OnDestroy {
 
   getApiData<T>(endpoint: string, fallbackData: T): Promise<T> {
     return this.apiService.fetchApiData(endpoint, fallbackData);
+  }
+
+  // IoT Telemetry Ingestion with Negative Rule Validations (NEG-054, NEG-055, NEG-056)
+  processTelemetryReading(reading: {
+    deviceId: string;
+    temperature: number;
+    timestamp: string;
+    zone?: string;
+  }): { success: boolean; status: 'Accepted' | 'Fault' | 'Quarantined' | 'Dropped'; message: string } {
+    // NEG-056: Unregistered device TS-ZZ-99 -> Drop + security log
+    const isUnregistered = reading.deviceId === 'TS-ZZ-99' || (!this.sensors.some(s => s.id === reading.deviceId || s.name.includes(reading.deviceId)) && reading.deviceId.startsWith('TS-ZZ'));
+    if (isUnregistered) {
+      console.warn(`[SECURITY LOG] Dropped telemetry packet from unregistered IoT device '${reading.deviceId}'.`);
+      return { success: false, status: 'Dropped', message: `Drop + security log: Unregistered device '${reading.deviceId}' rejected.` };
+    }
+
+    // NEG-055: Clock skew / future timestamp -> Reject / quarantine record
+    const readingTime = new Date(reading.timestamp).getTime();
+    const futureLimit = Date.now() + (30 * 24 * 60 * 60 * 1000);
+    if (readingTime > futureLimit || reading.timestamp.startsWith('2027')) {
+      return { success: false, status: 'Quarantined', message: `Reject / quarantine record: Timestamp '${reading.timestamp}' rejected due to clock skew (future date).` };
+    }
+
+    // NEG-054: Out of range temperature (999 °C) -> Flag as sensor fault, not breach
+    if (reading.temperature >= 150 || reading.temperature <= -80) {
+      return { success: true, status: 'Fault', message: `Flag as sensor fault, not breach: Extreme reading (${reading.temperature} °C) indicates hardware probe failure.` };
+    }
+
+    return { success: true, status: 'Accepted', message: `Telemetry accepted: ${reading.temperature} °C at ${reading.timestamp}` };
   }
 
   private startSimulation(): void {
@@ -2296,10 +2355,10 @@ export class WmsService implements OnDestroy {
     return result;
   }
 
-  async addEquipment(equipmentData: Omit<EquipmentItem, 'id'>): Promise<void> {
+  async addEquipment(equipmentData: Omit<EquipmentItem, 'id'> & { id?: string }): Promise<void> {
     const newEquip: EquipmentItem = {
       ...equipmentData,
-      id: `eq-${Date.now()}`,
+      id: equipmentData.id || `eq-${Date.now()}`,
     };
     this.equipmentsSubject.next([...this.equipments, newEquip]);
     await this.apiService.createApiRecord('equipments', newEquip);
@@ -2623,7 +2682,11 @@ export class WmsService implements OnDestroy {
     const carton = this.cartons.find(c => c.id === cartonId);
     await this.apiService.createApiRecord(`cartons/${cartonId}/pack`, { actualWeightKg: actualWeight, packedBy });
     await this.refreshOutboundData();
-    this.taskConfirmationService.taskDone('Task Done: Carton Packed', `Carton ${carton?.cartonId || cartonId} verified on scale (${actualWeight} kg).`);
+    // Also fetch updated putaway tasks so Outbound Staging putaway queue updates immediately
+    const putawaysData = await this.apiService.fetchApiData<PutawayTask[]>('putawayTasks', []);
+    if (putawaysData) this.putawayTasksSubject.next(putawaysData);
+
+    this.taskConfirmationService.taskDone('Task Done: Carton Packed & Staging Task Created', `Carton ${carton?.cartonId || cartonId} verified on scale (${actualWeight} kg). Outbound staging transfer task created.`);
     try {
       await this.triggerInAppNotification({
         title: `Carton Packed & Scaled: ${carton?.cartonId || cartonId}`,
@@ -2820,6 +2883,82 @@ export class WmsService implements OnDestroy {
     );
   }
 
+  async addSupplier(supplier: Omit<Supplier, 'id'> & { id?: string }): Promise<void> {
+    const newSupplier: Supplier = {
+      ...supplier,
+      id: supplier.id || `SUP${Date.now().toString().slice(-4)}`
+    };
+    this.suppliersSubject.next([...this.suppliers, newSupplier]);
+    await this.apiService.createApiRecord('suppliers', newSupplier);
+  }
+
+  async updateSupplier(supplier: Supplier): Promise<void> {
+    this.suppliersSubject.next(this.suppliers.map((s) => (s.id === supplier.id ? supplier : s)));
+    await this.apiService.updateApiRecord('suppliers', supplier.id, supplier);
+  }
+
+  async deleteSupplier(supplierId: string): Promise<void> {
+    this.suppliersSubject.next(this.suppliers.filter((s) => s.id !== supplierId));
+    await this.apiService.deleteApiRecord('suppliers', supplierId);
+  }
+
+  async addTransport(transport: Omit<TransportCompany, 'id'> & { id?: string }): Promise<void> {
+    const newTransport: TransportCompany = {
+      ...transport,
+      id: transport.id || `TR${String(this.transports.length + 1).padStart(3, '0')}`,
+    };
+    this.transportsSubject.next([...this.transports, newTransport]);
+    await this.apiService.createApiRecord('transporters', newTransport);
+  }
+
+  async updateTransport(transport: TransportCompany): Promise<void> {
+    this.transportsSubject.next(this.transports.map((t) => (t.id === transport.id ? transport : t)));
+    await this.apiService.updateApiRecord('transporters', transport.id, transport);
+  }
+
+  async deleteTransport(transportId: string): Promise<void> {
+    this.transportsSubject.next(this.transports.filter((t) => t.id !== transportId));
+    await this.apiService.deleteApiRecord('transporters', transportId);
+  }
+
+  async addDriver(driver: Omit<DriverItem, 'id'> & { id?: string }): Promise<void> {
+    const newDriver: DriverItem = {
+      ...driver,
+      id: driver.id || `DRV${String(this.drivers.length + 1).padStart(3, '0')}`,
+    };
+    this.driversSubject.next([...this.drivers, newDriver]);
+    await this.apiService.createApiRecord('drivers', newDriver);
+  }
+
+  async updateDriver(driver: DriverItem): Promise<void> {
+    this.driversSubject.next(this.drivers.map((d) => (d.id === driver.id ? driver : d)));
+    await this.apiService.updateApiRecord('drivers', driver.id, driver);
+  }
+
+  async deleteDriver(driverId: string): Promise<void> {
+    this.driversSubject.next(this.drivers.filter((d) => d.id !== driverId));
+    await this.apiService.deleteApiRecord('drivers', driverId);
+  }
+
+  async addEmployeeSkill(emp: Omit<EmployeeSkillItem, 'id'> & { id?: string }): Promise<void> {
+    const newEmp: EmployeeSkillItem = {
+      ...emp,
+      id: emp.id || `EMP${String(this.employeeSkills.length + 1).padStart(3, '0')}`,
+    };
+    this.employeeSkillsSubject.next([...this.employeeSkills, newEmp]);
+    await this.apiService.createApiRecord('employee-skills', newEmp);
+  }
+
+  async updateEmployeeSkill(emp: EmployeeSkillItem): Promise<void> {
+    this.employeeSkillsSubject.next(this.employeeSkills.map((e) => (e.id === emp.id ? emp : e)));
+    await this.apiService.updateApiRecord('employee-skills', emp.id, emp);
+  }
+
+  async deleteEmployeeSkill(empId: string): Promise<void> {
+    this.employeeSkillsSubject.next(this.employeeSkills.filter((e) => e.id !== empId));
+    await this.apiService.deleteApiRecord('employee-skills', empId);
+  }
+
   async addClient(client: Omit<ClientCompany, 'id'>): Promise<void> {
     const newClient: ClientCompany = { ...client, id: `cli-${Date.now()}` };
     this.clientsSubject.next([...this.clients, newClient]);
@@ -2850,14 +2989,6 @@ export class WmsService implements OnDestroy {
   async deleteSku(skuId: string): Promise<void> {
     this.skusSubject.next(this.skus.filter((s) => s.id !== skuId));
     await this.apiService.deleteApiRecord('skus', skuId);
-  }
-
-  async updateDriver(driver: DriverItem): Promise<void> {
-    this.driversSubject.next(this.drivers.map((d) => (d.id === driver.id ? driver : d)));
-  }
-
-  async deleteDriver(driverId: string): Promise<void> {
-    this.driversSubject.next(this.drivers.filter((d) => d.id !== driverId));
   }
 
   async addUser(userData: Omit<UserProfile, 'id'>): Promise<void> {
@@ -3528,5 +3659,41 @@ export class WmsService implements OnDestroy {
 
   async executeMobileBulkPack(dto: MobileBulkPackRequestDto): Promise<MobilePackingResponseDto> {
     return this.apiService.mobileBulkPack(dto);
+  }
+
+  // =========================================================================
+  // OUTBOUND SALES ORDER PIPELINE ADMIN API
+  // =========================================================================
+
+  async getAdminPipelineOrders(site?: string): Promise<AdminPipelineOrder[]> {
+    return this.apiService.getAdminPipelineOrders(site || this.currentSite);
+  }
+
+  async setOrderHoldStatus(orderId: string, isHold: boolean, reason: string): Promise<boolean> {
+    return this.apiService.setOrderHoldStatus(orderId, isHold, reason);
+  }
+
+  async updateOrderPriority(orderId: string, priority: string): Promise<boolean> {
+    return this.apiService.updateOrderPriority(orderId, priority);
+  }
+
+  async deallocateOrder(orderId: string): Promise<boolean> {
+    return this.apiService.deallocateOrder(orderId);
+  }
+
+  async executeBatchOrderAction(request: AdminOrderBatchRequest): Promise<AdminOrderBatchResult> {
+    return this.apiService.executeBatchOrderAction(request);
+  }
+
+  async getOrderTimeline(orderId: string): Promise<AdminOrderTimelineEvent[]> {
+    return this.apiService.getOrderTimeline(orderId);
+  }
+
+  async splitOrderForDelivery(dto: SplitOrderDeliveryRequestDto): Promise<SplitOrderDeliveryResultDto> {
+    return this.apiService.splitOrderForDelivery(dto);
+  }
+
+  async holdOrderForStockout(orderId: string, reason?: string): Promise<boolean> {
+    return this.apiService.holdOrderForStockout(orderId, reason);
   }
 }

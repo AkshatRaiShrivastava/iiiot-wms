@@ -33,7 +33,7 @@ public interface IOutboundService
     // Advanced Multi-Package Wave Building
     Task<WaveItem> BuildWaveWithRulesAsync(WmsWaveBuildRequestDto request, string? userId);
 
-    // Allocation & Reservation (Oracle Directed Picking Engine)
+    // Allocation & Reservation (Directed Picking Engine)
     Task<WaveAllocationResultDto> ReleaseAndAllocateWaveAsync(string waveId, string? userId);
     Task<WaveAllocationResultDto> AllocateOrderAsync(string orderId, string? userId);
     Task<IEnumerable<WmsSoftAllocation>> GetSoftAllocationsAsync(string? orderId = null, string? waveId = null);
@@ -109,7 +109,7 @@ public interface IOutboundService
     Task<PickingRuleSimulateResultDto> SimulatePickingRuleAsync(PickingRuleSimulateRequestDto request);
     Task<PackStationChecklistDto> GetPackStationChecklistAsync(string orderId);
 
-    // Phase 4: Oracle WMS Cartonization Rules, Container-Load Relationships & Mobile Packing
+    // Phase 4:WMS Cartonization Rules, Container-Load Relationships & Mobile Packing
     Task<IEnumerable<WmsContainerLoadRelationship>> GetAllContainerLoadRelationshipsAsync();
     Task<WmsContainerLoadRelationship?> GetContainerLoadRelationshipByIdAsync(string id);
     Task<WmsContainerLoadRelationship> SaveContainerLoadRelationshipAsync(WmsContainerLoadRelationship rel);
@@ -131,5 +131,22 @@ public interface IOutboundService
     Task<MobilePackingResponseDto> ExecuteMobileUnpackAsync(MobileUnpackRequestDto dto);
     Task<MobilePackingResponseDto> ExecuteMobileSplitAsync(MobileSplitRequestDto dto);
     Task<MobilePackingResponseDto> ExecuteMobileBulkPackAsync(MobileBulkPackRequestDto dto);
+
+    // Phase 5: Outbound Sales Order Pipeline Admin Console & Exception Interventions
+    Task<IEnumerable<WmsBackend.Api.Dtos.AdminPipelineOrderDto>> GetAdminPipelineOrdersAsync(string? site = null);
+    Task<bool> SetOrderHoldStatusAsync(string orderId, bool isHold, string reason, string? changedBy);
+    Task<bool> UpdateOrderPriorityAsync(string orderId, string priority, string? changedBy);
+    Task<bool> DeallocateOrderAsync(string orderId, string? operatorName);
+    Task<WmsBackend.Api.Dtos.AdminOrderBatchResult> ExecuteBatchOrderActionAsync(WmsBackend.Api.Dtos.AdminOrderBatchRequest request);
+    Task<IEnumerable<WmsBackend.Api.Dtos.AdminOrderTimelineEventDto>> GetOrderTimelineAsync(string orderId);
+    Task<WmsBackend.Api.Dtos.SplitOrderDeliveryResultDto> SplitOrderForPartialDeliveryAsync(WmsBackend.Api.Dtos.SplitOrderDeliveryRequestDto dto);
+    Task<bool> HoldOrderForStockoutAsync(string orderId, string reason, string operatorName);
+
+    // Phase 6: EZ Ship, Shipping Exceptions (Short Ship & Dock LPN Damage) & AR AutoInvoice
+    Task<ShipmentConfirmResultDto> EzShipAsync(EzShipRequestDto request);
+    Task<ShortShipResultDto> ExecuteShortShipAsync(ShortShipRequestDto request);
+    Task<LpnDamageResultDto> ReportDockLpnDamageAsync(DockLpnDamageRequestDto request);
+    Task<AutoInvoiceBatchResultDto> RunAutoInvoiceBatchAsync(string? site, string? userId);
+    Task<bool> RevalidateAutoInvoiceLineAsync(string lineId);
 }
 

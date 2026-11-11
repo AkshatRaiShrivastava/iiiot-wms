@@ -4,7 +4,8 @@ import { RouterModule } from '@angular/router';
 import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import type { SkuItem } from '../../core/models/wms.types';
-import { isValidHsnCode, isValidGstRate, isValidRslPercentage, isValidShelfLifeDays } from '../../core/utils/validation.utils';
+import { isValidHsnCode, isValidGstRate, isValidRslPercentage, isValidShelfLifeDays, isValidEan13 } from '../../core/utils/validation.utils';
+import { printSkuBarcodeLabel } from '../../core/utils/qr-label-printer';
 import { IconComponent } from '../../core/components/icon/icon.component';
 
 import { TableModule } from 'primeng/table';
@@ -357,6 +358,21 @@ export class SkuMasterComponent implements OnInit {
     this.showModal = true;
   }
 
+
+  onPrintSkuBarcode(sku: SkuItem): void {
+    printSkuBarcodeLabel({
+      skuCode: sku.code,
+      skuDescription: sku.description,
+      ean13Barcode: sku.ean13Barcode,
+      category: sku.category,
+      clientName: sku.clientName,
+      unitWeightKg: sku.unitNetWtKg ?? sku.weightKg,
+      tempClass: sku.tempClass || sku.tempRequirement,
+      mrp: sku.unitPrice || sku.unitPriceInr
+    });
+    this.wmsService.taskConfirmationService.taskDone('SKU Barcode Printed', `Barcode label generated for ${sku.code}`);
+  }
+
   openEditModal(sku: SkuItem): void {
     this.validationError = '';
     this.isEditMode = true;
@@ -437,6 +453,31 @@ export class SkuMasterComponent implements OnInit {
     if (this.formModel.shelfLifeDays !== null && this.formModel.shelfLifeDays !== undefined) {
       if (!isValidShelfLifeDays(this.formModel.shelfLifeDays)) {
         this.validationError = 'Invalid Shelf Life Days: Must be a positive integer (>= 1 day).';
+        return;
+      }
+    }
+
+    if (this.formModel.unitsPerCase !== null && this.formModel.unitsPerCase !== undefined) {
+      if (Number(this.formModel.unitsPerCase) <= 0) {
+        this.validationError = "Reject: 'Units per Case must be greater than zero'";
+        return;
+      }
+    }
+
+    const minC = Number(this.formModel.storageMinC);
+    const maxC = Number(this.formModel.storageMaxC);
+    if (!isNaN(minC) && !isNaN(maxC) && minC > maxC) {
+      this.validationError = "Reject: 'Inconsistent temperature range: Min temp cannot exceed Max temp'";
+      return;
+    }
+    if (this.formModel.tempClass === 'FROZEN' && !isNaN(maxC) && maxC > 0) {
+      this.validationError = "Reject: 'Inconsistent temperature range: FROZEN SKU cannot have Storage Max > 0°C'";
+      return;
+    }
+
+    if (this.formModel.ean13Barcode && this.formModel.ean13Barcode.trim()) {
+      if (!isValidEan13(this.formModel.ean13Barcode)) {
+        this.validationError = "Reject: 'Invalid EAN-13 check digit'";
         return;
       }
     }

@@ -33,6 +33,7 @@ appsettings.Development.json
 *.zip
 *.ps1
 *.sql
+*.bat
 frontend
 .agents
 database_er_diagram.md
@@ -40,3 +41,13 @@ workflow_diagram.md
 rolewise_workflow_diagram.md
 database_backups
 db_dump
+generate_pdf.py
+
+WMS_Outbound_Process_Flow.pdf
+test_page.pdf
+
+test_page.html
+outbound_flow_preview.png
+outbound_process_flow.html
+outbound_flow_preview.png
+outbound_process_flow_1page.html

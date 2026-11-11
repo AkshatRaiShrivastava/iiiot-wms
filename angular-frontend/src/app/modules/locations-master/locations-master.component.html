@@ -645,6 +645,46 @@
           </div>
         </div>
       </div>
+
+      <!-- Section 4: 3D Spatial Coordinates & WMS Pick Routing -->
+      <div class="bg-indigo-50/50 dark:bg-slate-800/80 p-3.5 rounded-xl border border-indigo-200/80 dark:border-slate-700 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-indigo-900 dark:text-indigo-300 uppercase tracking-wider block">
+            4. 3D Spatial Coordinates &amp; Equipment Routing
+          </span>
+          <span class="text-[10px] font-mono text-slate-500">Oracle Directed Routing Engine</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300">Coord X (Aisle m)</label>
+            <input type="number" step="0.5" pInputText [(ngModel)]="coordX" class="w-full text-xs font-mono font-bold" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300">Coord Y (Bay m)</label>
+            <input type="number" step="0.5" pInputText [(ngModel)]="coordY" class="w-full text-xs font-mono font-bold" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-bold text-slate-700 dark:text-slate-300">Coord Z (Elevation m)</label>
+            <input type="number" step="0.5" pInputText [(ngModel)]="coordZ" class="w-full text-xs font-mono font-bold" />
+          </div>
+        </div>
+
+        <!-- Dynamic Equipment Assignment Pill based on Z elevation -->
+        <div class="p-2.5 rounded-lg flex items-center justify-between"
+          [ngClass]="coordZ >= 2.0 ? 'bg-amber-100/70 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800' : 'bg-emerald-100/70 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800'">
+          <div class="flex items-center gap-2">
+            <i class="pi" [ngClass]="coordZ >= 2.0 ? 'pi-arrow-up-right text-amber-600' : 'pi-check text-emerald-600'"></i>
+            <div>
+              <span class="font-bold text-xs" [ngClass]="coordZ >= 2.0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-800 dark:text-emerald-300'">
+                {{ coordZ >= 2.0 ? 'High-Rack Task: REACH-TRUCK Required (Z ≥ 2.0m)' : 'Floor-Level Task: PALLET-JACK / Foot Pick (Z < 2.0m)' }}
+              </span>
+              <p class="text-[10px] text-slate-500 m-0">Auto-assigned during Outbound Wave &amp; Pick Release based on spatial elevation rule</p>
+            </div>
+          </div>
+          <p-tag [value]="coordZ >= 2.0 ? 'HIGH_RACK_PICK' : 'FLOOR_PICK'" [severity]="coordZ >= 2.0 ? 'warn' : 'success'"></p-tag>
+        </div>
+      </div>
     </div>
 
     <ng-template pTemplate="footer">

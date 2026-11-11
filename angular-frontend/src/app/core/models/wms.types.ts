@@ -93,6 +93,26 @@ export interface SkillMaster extends BaseAuditFields {
   status: 'Active' | 'Deprecated';
 }
 
+export interface EmployeeSkillItem extends BaseAuditFields {
+  id: string; // Employee_ID (e.g. EMP001)
+  name: string;
+  employmentType: 'Direct' | 'Agency' | 'Contractor';
+  agencyName?: string | null;
+  homeSite: string;
+  shift: string;
+  skillTags: string;
+  rfidBadge: string;
+  wearableId: string;
+  bleTag: string;
+  forkliftCertExpiry: string;
+  coldChainCertExpiry: string;
+  hazmatCertExpiry: string;
+  medicalFitnessExpiry: string;
+  certificationAlert: string;
+  hourlyCostInr: number;
+  status: 'Active' | 'Inactive';
+}
+
 export interface UserSkillMapping extends BaseAuditFields {
   id: string;
   userId: string;
@@ -101,6 +121,7 @@ export interface UserSkillMapping extends BaseAuditFields {
   skillName?: string;
   certifiedDate: string;
   expiryDate: string;
+  mfgDate?: string;
   certifiedBy: string;
   certificationStatus: 'Active' | 'Expired' | 'Pending Renewal';
 }
@@ -120,6 +141,27 @@ export interface UserSettings {
   compactTableMode: boolean;
   zebraPrinterIp: string;
   ewayBillApiKey: string;
+}
+
+
+export interface Supplier {
+  id: string;
+  supplierCode: string;
+  name: string;
+  gstin: string;
+  state: string;
+  city: string;
+  pincode: string;
+  clientId: string;
+  clientName: string;
+  asnChannel: 'EDI 856' | 'Portal' | string;
+  vendorRating: 'A' | 'B' | 'C' | string;
+  otifPctLast90d: number;
+  status: 'Active' | 'Inactive';
+  contactEmail?: string;
+  phone?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ClientCompany {
@@ -428,10 +470,12 @@ export interface PutawayTask {
   overrideReason?: string;
   equipmentCode?: string;
   zone: string;
-  allocationRule: 'FEFO' | 'Velocity' | 'Quarantine Isolation' | 'QC Hold';
+  allocationRule: 'FEFO' | 'Velocity' | 'Quarantine Isolation' | 'QC Hold' | 'STAGE_TRANSFER';
   status: 'Pending' | 'Assigned' | 'In Progress' | 'Confirmed';
   site: SiteName;
   tempCompatible: boolean;
+  taskType?: 'INBOUND_PUTAWAY' | 'OUTBOUND_STAGING' | string;
+  sourceLocation?: string;
   clientId?: string;
   clientName?: string;
   lot?: string;
@@ -477,6 +521,34 @@ export interface DispatchItem {
   client?: string;
   orderId?: string;
   shipmentNumber?: string;
+
+  // --- 30-Column Standard Dispatch Load Specification ---
+  dispatchId?: string;
+  dispatchDate?: string;
+  warehouseCode?: string;
+  soNumbers?: string;
+  customerIds?: string;
+  transporterId?: string;
+  transporterName?: string;
+  vehicleNo?: string;
+  driverId?: string;
+  palletsManifest?: number;
+  palletsLoaded?: number;
+  loadWeightKg?: number;
+  vehicleCapacityKg?: number;
+  weightUtilisationPct?: number;
+  invoiceValueInr?: number;
+  consignorState?: string;
+  consigneeState?: string;
+  supplyType?: string;
+  ewbRequired?: string | boolean;
+  ewbNo?: string;
+  ewbValidUntil?: string;
+  distanceKm?: number;
+  sealNo?: string;
+  loadingVideoUri?: string;
+  loadVerification?: string;
+  gateOutTime?: string;
 }
 
 export interface CalendarTask {
@@ -821,6 +893,26 @@ export interface PickTask {
   prePackQcDamageReason?: string;
   prePackQcDamagedQty?: number;
   prePackQcRemarks?: string;
+
+  // --- 22-Column Specification: 8 Missing Fields ---
+  lotNo?: string;
+  expiryDate?: string;
+  warehouseCode?: string;
+  uom?: string;
+  serialCapture?: 'Y' | 'N' | string;
+  pickMethod?: 'Voice Pick' | 'RF Scanner' | 'Pick-to-Light' | 'Cluster Pick' | string;
+  startTime?: string;
+  endTime?: string;
+
+  // --- 22-Column Specification: Aliases & Alternative Property Names ---
+  pickTaskId?: string;
+  soNo?: string;
+  soLine?: string;
+  fuaCode?: string;
+  fromBin?: string;
+  qtyToPick?: number;
+  qtyPicked?: number;
+  operator?: string;
 }
 
 export interface CartonItem {
@@ -922,15 +1014,26 @@ export interface PredictiveInsight {
   createdAt: string;
 }
 
-export interface EquipmentItem {
-  id: string;
+export interface EquipmentItem extends BaseAuditFields {
+  id: string; // e.g. FL-001, RT-001, etc.
   code: string;
   name: string;
-  type: 'Reach Truck' | 'Forklift' | 'Pallet Jack' | 'Order Picker' | 'Cart';
-  capacityKg: number;
-  status: 'Active' | 'Maintenance' | 'Inactive';
+  type: string;
+  makeModel?: string;
+  warehouseCode?: string; // WH-BHW, WH-NDA
+  engineHours?: number | null;
+  serviceIntervalHrs?: number | null;
+  lastServiceDate?: string | null;
+  hoursToNextService?: number | null;
+  voltageV?: number | null;
+  powerSource?: string | null;
+  batteryPct?: number | null;
+  telematicsId?: string | null;
+  bleTag?: string | null;
+  capacityKg?: number;
+  status: string;
   assignedOperator?: string;
-  site: SiteName;
+  site?: SiteName | string;
 }
 
 export interface LotGenealogyNode {
@@ -976,20 +1079,30 @@ export interface LocationNode extends BaseAuditFields {
 }
 
 export interface TransportCompany {
-  id: string;
-  name: string;
-  gstin: string;
-  phone: string;
-  status: 'Active' | 'Inactive';
+  id: string; // Transporter_ID (e.g. TR001)
+  name: string; // Transporter_Name
+  gstin: string; // GSTIN
+  state?: string; // State
+  serviceType?: string; // Service_Type
+  cargoTransportType?: string; // Cargo_Transport_Type
+  apiIntegration?: string; // API_Integration
+  phone: string; // Phone
+  status: 'Active' | 'Inactive'; // Status
+  carrierCode?: string;
+  fleetType?: string;
 }
 
 export interface DriverItem {
-  id: string;
-  name: string;
-  license: string;
-  transportCompanyId: string;
-  transportCompanyName: string;
-  status: 'Active' | 'Inactive';
+  id: string; // Driver_ID (e.g. DRV001)
+  name: string; // Driver_Name
+  transportCompanyId: string; // Transporter_ID
+  transportCompanyName: string; // Transporter_Name
+  license: string; // Licence_No
+  licenseExpiry?: string; // Licence_Expiry
+  hazmatEndorsement?: string; // Hazmat_Endorsement ('Y' | 'N')
+  mobile?: string; // Mobile
+  driverAppEnabled?: string; // Driver_App_Enabled ('Y' | 'N')
+  status: string; // Status
 }
 
 export interface RegionConfig {
@@ -1223,6 +1336,22 @@ export interface RackLayerRecord extends BaseAuditFields {
   total_capacity_units?: number;
 }
 
+export interface SubinventoryRecord extends BaseAuditFields {
+  id: string;
+  organizationId?: string;
+  code: string;
+  type: string;
+  description: string;
+  defaultCostGroup?: string;
+  locatorControlled?: string;
+  locatorControlType?: 'NONE' | 'PRESPECIFIED' | 'DYNAMIC' | 'ITEM_LEVEL';
+  defaultLocatorId?: string;
+  allowNegativeBalance?: boolean;
+  pickingOrder?: number;
+  enableCartonization?: boolean;
+  status: 'Active' | 'Inactive';
+}
+
 export interface StockLocatorRecord extends BaseAuditFields {
   id: string;
   rackLayerId?: string;
@@ -1236,6 +1365,14 @@ export interface StockLocatorRecord extends BaseAuditFields {
   height_m?: number;
   volume_m3?: number;
   max_weight_kg?: number;
+  // Oracle WMS 3D Spatial & Task Attributes
+  coordX?: number;
+  coordY?: number;
+  coordZ?: number;
+  subinventoryId?: string;
+  locatorType?: string;
+  pickingOrder?: number;
+  droppingOrder?: number;
 }
 
 export interface HierarchyValidationIssue {
@@ -1809,3 +1946,272 @@ export interface MobilePackingResponseDto {
   boxTypeCode?: string;
   timestamp?: string;
 }
+
+export interface AdminOrderLine {
+  id: string;
+  orderId: string;
+  lineNumber: number;
+  skuCode: string;
+  skuDescription?: string;
+  orderedQty: number;
+  allocatedQty: number;
+  pickedQty: number;
+  packedQty: number;
+  shippedQty: number;
+  availableWarehouseQty: number;
+  shortageQty: number;
+  stockAvailabilityStatus: 'IN_STOCK' | 'PARTIAL' | 'OUT_OF_STOCK' | string;
+  deliveryId?: string;
+  deliverySequence?: number;
+  uom: string;
+  status: string;
+  requiredLotNumber?: string;
+  allocatedLocation?: string;
+}
+
+export interface AdminDeliverySummary {
+  id: string;
+  deliveryNumber: string;
+  orderId: string;
+  deliverySequence: number;
+  deliveryType: 'STANDARD' | 'PARTIAL_INITIAL' | 'BACKORDER_REMAINDER' | string;
+  status: string;
+  totalLinesCount: number;
+  totalUnits: number;
+  waveId?: string;
+  carrier?: string;
+  isBackorderDelivery: boolean;
+  linkedInboundPoNumber?: string;
+  holdReason?: string;
+}
+
+export interface AdminPipelineOrder {
+  id: string;
+  orderId: string;
+  clientId: string;
+  clientName: string;
+  lineCount: number;
+  priority: 'Standard' | 'Rush' | 'Emergency' | string;
+  cutoffTime: string;
+  status: string;
+  currentStage: 'Booked' | 'Waved' | 'Picking' | 'Packed' | 'Staged' | 'Shipped' | string;
+  stageIndex: number;
+  site: string;
+  carrier?: string;
+  destinationCity?: string;
+  shipToAddress?: string;
+  customerTier: string;
+  scheduledShipDate?: string;
+  createdAt?: string;
+
+  totalOrderedQty: number;
+  totalAllocatedQty: number;
+  totalPickedQty: number;
+  totalPackedQty: number;
+  totalShippedQty: number;
+
+  allocatedPct: number;
+  pickedPct: number;
+  packedPct: number;
+  shippedPct: number;
+
+  waveId?: string;
+  waveNumber?: string;
+  pickTasksCount: number;
+  completedPickTasksCount: number;
+  cartonsCount: number;
+  cartonIds: string[];
+  stagingLane?: string;
+  dispatchId?: string;
+  vehicleNo?: string;
+
+  isOnHold: boolean;
+  holdReason?: string;
+  isBackordered: boolean;
+  hasShortPick: boolean;
+  isSlaBreachWarning: boolean;
+
+  allowPartialDelivery: boolean;
+  deliverySplitStatus: 'SINGLE' | 'PARTIALLY_DELIVERED' | 'SPLIT_ACTIVE' | string;
+  deliveryCount: number;
+  deliveries: AdminDeliverySummary[];
+
+  lines: AdminOrderLine[];
+}
+
+export interface SplitLineItemDto {
+  orderLineId: string;
+  skuCode: string;
+  shipNowQty: number;
+  backorderQty: number;
+}
+
+export interface SplitOrderDeliveryRequestDto {
+  orderId: string;
+  operatorName?: string;
+  splitLines: SplitLineItemDto[];
+  autoWavePartialDelivery: boolean;
+  placeBackorderOnHold: boolean;
+  linkedInboundPoNumber?: string;
+}
+
+export interface SplitOrderDeliveryResultDto {
+  success: boolean;
+  message: string;
+  delivery1Number: string;
+  delivery2Number: string;
+  totalShipNowUnits: number;
+  totalBackorderUnits: number;
+}
+
+export interface AdminOrderTimelineEvent {
+  id: string;
+  orderId: string;
+  stage: string;
+  title: string;
+  description: string;
+  timestamp: string;
+  operator: string;
+  status: 'Completed' | 'Warning' | 'Failed' | 'Info' | string;
+  icon: string;
+}
+
+export interface AdminOrderHoldRequest {
+  isHold: boolean;
+  reason: string;
+  changedBy?: string;
+}
+
+export interface AdminOrderPriorityRequest {
+  priority: string;
+  changedBy?: string;
+}
+
+export interface AdminOrderBatchRequest {
+  orderIds: string[];
+  action: 'BATCH_WAVE' | 'BATCH_HOLD' | 'BATCH_RELEASE' | 'BATCH_CANCEL' | 'CHANGE_CARRIER' | 'RUSH_PRIORITY' | string;
+  payload?: string;
+  operator?: string;
+}
+
+export interface AdminOrderBatchResult {
+  totalRequested: number;
+  succeededCount: number;
+  failedCount: number;
+  messages: string[];
+}
+
+export interface WmsTransactionReason {
+  id?: string;
+  reasonCode: string;
+  description: string;
+  reasonType: 'SHIPPING_EXCEPTION' | 'PICKING_SHORTAGE' | 'RECEIVING_DISCREPANCY' | 'CYCLE_COUNT' | string;
+  systemAction: 'NONE' | 'SPLIT_DELIVERY' | 'MOVE_TO_QUARANTINE' | 'TRIGGER_CYCLE_COUNT' | 'LOCK_LPN' | string;
+  targetMaterialStatus?: string;
+  isMobileEnabled: boolean;
+  isActive: boolean;
+}
+
+export interface WmsRaInterfaceLine {
+  id: string;
+  interfaceLineId: string;
+  salesOrderNumber: string;
+  deliveryId: string;
+  deliveryNumber: string;
+  lineType: 'LINE' | 'FREIGHT' | string;
+  skuCode?: string;
+  description?: string;
+  quantity: number;
+  unitPrice: number;
+  lineAmount: number;
+  grossWeightKg: number;
+  freightCarrier?: string;
+  waybillBolNumber?: string;
+  status: 'AWAITING_TRANSFER' | 'INTERFACED' | 'VALIDATION_ERROR' | 'BILLED' | string;
+  rejectionReason?: string;
+  arInvoiceNumber?: string;
+  interfacedAt?: string;
+  site?: string;
+  createdAt?: string;
+}
+
+export interface AutoInvoiceSummary {
+  totalLines: number;
+  awaitingCount: number;
+  interfacedCount: number;
+  errorCount: number;
+  totalInvoicedRevenue: number;
+  totalFreightRevenue: number;
+  pendingRevenue: number;
+}
+
+export interface EzShipRequest {
+  deliveryOrTripId: string;
+  dockDoor?: string;
+  vehicleNumber?: string;
+  driverName?: string;
+  carrier?: string;
+  operatorName?: string;
+  site?: string;
+}
+
+export interface ShortShipRequest {
+  deliveryId: string;
+  loadedPalletLpns: string[];
+  reasonCode: string;
+  remarks?: string;
+  leaveStagedInLane: boolean;
+  vehicleNumber?: string;
+  driverName?: string;
+  carrier?: string;
+  dockDoor?: string;
+  operatorName?: string;
+}
+
+export interface ShortShipResult {
+  success: boolean;
+  message: string;
+  shippedDeliveryNumber: string;
+  backorderDeliveryNumber: string;
+  shippedUnits: number;
+  backorderedUnits: number;
+  actualShippedWeightKg: number;
+  plannedFreightAmount: number;
+  recalculatedFreightAmount: number;
+  bolNumber: string;
+  optionTaken: string;
+  returnPutawayTaskId?: string;
+}
+
+export interface DockLpnDamageRequest {
+  palletLpn: string;
+  deliveryId?: string;
+  reasonCode: string;
+  quarantineLocator?: string;
+  remarks?: string;
+  operatorName?: string;
+  site?: string;
+}
+
+export interface LpnDamageResult {
+  success: boolean;
+  message: string;
+  palletLpn: string;
+  previousLocation: string;
+  quarantineLocation: string;
+  materialStatus: string;
+  systemActionExecuted: string;
+  transactionId: string;
+}
+
+export interface AutoInvoiceBatchResult {
+  processedCount: number;
+  succeededCount: number;
+  failedCount: number;
+  totalInvoicedAmount: number;
+  generatedInvoiceNumbers: string[];
+  validationErrors: string[];
+  message: string;
+}
+
+

@@ -24,7 +24,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { BadgeModule } from 'primeng/badge';
 import { QrScannerComponent } from '../../core/components/qr-scanner/qr-scanner.component';
-import { printBoxCartonQrLabel, printLpnQrLabel, printBinIndicatorQrLabel, parseQRCodeData } from '../../core/utils/qr-label-printer';
+import { printBoxCartonQrLabel, printLpnQrLabel, printBinIndicatorQrLabel, printSkuBarcodeLabel, parseQRCodeData } from '../../core/utils/qr-label-printer';
 
 @Component({
   selector: 'app-picking-packing',
@@ -1089,6 +1089,21 @@ export class PickingPackingComponent implements OnInit {
     const parsed = parseQRCodeData(code);
     this.rfInput = parsed['LPN'] || parsed['LOC'] || parsed['SKU'] || parsed['RAW'] || code.trim();
     this.submitRfInput();
+  }
+
+  onPrintSkuBarcode(item: CartonScanItem): void {
+    const matchingSku = this.wmsService.skus.find(s => (s.code || '').toUpperCase() === item.skuCode.toUpperCase());
+    printSkuBarcodeLabel({
+      skuCode: item.skuCode,
+      skuDescription: item.skuDescription,
+      ean13Barcode: matchingSku?.ean13Barcode,
+      category: matchingSku?.category,
+      clientName: matchingSku?.clientName || 'Annapurna Frozen Foods',
+      unitWeightKg: item.unitWeightKg,
+      tempClass: matchingSku?.tempClass || matchingSku?.tempRequirement || 'FROZEN',
+      mrp: matchingSku?.unitPrice || matchingSku?.unitPriceInr
+    });
+    this.wmsService.taskConfirmationService.taskDone('SKU Barcode Printed', `Product barcode label generated for ${item.skuCode}`);
   }
 
   onPrintBoxCartonQr(carton: CartonItem): void {

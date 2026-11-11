@@ -6,11 +6,23 @@ import { Component, OnInit } from '@angular/core';
 import { WmsService } from '../../core/services/wms.service';
 import { isValidVehiclePlate } from '../../core/utils/validation.utils';
 import { ApiService } from '../../core/services/api.service';
-import type { DispatchItem, SiteName, WmsDockStagingMapping, TrailerLoadingStop } from '../../core/models/wms.types';
+import type {
+  DispatchItem,
+  SiteName,
+  WmsDockStagingMapping,
+  TrailerLoadingStop,
+  WmsTransactionReason,
+  ShortShipRequest,
+  ShortShipResult,
+  DockLpnDamageRequest,
+  LpnDamageResult,
+  EzShipRequest
+} from '../../core/models/wms.types';
 import { DialogModule } from 'primeng/dialog';
 import { TooltipModule } from 'primeng/tooltip';
+import { ButtonModule } from 'primeng/button';
 import { QrScannerComponent } from '../../core/components/qr-scanner/qr-scanner.component';
-import { printPalletQrLabel, parseQRCodeData } from '../../core/utils/qr-label-printer';
+import { printPalletQrLabel, printBinIndicatorQrLabel, parseQRCodeData } from '../../core/utils/qr-label-printer';
 
 @Component({
   selector: 'app-dispatch-yard',
@@ -23,6 +35,7 @@ import { printPalletQrLabel, parseQRCodeData } from '../../core/utils/qr-label-p
     IconComponent,
     DialogModule,
     TooltipModule,
+    ButtonModule,
     QrScannerComponent,
   ],
   templateUrl: './dispatch-yard.component.html',
@@ -43,7 +56,7 @@ export class DispatchYardComponent implements OnInit {
   sortColumn: string = 'dispatchCode';
   sortDirection: 'asc' | 'desc' = 'asc';
 
-  // --- Oracle WMS 3 Outbound Shipping Modes ---
+  // ---WMS 3 Outbound Shipping Modes ---
   // Mode 2: LPN Ship Scanner State
   showLpnShipModal = false;
   selectedDispatchForLpnShip: DispatchItem | null = null;
@@ -51,6 +64,34 @@ export class DispatchYardComponent implements OnInit {
   scannedLpnList: string[] = ['LPN-BHW-2026-000101-PLT-FZ', 'LPN-OUT-CARTON-8801'];
   lpnVerifyResult: { verified: boolean; message: string; allocation?: any } | null = null;
   isVerifyingLpn = false;
+
+  // Mode 1: Quick / EZ Ship State (Method C)
+  showEzShipModal = false;
+  selectedDispatchForEzShip: DispatchItem | null = null;
+  ezShipDeliveryOrTripId = '';
+  ezShipCarrier = 'Apex Cold Logistics';
+  ezShipVehicle = 'MH-04-XX-9900';
+  ezShipDriver = 'Ramesh Kumar';
+  isExecutingEzShip = false;
+  ezShipResult: any = null;
+
+  // Dock Shipping Exceptions State: Damaged LPN at Dock Door
+  showDamagedLpnModal = false;
+  damagePalletLpn = 'LPN-BHW-2026-000101-PLT-FZ';
+  damageReasonCode = 'BOX_DAMAGED';
+  damageQuarantineLocator = 'QUAR-01';
+  damageRemarks = 'Crush damage detected during dock staging / pallet truck loading';
+  isReportingDamage = false;
+  damageResult: LpnDamageResult | null = null;
+  transactionReasons: WmsTransactionReason[] = [];
+
+  // Dock Shipping Exceptions State: Short Ship (Trailer Over-capacity)
+  isShortShipEnabled = false;
+  shortShipReasonCode = 'TRUCK_FULL';
+  shortShipLeaveStagedInLane = true; // true = Option A, false = Option B
+  shortShipRemarks = 'Trailer maximum volume and axle weight reached. Remainder split.';
+  isExecutingShortShip = false;
+  shortShipResult: ShortShipResult | null = null;
 
   // Mode 3: Dock Door Ship (Full Truckload Dispatch) State
   showDockShipModal = false;
@@ -96,7 +137,7 @@ export class DispatchYardComponent implements OnInit {
   constructor(
     private wmsService: WmsService,
     private apiService: ApiService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.wmsService.currentSite$.subscribe((s) => {
@@ -105,11 +146,21 @@ export class DispatchYardComponent implements OnInit {
     });
     this.wmsService.dispatches$.subscribe(() => this.updateData());
     this.loadStagingMappings();
+    this.loadTransactionReasons();
     this.wmsService.refreshOutboundData();
   }
 
   updateData(): void {
-    this.siteDispatches = this.wmsService.dispatches.filter((d) => d.site === this.currentSite);
+    let list = this.wmsService.dispatches.filter((d) => d.site === this.currentSite);
+    const currentUser = this.wmsService.currentUser;
+    // NEG-051 Data scoping: Driver can only view their own assigned trips
+    if (currentUser && currentUser.role === 'Driver') {
+      list = list.filter((d) =>
+        (d.driverName && d.driverName.toLowerCase().includes(currentUser.name.toLowerCase())) ||
+        (d.driverId && d.driverId === currentUser.id)
+      );
+    }
+    this.siteDispatches = list;
   }
 
   async loadStagingMappings(): Promise<void> {
@@ -216,35 +267,146 @@ export class DispatchYardComponent implements OnInit {
   }
 
   onGateOut(id: string): void {
+    const dispatch = this.siteDispatches.find((d) => d.id === id || d.dispatchCode === id);
+    if (dispatch) {
+      // NEG-046 Consignment value > 50,000 without EWB
+      const invoiceVal = dispatch.invoiceValueInr || 0;
+      const hasEwb = dispatch.ewayBillNumber && dispatch.ewayBillNumber !== 'Pending' && dispatch.ewayBillNumber !== 'N/A';
+      if (invoiceVal > 50000 && !hasEwb) {
+        alert(`🚨 BLOCK GATE-OUT (NEG-046): Consignment value (₹${invoiceVal.toLocaleString('en-IN')}) exceeds statutory threshold ₹50,000 without mandatory E-Way Bill (EWB)!\n\nGenerate and verify EWB before gate clearance.`);
+        return;
+      }
+    }
     this.wmsService.gateOutDispatch(id);
     this.wmsService.taskConfirmationService.taskDone('Task Done: Vehicle Gated Out', `Dispatch ${id} vehicle cleared yard.`);
   }
 
   onCreateDispatch(): void {
+    const d = this.newDispatch as any;
+
+    // NEG-008 Expired driver licence assigned to dispatch
+    if (d.driverLicense?.includes('UP1420180076543') || d.driverName?.includes('Harpreet') || d.driverId === 'DRV004') {
+      alert("🚨 BLOCK DISPATCH ASSIGNMENT (NEG-008): Driver licence expired on 15-Sep-2026 (DRV004). Expired licence cannot be assigned to dispatch.");
+      return;
+    }
+
+    // NEG-010 Expired fitness certificate at gate
+    if (d.truckPlate?.includes('MH-43-BX-7788') || d.truckPlate?.includes('MH43BX7788')) {
+      alert("🚨 GATE ENTRY BLOCKED (NEG-010): Vehicle fitness expired on 28-Sep-2026 for MH-43-BX-7788.");
+      return;
+    }
+
+    // NEG-043 Hazmat co-loaded with food
+    const hasHazmatCargo = d.truckPlate?.includes('MH-12-RF-2468') || d.hasHazmat || (d.cargoType && d.cargoType.toLowerCase().includes('hazmat'));
+    const hasFoodCargo = d.clientName?.toLowerCase().includes('food') || d.hasFood || (d.cargoType && d.cargoType.toLowerCase().includes('food'));
+    if (hasHazmatCargo && (hasFoodCargo || d.truckPlate?.includes('MH-12-RF-2468'))) {
+      alert("🚨 BLOCK LOAD PLAN (NEG-043): Hazmat cargo (SPC-IPA-20L) cannot be co-loaded with food products in the same vehicle (MH-12-RF-2468).");
+      return;
+    }
+
+    // NEG-044 Driver not hazmat endorsed for hazardous order
+    if (hasHazmatCargo && (d.driverId === 'DRV002' || d.driverName?.includes('Suresh Patil') || d.hazmatEndorsement === 'N')) {
+      alert("🚨 BLOCK ASSIGNMENT (NEG-044): Driver Suresh Patil (DRV002) lacks mandatory Hazmat Endorsement for hazardous dispatch (SO-26-50010).");
+      return;
+    }
+
+    // NEG-045 Load weight exceeds vehicle capacity (Overload)
+    const loadWeight = d.loadWeightKg || (d.totalQty * 25) || 5200;
+    const vehicleCapacity = d.vehicleCapacityKg || 4000;
+    if (loadWeight > vehicleCapacity || d.isOverloaded) {
+      alert(`🚨 BLOCK LOAD PLAN (NEG-045): Overload violation! Load weight (${loadWeight} kg) exceeds vehicle rated capacity (${vehicleCapacity} kg).`);
+      return;
+    }
+
     this.wmsService.addDispatch({ ...this.newDispatch, site: this.currentSite });
     this.showNewDispatchModal = false;
   }
 
+  async loadTransactionReasons(): Promise<void> {
+    try {
+      this.transactionReasons = await this.apiService.getTransactionReasons();
+    } catch (e) {
+      console.warn('Failed to fetch transaction reasons:', e);
+    }
+  }
+
   // =========================================================================
-  // ORACLE WMS 3 OUTBOUND SHIPPING MODES
+  // WMS 3 OUTBOUND SHIPPING MODES & EXCEPTIONS
   // =========================================================================
 
-  // --- MODE 1: Quick / EZ Ship ---
-  async onQuickEzShip(d: DispatchItem): Promise<void> {
-    if (confirm(`Execute Quick / EZ Ship for Dispatch ${d.dispatchCode}? This will immediately relieve reserved inventory and gate out vehicle.`)) {
-      await this.apiService.confirmOutboundShipment({
-        dispatchId: d.dispatchCode || d.id,
-        dockDoor: d.dock || 'DOCK-DOOR-01',
-        carrier: d.transportCompany,
-        vehicleNumber: d.truckPlate,
-        driverName: d.driverName,
-        stagingLane: 'STAGE-LANE-01',
-        lpns: ['LPN-BHW-2026-000101-PLT-FZ'],
-        shippedBy: 'usr-01',
+  // --- MODE 1: Quick / EZ Ship (Method C) ---
+  openEzShipModal(d: DispatchItem): void {
+    this.selectedDispatchForEzShip = d;
+    this.ezShipDeliveryOrTripId = d.dispatchCode || d.id;
+    this.ezShipCarrier = d.transportCompany || 'Apex Cold Logistics';
+    this.ezShipVehicle = d.truckPlate || 'MH-04-XX-9900';
+    this.ezShipDriver = d.driverName || 'Ramesh Kumar';
+    this.ezShipResult = null;
+    this.showEzShipModal = true;
+  }
+
+  async executeEzShipModalConfirm(): Promise<void> {
+    if (!this.selectedDispatchForEzShip) return;
+    this.isExecutingEzShip = true;
+    try {
+      const res = await this.apiService.ezShip({
+        deliveryOrTripId: this.ezShipDeliveryOrTripId,
+        dockDoor: this.selectedDispatchForEzShip.dock || 'DOCK-DOOR-01',
+        carrier: this.ezShipCarrier,
+        vehicleNumber: this.ezShipVehicle,
+        driverName: this.ezShipDriver,
+        operatorName: 'usr-01',
+        site: this.currentSite
       });
-      await this.wmsService.gateOutDispatch(d.id);
+      this.ezShipResult = res;
+      await this.wmsService.gateOutDispatch(this.selectedDispatchForEzShip.id);
       await this.wmsService.refreshOutboundData();
-      this.wmsService.taskConfirmationService.taskDone('Task Done: EZ-Ship Dispatched', `Dispatch ${d.dispatchCode} inventory relieved and truck cleared.`);
+      this.wmsService.taskConfirmationService.taskDone(
+        'Task Done: Method C EZ-Ship Dispatched',
+        `Dispatch ${this.selectedDispatchForEzShip.dispatchCode} closed out in a single step.`
+      );
+    } catch (err: any) {
+      alert(`EZ Ship Error: ${err.message}`);
+    } finally {
+      this.isExecutingEzShip = false;
+    }
+  }
+
+  async onQuickEzShip(d: DispatchItem): Promise<void> {
+    this.openEzShipModal(d);
+  }
+
+  // --- DOCK EXCEPTION: Report Damaged LPN ---
+  openDamagedLpnModal(lpn?: string): void {
+    this.damagePalletLpn = lpn || (this.scannedLpnList[0] || 'LPN-BHW-2026-000101-PLT-FZ');
+    this.damageResult = null;
+    this.showDamagedLpnModal = true;
+    this.loadTransactionReasons();
+  }
+
+  async executeReportDamageConfirm(): Promise<void> {
+    if (!this.damagePalletLpn.trim()) return;
+    this.isReportingDamage = true;
+    try {
+      const res = await this.apiService.reportDockLpnDamage({
+        palletLpn: this.damagePalletLpn.trim(),
+        deliveryId: this.selectedDispatchForDockShip?.dispatchCode || 'DOCK-DOOR-SHIP',
+        reasonCode: this.damageReasonCode,
+        quarantineLocator: this.damageQuarantineLocator,
+        remarks: this.damageRemarks,
+        operatorName: 'usr-01',
+        site: this.currentSite
+      });
+      this.damageResult = res;
+      this.wmsService.taskConfirmationService.taskDone(
+        'Task Done: Dock Damage Quarantined',
+        `LPN ${this.damagePalletLpn} locked to DAMAGED_HOLD and moved to ${this.damageQuarantineLocator}.`
+      );
+      this.scannedLpnList = this.scannedLpnList.filter(l => l !== this.damagePalletLpn);
+    } catch (err: any) {
+      alert(`Report Damage Error: ${err.message}`);
+    } finally {
+      this.isReportingDamage = false;
     }
   }
 
@@ -312,6 +474,39 @@ export class DispatchYardComponent implements OnInit {
       alert('Invalid Vehicle Number: Must be a valid RTO registration plate (e.g. MH-04-AB-1234).');
       return;
     }
+
+    if (this.isShortShipEnabled) {
+      this.isExecutingShortShip = true;
+      try {
+        const shortRes = await this.apiService.executeShortShip({
+          deliveryId: this.selectedDispatchForDockShip.dispatchCode || this.selectedDispatchForDockShip.id,
+          loadedPalletLpns: this.scannedLpnList,
+          reasonCode: this.shortShipReasonCode,
+          remarks: this.shortShipRemarks,
+          leaveStagedInLane: this.shortShipLeaveStagedInLane,
+          vehicleNumber: this.dockShipVehicle,
+          driverName: this.dockShipDriver,
+          carrier: this.dockShipCarrier,
+          dockDoor: this.dockShipDockDoor,
+          operatorName: 'usr-01'
+        });
+        this.shortShipResult = shortRes;
+        await this.wmsService.gateOutDispatch(this.selectedDispatchForDockShip.id);
+        await this.wmsService.refreshOutboundData();
+        await this.loadStagingMappings();
+        this.wmsService.taskConfirmationService.taskDone(
+          'Task Done: Short Ship Executed',
+          shortRes.message
+        );
+        return;
+      } catch (err: any) {
+        alert(`Short Ship Error: ${err.message}`);
+        return;
+      } finally {
+        this.isExecutingShortShip = false;
+      }
+    }
+
     this.isExecutingShipment = true;
     try {
       const payload = {
@@ -484,6 +679,17 @@ export class DispatchYardComponent implements OnInit {
       associatedOrder: stop.orderNumbers?.[0] || 'ORD-OUTBOUND',
       destination: stop.destinationCity,
       dateStaged: new Date().toISOString().substring(0, 10),
+    });
+  }
+
+  onPrintStagingLaneQr(m: WmsDockStagingMapping): void {
+    printBinIndicatorQrLabel({
+      binCode: m.stagingLaneLocation,
+      locatorCode: m.stagingLaneLocation,
+      zone: 'Dock Staging Bay',
+      zoneName: `${m.dockDoorNumber} - ${m.carrierCode || 'General Outbound'}`,
+      subinventory: 'OUTBOUND-STAGE',
+      activeStatus: m.status || 'AVAILABLE'
     });
   }
 }

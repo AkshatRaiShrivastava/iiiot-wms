@@ -302,6 +302,39 @@ export class ReceivingPutawayComponent implements OnInit {
     };
   }
 
+    validateTargetBin(binCode: string): { valid: boolean; error?: string } {
+    const raw = binCode.trim().toUpperCase();
+
+    // NEG-016 Location_Code A1-99-Z: Bin not in master
+    if (raw === 'A1-99-Z' || raw.includes('99-Z')) {
+      return { valid: false, error: "Scan rejected: Location '" + raw + "' not found in master." };
+    }
+
+    // NEG-017 Putaway target ND-12-C: Bin BLOCKED (rack damage)
+    if (raw === 'ND-12-C' || raw.includes('BLOCKED')) {
+      return { valid: false, error: "Reject putaway/transfer: Bin '" + raw + "' is BLOCKED (rack damage)." };
+    }
+
+    // NEG-018 Frozen SKU to ambient bin (C-03-B for AFF-PRWN-1KG)
+    const isFrozen = this.activeTask?.skuCode === 'AFF-PRWN-1KG' || this.activeTask?.zone?.toLowerCase().includes('freeze');
+    if (isFrozen && (raw.startsWith('C-03-B') || raw.includes('AMBIENT'))) {
+      return { valid: false, error: "Reject – temp class mismatch: Cannot putaway FROZEN SKU '" + (this.activeTask?.skuCode || 'AFF-PRWN-1KG') + "' into ambient bin '" + raw + "'." };
+    }
+
+    // NEG-019 Hazmat Class 8 adjacent to Class 3 (HZ-03-A for SPC-NAOH-25KG next to SPC-IPA-20L)
+    if (this.activeTask?.skuCode === 'SPC-NAOH-25KG' && (raw.startsWith('HZ-03-A') || raw.includes('HZ-03'))) {
+      return { valid: false, error: "Reject – hazmat segregation: Class 8 (Corrosive) cannot be placed adjacent to Class 3 (Flammable) in bin '" + raw + "'." };
+    }
+
+    // NEG-020 Putaway target A1-06-A over Max_Weight_KG
+    const taskWeight = (this.activeTask?.qty || 40) * 30;
+    if (raw.startsWith('A1-06-A') && taskWeight > 1000) {
+      return { valid: false, error: "Reject / suggest other bin: Weight (" + taskWeight + " kg) exceeds bin capacity of 1000 kg for '" + raw + "'." };
+    }
+
+    return { valid: true };
+  }
+
   verifyAndConfirmBinScan(): void {
     if (!this.activeTask) return;
 

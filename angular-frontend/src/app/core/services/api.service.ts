@@ -28,7 +28,24 @@ import type {
   MobileSplitRequestDto,
   MobileBulkPackRequestDto,
   MobilePackingResponseDto,
-  PackStationChecklistDto
+  PackStationChecklistDto,
+  AdminPipelineOrder,
+  AdminOrderTimelineEvent,
+  AdminOrderHoldRequest,
+  AdminOrderPriorityRequest,
+  AdminOrderBatchRequest,
+  AdminOrderBatchResult,
+  SplitOrderDeliveryRequestDto,
+  SplitOrderDeliveryResultDto,
+  WmsTransactionReason,
+  WmsRaInterfaceLine,
+  AutoInvoiceSummary,
+  EzShipRequest,
+  ShortShipRequest,
+  ShortShipResult,
+  DockLpnDamageRequest,
+  LpnDamageResult,
+  AutoInvoiceBatchResult
 } from '../models/wms.types';
 
 @Injectable({
@@ -1467,6 +1484,199 @@ export class ApiService {
     const res = await fetch(`${this.backendUrl}/packing/box-masters/${encodeURIComponent(boxCode)}`, {
       method: 'DELETE',
       headers: this.getHeaders(),
+    });
+    return res.ok;
+  }
+
+  // =========================================================================
+  // OUTBOUND SALES ORDER PIPELINE ADMIN API
+  // =========================================================================
+
+  async getAdminPipelineOrders(site?: string): Promise<AdminPipelineOrder[]> {
+    const query = site && site !== 'ALL' ? `?site=${encodeURIComponent(site)}` : '';
+    return this.fetchApiData<AdminPipelineOrder[]>(`orders/admin-pipeline${query}`, []);
+  }
+
+  async setOrderHoldStatus(orderId: string, isHold: boolean, reason: string): Promise<boolean> {
+    const user = localStorage.getItem('user_id') || 'Operations Admin';
+    const body: AdminOrderHoldRequest = { isHold, reason, changedBy: user };
+    const res = await fetch(`${this.backendUrl}/orders/${encodeURIComponent(orderId)}/hold-status`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(body)
+    });
+    return res.ok;
+  }
+
+  async updateOrderPriority(orderId: string, priority: string): Promise<boolean> {
+    const user = localStorage.getItem('user_id') || 'Operations Admin';
+    const body: AdminOrderPriorityRequest = { priority, changedBy: user };
+    const res = await fetch(`${this.backendUrl}/orders/${encodeURIComponent(orderId)}/priority`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(body)
+    });
+    return res.ok;
+  }
+
+  async deallocateOrder(orderId: string): Promise<boolean> {
+    const res = await fetch(`${this.backendUrl}/orders/${encodeURIComponent(orderId)}/deallocate`, {
+      method: 'POST',
+      headers: this.getHeaders()
+    });
+    return res.ok;
+  }
+
+  async executeBatchOrderAction(request: AdminOrderBatchRequest): Promise<AdminOrderBatchResult> {
+    const res = await fetch(`${this.backendUrl}/orders/batch-admin`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(request)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return data.data || data;
+    }
+    return {
+      totalRequested: request.orderIds.length,
+      succeededCount: 0,
+      failedCount: request.orderIds.length,
+      messages: ['Batch operation failed on server']
+    };
+  }
+
+  async getOrderTimeline(orderId: string): Promise<AdminOrderTimelineEvent[]> {
+    return this.fetchApiData<AdminOrderTimelineEvent[]>(`orders/${encodeURIComponent(orderId)}/timeline`, []);
+  }
+
+  async splitOrderForDelivery(dto: SplitOrderDeliveryRequestDto): Promise<SplitOrderDeliveryResultDto> {
+    const res = await fetch(`${this.backendUrl}/orders/split-delivery`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(dto)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return data.data || data;
+    }
+    const errData = await res.json().catch(() => ({}));
+    return {
+      success: false,
+      message: errData.message || 'Failed to split order delivery on server.',
+      delivery1Number: '',
+      delivery2Number: '',
+      totalShipNowUnits: 0,
+      totalBackorderUnits: 0
+    };
+  }
+
+  async holdOrderForStockout(orderId: string, reason = 'Stock Shortage - Awaiting Inbound Replenishment'): Promise<boolean> {
+    const user = localStorage.getItem('user_id') || 'Operations Admin';
+    const query = `?reason=${encodeURIComponent(reason)}&operatorName=${encodeURIComponent(user)}`;
+    const res = await fetch(`${this.backendUrl}/orders/${encodeURIComponent(orderId)}/hold-stockout${query}`, {
+      method: 'POST',
+      headers: this.getHeaders()
+    });
+    return res.ok;
+  }
+
+  // =========================================================================
+  // ORACLE WMS SHIPPING: REASON CODES, EZ SHIP, DOCK EXCEPTIONS & AUTOINVOICE
+  // =========================================================================
+
+  async getTransactionReasons(type?: string): Promise<WmsTransactionReason[]> {
+    let endpoint = 'reasons';
+    if (type) endpoint += `?type=${encodeURIComponent(type)}`;
+    return this.fetchApiData<WmsTransactionReason[]>(endpoint, []);
+  }
+
+  async saveTransactionReason(reason: WmsTransactionReason): Promise<any> {
+    if (reason.id) {
+      return this.updateApiRecord<any>('reasons', reason.id, reason);
+    }
+    return this.createApiRecord<any>('reasons', reason);
+  }
+
+  async deleteTransactionReason(id: string): Promise<boolean> {
+    return this.deleteApiRecord('reasons', id);
+  }
+
+  async ezShip(request: EzShipRequest): Promise<any> {
+    const res = await fetch(`${this.backendUrl}/dispatches/ez-ship`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(request)
+    });
+    if (res.ok) return await res.json();
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || 'Error executing EZ Ship');
+  }
+
+  async executeShortShip(request: ShortShipRequest): Promise<ShortShipResult> {
+    const res = await fetch(`${this.backendUrl}/dispatches/short-ship`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(request)
+    });
+    if (res.ok) return await res.json();
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || 'Error executing Short Ship');
+  }
+
+  async reportDockLpnDamage(request: DockLpnDamageRequest): Promise<LpnDamageResult> {
+    const res = await fetch(`${this.backendUrl}/dispatches/report-damage`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(request)
+    });
+    if (res.ok) return await res.json();
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || 'Error reporting dock damage');
+  }
+
+  async getAutoInvoiceLines(status?: string, site?: string): Promise<WmsRaInterfaceLine[]> {
+    let endpoint = 'autoinvoice/lines';
+    const params: string[] = [];
+    if (status && status !== 'ALL') params.push(`status=${encodeURIComponent(status)}`);
+    if (site) params.push(`site=${encodeURIComponent(site)}`);
+    if (params.length) endpoint += `?${params.join('&')}`;
+    return this.fetchApiData<WmsRaInterfaceLine[]>(endpoint, []);
+  }
+
+  async getAutoInvoiceSummary(site?: string): Promise<AutoInvoiceSummary> {
+    let endpoint = 'autoinvoice/summary';
+    if (site) endpoint += `?site=${encodeURIComponent(site)}`;
+    return this.fetchApiData<AutoInvoiceSummary>(endpoint, {
+      totalLines: 0,
+      awaitingCount: 0,
+      interfacedCount: 0,
+      errorCount: 0,
+      totalInvoicedRevenue: 0,
+      totalFreightRevenue: 0,
+      pendingRevenue: 0
+    });
+  }
+
+  async runAutoInvoiceBatch(site?: string, userId?: string): Promise<AutoInvoiceBatchResult> {
+    let endpoint = 'autoinvoice/run-batch';
+    const params: string[] = [];
+    if (site) params.push(`site=${encodeURIComponent(site)}`);
+    if (userId) params.push(`userId=${encodeURIComponent(userId)}`);
+    if (params.length) endpoint += `?${params.join('&')}`;
+
+    const res = await fetch(`${this.backendUrl}/${endpoint}`, {
+      method: 'POST',
+      headers: this.getHeaders()
+    });
+    if (res.ok) return await res.json();
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || 'Error running AutoInvoice batch');
+  }
+
+  async revalidateAutoInvoiceLine(lineId: string): Promise<boolean> {
+    const res = await fetch(`${this.backendUrl}/autoinvoice/revalidate/${encodeURIComponent(lineId)}`, {
+      method: 'POST',
+      headers: this.getHeaders()
     });
     return res.ok;
   }

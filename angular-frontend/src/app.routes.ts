@@ -75,6 +75,11 @@ export const appRoutes: Routes = [
                 pathMatch: 'full'
             },
             {
+                path: 'outbound-admin',
+                loadComponent: () => import('./app/modules/outbound-admin/outbound-admin.component').then(m => m.OutboundAdminComponent),
+                data: { role: ['Administrator', 'Warehouse Manager', 'Warehouse Supervisor'] }
+            },
+            {
                 path: 'order-creation',
                 loadComponent: () => import('./app/modules/order-creation/order-creation.component').then(m => m.OrderCreationComponent),
                 data: { role: ['Administrator', 'Warehouse Manager', 'Warehouse Supervisor'] }
@@ -87,6 +92,11 @@ export const appRoutes: Routes = [
             {
                 path: 'picking-packing',
                 loadComponent: () => import('./app/modules/picking-packing/picking-packing.component').then(m => m.PickingPackingComponent),
+                data: { role: ['Administrator', 'Warehouse Manager', 'Warehouse Supervisor', 'Pick Operator'] }
+            },
+            {
+                path: 'outbound-putaway',
+                loadComponent: () => import('./app/modules/outbound-putaway/outbound-putaway.component').then(m => m.OutboundPutawayComponent),
                 data: { role: ['Administrator', 'Warehouse Manager', 'Warehouse Supervisor', 'Pick Operator'] }
             },
             {
@@ -123,6 +133,11 @@ export const appRoutes: Routes = [
                 path: 'clients',
                 loadComponent: () => import('./app/modules/client-companies/client-companies.component').then(m => m.ClientCompaniesComponent),
                 data: { role: ['Administrator', 'Warehouse Manager'] }
+            },
+            {
+                path: 'suppliers',
+                loadComponent: () => import('./app/modules/suppliers/suppliers.component').then(m => m.SuppliersComponent),
+                data: { role: ['Administrator', 'Warehouse Manager', 'Warehouse Supervisor'] }
             },
             {
                 path: 'sku-master',

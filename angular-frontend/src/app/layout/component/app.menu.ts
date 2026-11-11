@@ -101,6 +101,12 @@ export class AppMenu implements OnInit, OnDestroy {
             label: 'Outbound Fulfillment Pipeline',
             items: [
                 {
+                    label: '👑 Outbound Order Admin Center',
+                    icon: 'pi pi-fw pi-crown',
+                    routerLink: ['/outbound-admin'],
+                    styleClass: 'font-bold text-indigo-600'
+                },
+                {
                     label: 'Stage 1: Order Ingestion & Demand',
                     icon: 'pi pi-fw pi-shopping-cart',
                     items: [
@@ -220,6 +226,17 @@ export class AppMenu implements OnInit, OnDestroy {
                     ]
                 },
                 {
+                    label: 'Stage 5.5: Outbound Putaway & Staging',
+                    icon: 'pi pi-fw pi-arrow-right-arrow-left',
+                    items: [
+                        {
+                            label: 'Outbound Staging Transfer',
+                            icon: 'pi pi-fw pi-share-alt',
+                            routerLink: ['/outbound-putaway']
+                        }
+                    ]
+                },
+                {
                     label: 'Stage 6: Multi-Stop Trips & Dock Scheduling',
                     icon: 'pi pi-fw pi-calendar-plus',
                     items: [
@@ -233,7 +250,8 @@ export class AppMenu implements OnInit, OnDestroy {
                         {
                             label: 'Dock Door Appointment Calendar',
                             icon: 'pi pi-fw pi-calendar',
-                            routerLink: ['/dock-calendar']
+                            routerLink: ['/dock-calendar'],
+                            queryParams: { tab: 'calendar' }
                         }
                     ]
                 },
@@ -244,12 +262,14 @@ export class AppMenu implements OnInit, OnDestroy {
                         {
                             label: 'Outbound Staging & Trailer Loading',
                             icon: 'pi pi-fw pi-th-large',
-                            routerLink: ['/dispatch-yard']
+                            routerLink: ['/dispatch-yard'],
+                            queryParams: { tab: 'staging' }
                         },
                         {
                             label: 'Security Gate & Yard Check-Out',
                             icon: 'pi pi-fw pi-send',
-                            routerLink: ['/dispatch-yard']
+                            routerLink: ['/dispatch-yard'],
+                            queryParams: { tab: 'gate' }
                         }
                     ]
                 },
@@ -260,12 +280,14 @@ export class AppMenu implements OnInit, OnDestroy {
                         {
                             label: 'Confirm Shipment & Stock Relief',
                             icon: 'pi pi-fw pi-check-square',
-                            routerLink: ['/dispatch-yard']
+                            routerLink: ['/dispatch-yard'],
+                            queryParams: { tab: 'ship-confirm' }
                         },
                         {
                             label: 'EDI 856 Despatch Advice (ASN) Hub',
                             icon: 'pi pi-fw pi-share-alt',
-                            routerLink: ['/integration-hub']
+                            routerLink: ['/integration-hub'],
+                            queryParams: { tab: 'edi856' }
                         },
                         {
                             label: 'Completed Deliveries & Invoicing',
@@ -284,7 +306,8 @@ export class AppMenu implements OnInit, OnDestroy {
         if (!items?.length) return [];
 
         return items.map(item => {
-            const routeConfig = this.resolveRouteConfig(item.routerLink || item.url);
+            const hasChildren = (item.items && item.items.length > 0) || (item.children && item.children.length > 0);
+            const routeConfig = hasChildren ? {} : this.resolveRouteConfig(item.routerLink || item.url);
             let command: any = undefined;
             const tabParam = item.queryParams?.tab || routeConfig.queryParams?.['tab'];
             const linkPath = Array.isArray(routeConfig.routerLink) ? routeConfig.routerLink[0] : (routeConfig.routerLink || '');
@@ -408,6 +431,7 @@ export class AppMenu implements OnInit, OnDestroy {
             '/analytics-ai': 13,
             '/alerts': 14,
             '/clients': 15,
+            '/suppliers': 34,
             '/sku-master': 16,
             '/locations': 17,
             '/carriers-drivers': 18,
@@ -463,12 +487,11 @@ export class AppMenu implements OnInit, OnDestroy {
                     {
                         label: 'Receiving & Putaway',
                         icon: 'pi pi-fw pi-inbox',
-                        routerLink: ['/putaway'],
                         items: [
-                            { label: 'Combined View', icon: 'pi pi-fw pi-clone', routerLink: ['/putaway'], command: () => this.wmsService.setPutawayActiveTab('dual') },
-                            { label: 'RF Scanner Feed', icon: 'pi pi-fw pi-qrcode', routerLink: ['/putaway'], command: () => this.wmsService.setPutawayActiveTab('scanner') },
-                            { label: 'Task Registry Table', icon: 'pi pi-fw pi-list', routerLink: ['/putaway'], command: () => this.wmsService.setPutawayActiveTab('table') },
-                            { label: 'Picker Operator Admin', icon: 'pi pi-fw pi-shield', routerLink: ['/putaway'], command: () => this.wmsService.setPutawayActiveTab('admin') }
+                            { label: 'Combined View', icon: 'pi pi-fw pi-clone', routerLink: ['/putaway'], queryParams: { tab: 'dual' }, command: () => this.wmsService.setPutawayActiveTab('dual') },
+                            { label: 'RF Scanner Feed', icon: 'pi pi-fw pi-qrcode', routerLink: ['/putaway'], queryParams: { tab: 'scanner' }, command: () => this.wmsService.setPutawayActiveTab('scanner') },
+                            { label: 'Task Registry Table', icon: 'pi pi-fw pi-list', routerLink: ['/putaway'], queryParams: { tab: 'table' }, command: () => this.wmsService.setPutawayActiveTab('table') },
+                            { label: 'Picker Operator Admin', icon: 'pi pi-fw pi-shield', routerLink: ['/putaway'], queryParams: { tab: 'admin' }, command: () => this.wmsService.setPutawayActiveTab('admin') }
                         ]
                     },
                     { label: 'Dispatch Gate & Yard Ops', icon: 'pi pi-fw pi-send', routerLink: ['/dispatch-yard'] }
@@ -489,18 +512,16 @@ export class AppMenu implements OnInit, OnDestroy {
                     {
                         label: 'Inbound Quality & Quarantine Hub',
                         icon: 'pi pi-fw pi-box',
-                        routerLink: ['/qc-inspection'],
                         items: [
-                            { label: 'Inbound QC Inspection Queue', icon: 'pi pi-fw pi-box', routerLink: ['/qc-inspection'], command: () => this.wmsService.setQcActiveTab('inbound-qc') },
-                            { label: 'Quarantine & Isolation Zone', icon: 'pi pi-fw pi-exclamation-triangle', routerLink: ['/qc-inspection'], command: () => this.wmsService.setQcActiveTab('quarantine') },
-                            { label: 'Scrap & RTV Disposition', icon: 'pi pi-fw pi-trash', routerLink: ['/qc-inspection'], command: () => this.wmsService.setQcActiveTab('disposition') },
-                            { label: 'QC Audit Logs & COA Records', icon: 'pi pi-fw pi-file-edit', routerLink: ['/qc-inspection'], command: () => this.wmsService.setQcActiveTab('audit-logs') }
+                            { label: 'Inbound QC Inspection Queue', icon: 'pi pi-fw pi-box', routerLink: ['/qc-inspection'], queryParams: { tab: 'inbound-qc' }, command: () => this.wmsService.setQcActiveTab('inbound-qc') },
+                            { label: 'Quarantine & Isolation Zone', icon: 'pi pi-fw pi-exclamation-triangle', routerLink: ['/qc-inspection'], queryParams: { tab: 'quarantine' }, command: () => this.wmsService.setQcActiveTab('quarantine') },
+                            { label: 'Scrap & RTV Disposition', icon: 'pi pi-fw pi-trash', routerLink: ['/qc-inspection'], queryParams: { tab: 'disposition' }, command: () => this.wmsService.setQcActiveTab('disposition') },
+                            { label: 'QC Audit Logs & COA Records', icon: 'pi pi-fw pi-file-edit', routerLink: ['/qc-inspection'], queryParams: { tab: 'audit-logs' }, command: () => this.wmsService.setQcActiveTab('audit-logs') }
                         ]
                     },
                     {
                         label: 'Outbound Pre-Ship QC Audit',
                         icon: 'pi pi-fw pi-shield',
-                        routerLink: ['/outbound-qc'],
                         items: [
                             { label: 'Pre-Pack QC Inspection Queue', icon: 'pi pi-fw pi-check-square', routerLink: ['/outbound-qc'], queryParams: { tab: 'queue' }, command: () => this.wmsService.setOutboundQcActiveTab('queue') },
                             { label: 'Damaged & Quarantined Holds', icon: 'pi pi-fw pi-exclamation-triangle', routerLink: ['/outbound-qc'], queryParams: { tab: 'damage' }, command: () => this.wmsService.setOutboundQcActiveTab('damage') },
@@ -520,10 +541,9 @@ export class AppMenu implements OnInit, OnDestroy {
                     {
                         label: 'Alerts & Escalations',
                         icon: 'pi pi-fw pi-bell',
-                        routerLink: ['/alerts'],
                         items: [
-                            { label: 'Alert Center & SLA Matrix', icon: 'pi pi-fw pi-bell', routerLink: ['/alerts'], command: () => this.wmsService.setAlertsActiveTab('matrix') },
-                            { label: 'In-App Notification Center', icon: 'pi pi-fw pi-envelope', routerLink: ['/alerts'], command: () => this.wmsService.setAlertsActiveTab('in-app-notifications') }
+                            { label: 'Alert Center & SLA Matrix', icon: 'pi pi-fw pi-bell', routerLink: ['/alerts'], queryParams: { tab: 'matrix' }, command: () => this.wmsService.setAlertsActiveTab('matrix') },
+                            { label: 'In-App Notification Center', icon: 'pi pi-fw pi-envelope', routerLink: ['/alerts'], queryParams: { tab: 'in-app-notifications' }, command: () => this.wmsService.setAlertsActiveTab('in-app-notifications') }
                         ]
                     }
                 ]
@@ -532,6 +552,7 @@ export class AppMenu implements OnInit, OnDestroy {
                 label: 'Master Data & Governance',
                 items: [
                     { label: 'Client Companies', icon: 'pi pi-fw pi-building', routerLink: ['/clients'] },
+                    { label: 'Suppliers / Vendors', icon: 'pi pi-fw pi-truck', routerLink: ['/suppliers'] },
                     { label: 'Products / SKU Master', icon: 'pi pi-fw pi-tags', routerLink: ['/sku-master'] },
                     { label: 'Locations Hierarchy', icon: 'pi pi-fw pi-map-marker', routerLink: ['/locations'] },
                     { label: 'Carriers & Drivers', icon: 'pi pi-fw pi-car', routerLink: ['/carriers-drivers'] },
@@ -539,12 +560,11 @@ export class AppMenu implements OnInit, OnDestroy {
                     {
                         label: 'Users, Groups & Role Master (RBAC)',
                         icon: 'pi pi-fw pi-users',
-                        routerLink: ['/users-rbac'],
                         items: [
-                            { label: 'User Management Directory', icon: 'pi pi-fw pi-user', routerLink: ['/users-rbac'], command: () => this.wmsService.setRbacActiveTab('directory') },
-                            { label: 'User Groups & Group-RBAC', icon: 'pi pi-fw pi-users', routerLink: ['/users-rbac'], command: () => this.wmsService.setRbacActiveTab('groups') },
-                            { label: 'Role & Module Matrix', icon: 'pi pi-fw pi-lock', routerLink: ['/users-rbac'], command: () => this.wmsService.setRbacActiveTab('matrix') },
-                            { label: 'Operator Skills & Certifications', icon: 'pi pi-fw pi-id-card', routerLink: ['/users-rbac'], command: () => this.wmsService.setRbacActiveTab('skills') }
+                            { label: 'User Management Directory', icon: 'pi pi-fw pi-user', routerLink: ['/users-rbac'], queryParams: { tab: 'directory' }, command: () => this.wmsService.setRbacActiveTab('directory') },
+                            { label: 'User Groups & Group-RBAC', icon: 'pi pi-fw pi-users', routerLink: ['/users-rbac'], queryParams: { tab: 'groups' }, command: () => this.wmsService.setRbacActiveTab('groups') },
+                            { label: 'Role & Module Matrix', icon: 'pi pi-fw pi-lock', routerLink: ['/users-rbac'], queryParams: { tab: 'matrix' }, command: () => this.wmsService.setRbacActiveTab('matrix') },
+                            { label: 'Operator Skills & Certifications', icon: 'pi pi-fw pi-id-card', routerLink: ['/users-rbac'], queryParams: { tab: 'skills' }, command: () => this.wmsService.setRbacActiveTab('skills') }
                         ]
                     },
                     { label: 'System Configuration', icon: 'pi pi-fw pi-cog', routerLink: ['/system-config'] },
@@ -552,16 +572,15 @@ export class AppMenu implements OnInit, OnDestroy {
                     {
                         label: 'Master Setup Engine',
                         icon: 'pi pi-fw pi-sliders-h',
-                        routerLink: ['/setup-engine'],
                         items: [
-                            { label: 'Warehouse Setup', icon: 'pi pi-fw pi-building', routerLink: ['/setup-engine'], command: () => this.wmsService.setSetupActiveCategory('warehouse') },
-                            { label: 'Material Setup', icon: 'pi pi-fw pi-box', routerLink: ['/setup-engine'], command: () => this.wmsService.setSetupActiveCategory('material') },
-                            { label: 'Device Topology', icon: 'pi pi-fw pi-server', routerLink: ['/setup-engine'], command: () => this.wmsService.setSetupActiveCategory('devices') },
-                            { label: 'Task Management', icon: 'pi pi-fw pi-users', routerLink: ['/setup-engine'], command: () => this.wmsService.setSetupActiveCategory('task') },
-                            { label: 'Compliance Labeling', icon: 'pi pi-fw pi-file', routerLink: ['/setup-engine'], command: () => this.wmsService.setSetupActiveCategory('labeling') },
-                            { label: 'WMS Rules Engine', icon: 'pi pi-fw pi-sliders-h', routerLink: ['/setup-engine'], command: () => this.wmsService.setSetupActiveCategory('rules') },
-                            { label: 'Inbound & Procurement Setup', icon: 'pi pi-fw pi-shopping-cart', routerLink: ['/setup-engine'], command: () => this.wmsService.setSetupActiveCategory('inbound') },
-                            { label: 'Outbound Setup', icon: 'pi pi-fw pi-send', routerLink: ['/setup-engine'], command: () => this.wmsService.setSetupActiveCategory('outbound') }
+                            { label: 'Warehouse Setup', icon: 'pi pi-fw pi-building', routerLink: ['/setup-engine'], queryParams: { tab: 'warehouse' }, command: () => this.wmsService.setSetupActiveCategory('warehouse') },
+                            { label: 'Material Setup', icon: 'pi pi-fw pi-box', routerLink: ['/setup-engine'], queryParams: { tab: 'material' }, command: () => this.wmsService.setSetupActiveCategory('material') },
+                            { label: 'Device Topology', icon: 'pi pi-fw pi-server', routerLink: ['/setup-engine'], queryParams: { tab: 'devices' }, command: () => this.wmsService.setSetupActiveCategory('devices') },
+                            { label: 'Task Management', icon: 'pi pi-fw pi-users', routerLink: ['/setup-engine'], queryParams: { tab: 'task' }, command: () => this.wmsService.setSetupActiveCategory('task') },
+                            { label: 'Compliance Labeling', icon: 'pi pi-fw pi-file', routerLink: ['/setup-engine'], queryParams: { tab: 'labeling' }, command: () => this.wmsService.setSetupActiveCategory('labeling') },
+                            { label: 'WMS Rules Engine', icon: 'pi pi-fw pi-sliders-h', routerLink: ['/setup-engine'], queryParams: { tab: 'rules' }, command: () => this.wmsService.setSetupActiveCategory('rules') },
+                            { label: 'Inbound & Procurement Setup', icon: 'pi pi-fw pi-shopping-cart', routerLink: ['/setup-engine'], queryParams: { tab: 'inbound' }, command: () => this.wmsService.setSetupActiveCategory('inbound') },
+                            { label: 'Outbound Setup', icon: 'pi pi-fw pi-send', routerLink: ['/setup-engine'], queryParams: { tab: 'outbound' }, command: () => this.wmsService.setSetupActiveCategory('outbound') }
                         ]
                     },
                     { label: 'Warehouse Control Board', icon: 'pi pi-fw pi-desktop', routerLink: ['/control-board'] },

@@ -319,6 +319,7 @@ export async function printPalletQrLabel(pallet: {
   const qrPayload = [
     `TYPE:PALLET_SSCC`,
     `SSCC:${sscc.replace(/[\s()]/g, '')}`,
+    `LPN:${pallet.palletLpn || pId}`,
     `PALLET_ID:${pId}`,
     `SKU:${pallet.skuCode || 'SKU-FROZEN-01'}`,
     `CASES:${pallet.caseCount ?? pallet.totalCases ?? 50}`,
@@ -462,5 +463,211 @@ export async function printBoxCartonQrLabel(box: {
 </html>`;
 
   openThermalPrintWindow(html, `Box-${bId}`);
+}
+
+/**
+ * 6. PRINT SKU / ITEM BARCODE LABEL (Formatted for Single-Sheet 3" x 2" / 80mm Thermal Receipt Printers)
+ */
+export async function printSkuBarcodeLabel(sku: {
+  skuCode: string;
+  skuDescription?: string;
+  ean13Barcode?: string;
+  category?: string;
+  clientName?: string;
+  unitWeightKg?: number;
+  tempClass?: string;
+  mrp?: number;
+}): Promise<void> {
+  const barcodeValue = sku.ean13Barcode || sku.skuCode;
+  // Clean direct SKU code payload so any scanner gun or camera reads the exact SKU
+  const qrPayload = sku.skuCode.trim();
+
+  const qrSrc = await generateQrDataUrl(qrPayload);
+
+  const html = `<!doctype html>
+<html>
+<head>
+  <title>SKU Barcode - ${sku.skuCode}</title>
+  <style>
+    @page {
+      size: 3in 2in;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 2in;
+      max-height: 2in;
+      overflow: hidden;
+      background: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .label-card {
+      width: 2.9in;
+      max-width: 2.9in;
+      height: 1.9in;
+      max-height: 1.9in;
+      max-width: 100%;
+      box-sizing: border-box;
+      border: 2px solid #000;
+      border-radius: 4px;
+      padding: 5px 6px;
+      margin: 0.05in auto;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      page-break-before: avoid !important;
+      page-break-after: avoid !important;
+      overflow: hidden;
+      background: #fff;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1.5px solid #000;
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+    }
+    .title {
+      font-size: 7px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      color: #555;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .sku-code {
+      font-family: monospace;
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1.1;
+      color: #000;
+      margin-top: 1px;
+    }
+    .body-section {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .qr-col {
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .qr-img {
+      width: 0.95in;
+      height: 0.95in;
+      display: block;
+      border: 1px solid #ddd;
+      border-radius: 2px;
+    }
+    .qr-sub {
+      font-size: 6.5px;
+      font-weight: bold;
+      color: #555;
+      display: block;
+      margin-top: 1px;
+      line-height: 1;
+    }
+    .details {
+      flex: 1;
+      min-width: 0;
+      font-size: 9px;
+      line-height: 1.25;
+      color: #111;
+    }
+    .sku-desc {
+      font-weight: bold;
+      font-size: 9.5px;
+      color: #000;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 1.7in;
+    }
+    .barcode-display {
+      margin-top: 2px;
+      padding-top: 2px;
+      border-top: 1px dashed #bbb;
+      text-align: center;
+    }
+    .barcode-bars {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      letter-spacing: -1px;
+      line-height: 1;
+      font-weight: bold;
+      color: #000;
+    }
+    .barcode-digits {
+      font-family: monospace;
+      font-size: 8px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      color: #333;
+      line-height: 1;
+    }
+    .footer {
+      border-top: 1px solid #000;
+      padding-top: 2px;
+      font-size: 7px;
+      display: flex;
+      justify-content: space-between;
+      color: #555;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="label-card">
+    <div class="header">
+      <div>
+        <div class="title">WMS PRODUCT SKU BARCODE</div>
+        <div class="sku-code">${sku.skuCode}</div>
+      </div>
+      <div style="text-align: right;">
+        ${sku.tempClass ? `<span style="background:#0284c7; color:#fff; font-size:8px; font-weight:bold; padding:1px 4px; border-radius:2px; text-transform:uppercase;">${sku.tempClass}</span>` : ''}
+      </div>
+    </div>
+    <div class="body-section">
+      <div class="qr-col">
+        <img class="qr-img" src="${qrSrc}" alt="QR" />
+        <span class="qr-sub">SCAN TO PACK</span>
+      </div>
+      <div class="details">
+        <div class="sku-desc" title="${sku.skuDescription || sku.skuCode}">${sku.skuDescription || sku.skuCode}</div>
+        <div style="color:#555; font-size:8px; margin-top:1px;">Client: <b>${sku.clientName || 'Standard Client'}</b></div>
+        <div style="display:flex; gap:6px; font-size:8px; margin-top:1px;">
+          ${sku.unitWeightKg ? `<span>Wt: <b>${sku.unitWeightKg} kg</b></span>` : ''}
+          ${sku.mrp ? `<span>MRP: <b>₹${sku.mrp}</b></span>` : ''}
+        </div>
+        <div class="barcode-display">
+          <div class="barcode-bars">|| | ||||| | || ||||| ||| | |||</div>
+          <div class="barcode-digits">${barcodeValue}</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>CFS Bhiwandi Cold Hub</span>
+      <span>${new Date().toLocaleTimeString()}</span>
+    </div>
+  </div>
+  <script>
+    window.onload = () => {
+      setTimeout(() => {
+        window.print();
+      }, 200);
+    };
+  </script>
+</body>
+</html>`;
+
+  openThermalPrintWindow(html, `SKU-${sku.skuCode}`);
 }
 

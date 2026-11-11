@@ -240,6 +240,7 @@ export class InboundGrnComponent implements OnInit {
   targetTemperatureZone: 'Deep Freeze (-25°C to -18°C)' | 'Chilled (+2°C to +4°C)' | 'Controlled Ambient (+15°C to +25°C)' = 'Deep Freeze (-25°C to -18°C)';
   preAssignedZone = 'Blast Freezer A1';
   putawayStrategyDirective: 'FEFO (First-Expired-First-Out)' | 'FIFO (First-In-First-Out)' | 'Velocity Fast-Pick' = 'FEFO (First-Expired-First-Out)';
+  hasTempLog = true;
 
   palletBreakdown: GrnPalletDetail[] = [];
 
@@ -1006,6 +1007,57 @@ export class InboundGrnComponent implements OnInit {
       return;
     }
 
+
+    // NEG-027 Over-receipt tolerance: +5% tolerance limit
+    const overReceiptItem = selectedRows.find(
+      (r) => r.expectedQty > 0 && r.receivedQty > r.expectedQty * 1.05
+    );
+    if (overReceiptItem) {
+      const overPct = (((overReceiptItem.receivedQty - overReceiptItem.expectedQty) / overReceiptItem.expectedQty) * 100).toFixed(1);
+      const allowOverride = confirm(
+        `🚨 OVER-RECEIPT ALERT (NEG-027): Received quantity (${overReceiptItem.receivedQty}) exceeds PO (${overReceiptItem.expectedQty}) by +${overPct}% (Above +5% tolerance limit).\n\nRequires Shift Supervisor Override to accept. Confirm supervisor override to route to Manager Verification?`
+      );
+      if (!allowOverride) {
+        return;
+      }
+    }
+
+    // NEG-028 Mandatory Lot Number for lot-tracked SKU
+    const missingLotItem = selectedRows.find((r) => {
+      const sku = (this.skus || []).find((s) => s.code === r.skuCode);
+      const isLotTracked = sku ? sku.lotTracked !== false : true;
+      return isLotTracked && (!r.lot || !r.lot.trim());
+    });
+    if (missingLotItem) {
+      alert(`Reject: Cannot confirm GRN. Missing mandatory Lot Number for lot-tracked SKU '${missingLotItem.skuCode}'.`);
+      return;
+    }
+
+    // NEG-031 Mandatory Temperature Log for FROZEN cargo
+    const isFrozen = this.targetTemperatureZone.includes('Freeze') || this.dock.toLowerCase().includes('frozen');
+    if (isFrozen && !this.hasTempLog) {
+      alert("Reject: 'Mandatory Temperature Log missing for FROZEN cargo. GRN cannot be confirmed.'");
+      return;
+    }
+
+    // NEG-030 Check Remaining Shelf Life (RSL) at receipt
+    selectedRows.forEach((r) => {
+      const sku = (this.skus || []).find((s) => s.code === r.skuCode);
+      const minRsl = sku?.minRslAtReceiptPct ?? 75;
+      const shelfDays = sku?.shelfLifeDays ?? 365;
+      if (r.expiry && shelfDays > 0) {
+        const expiryDate = new Date(r.expiry).getTime();
+        const today = new Date().getTime();
+        const diffDays = Math.max(0, (expiryDate - today) / (1000 * 60 * 60 * 24));
+        const rslPct = Math.round((diffDays / shelfDays) * 100);
+        if (rslPct < minRsl) {
+          (r as any).qcStatus = 'Hold';
+          (r as any).qcRemarks = `[AUTO QC-R03 HOLD] RSL ${rslPct}% is below required minimum ${minRsl}%. Cargo quarantined.`;
+        }
+      }
+    });
+    // Validated selected rows at step start
+
     const clientObj = this.clients.find((c) => c.id === this.selectedClient);
     const hasVariance = this.totalReceivedQty !== this.totalExpectedQty;
     const hasDamage = selectedRows.some(r => r.damagedQty && r.damagedQty > 0);
@@ -1208,6 +1260,15 @@ export class InboundGrnComponent implements OnInit {
 
   onSubmitIndividualQc(): void {
     if (!this.selectedGrnForQc) return;
+
+    // NEG-032 Mandatory Reason Code for QC Rejected items
+    const rejectedWithoutReason = this.qcLineItems.find(
+      (row) => (row.qcStatus === 'Failed' || (row.qcStatus as string) === 'Rejected') && (!row.qcRemarks || !row.qcRemarks.trim())
+    );
+    if (rejectedWithoutReason) {
+      alert(`Reject action: Mandatory reason code is required for rejected SKU '${rejectedWithoutReason.skuCode}'.`);
+      return;
+    }
 
     const updatedItems: GrnLineItem[] = this.qcLineItems.map((row) => ({
       id: row.id,

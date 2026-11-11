@@ -156,7 +156,18 @@ public class Supplier : AuditableEntity
     public string Id { get; set; } = string.Empty;
     public string SupplierCode { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string? Gstin { get; set; }
+    public string? State { get; set; }
+    public string? City { get; set; }
+    public string? Pincode { get; set; }
+    public string? ClientId { get; set; }
+    public string? ClientName { get; set; }
+    public string AsnChannel { get; set; } = "EDI 856";
+    public string VendorRating { get; set; } = "A";
+    public double OtifPctLast90d { get; set; } = 100.0;
+    public string Status { get; set; } = "Active";
     public string? ContactEmail { get; set; }
+    public string? Phone { get; set; }
 }
 
 public class SkuItem : AuditableEntity
@@ -281,6 +292,9 @@ public class FuaItem : AuditableEntity
     public string? GrnLineId { get; set; }
     public string? AssignedEquipmentId { get; set; }
     public string? BinAddress { get; set; }
+    public string SubinventoryCode { get; set; } = "STORAGE";
+    public string? LocatorId { get; set; }
+    public bool IsLocatorControlled { get; set; } = true;
 
     // Unit Dimensions & Cost attributes
     [JsonPropertyName("unit_cost")]
@@ -464,6 +478,8 @@ public class PutawayTask : AuditableEntity
     public string Status { get; set; } = "Pending";
     public string Site { get; set; } = string.Empty;
     public bool TempCompatible { get; set; }
+    public string TaskType { get; set; } = "INBOUND_PUTAWAY"; // "INBOUND_PUTAWAY" or "OUTBOUND_STAGING"
+    public string? SourceLocation { get; set; } = "PACK-BENCH-01";
 }
 
 public class DispatchItem : AuditableEntity
@@ -486,6 +502,34 @@ public class DispatchItem : AuditableEntity
     public string Site { get; set; } = string.Empty;
     public bool VideoVerified { get; set; }
     public bool SealConfirmed { get; set; }
+
+    // --- 30-Column Standard Dispatch Load Specification ---
+    public string? DispatchId { get; set; }
+    public string? DispatchDate { get; set; }
+    public string? WarehouseCode { get; set; }
+    public string? SoNumbers { get; set; }
+    public string? CustomerIds { get; set; }
+    public string? TransporterId { get; set; }
+    public string? TransporterName { get; set; }
+    public string? VehicleNo { get; set; }
+    public string? DriverId { get; set; }
+    public int? PalletsManifest { get; set; }
+    public int? PalletsLoaded { get; set; }
+    public double? LoadWeightKg { get; set; }
+    public double? VehicleCapacityKg { get; set; }
+    public double? WeightUtilisationPct { get; set; }
+    public decimal? InvoiceValueInr { get; set; }
+    public string? ConsignorState { get; set; }
+    public string? ConsigneeState { get; set; }
+    public string? SupplyType { get; set; }
+    public string? EwbRequired { get; set; } = "Y";
+    public string? EwbNo { get; set; }
+    public string? EwbValidUntil { get; set; }
+    public double? DistanceKm { get; set; }
+    public string? SealNo { get; set; }
+    public string? LoadingVideoUri { get; set; }
+    public string? LoadVerification { get; set; }
+    public string? GateOutTime { get; set; }
 }
 
 public class CalendarTask : AuditableEntity
@@ -560,6 +604,9 @@ public class OrderItem : AuditableEntity
     public double TotalAllocatedQty { get; set; }
     public double TotalPickedQty { get; set; }
     public double TotalShippedQty { get; set; }
+    public bool AllowPartialDelivery { get; set; } = true;
+    public string DeliverySplitStatus { get; set; } = "SINGLE"; // SINGLE, PARTIALLY_DELIVERED, SPLIT_ACTIVE
+    public int DeliveryCount { get; set; } = 1;
     public List<OrderLine> Lines { get; set; } = new();
 }
 
@@ -582,6 +629,12 @@ public class OrderLine : AuditableEntity
     public string Site { get; set; } = "CFS Bhiwandi";
     public string? ShipSetCode { get; set; }
     public bool IsShipSetRequired { get; set; } = false;
+    public string? DeliveryId { get; set; }
+    public int DeliverySequence { get; set; } = 1;
+    public double AvailableWarehouseQty { get; set; } = 0;
+    public double ShortageQty { get; set; } = 0;
+    public string StockAvailabilityStatus { get; set; } = "IN_STOCK"; // IN_STOCK, PARTIAL, OUT_OF_STOCK
+    public string? ParentLineId { get; set; }
 }
 
 public class WmsSoftAllocation
@@ -660,6 +713,26 @@ public class PickTask : AuditableEntity
     public string? PrePackQcDamageReason { get; set; }
     public double? PrePackQcDamagedQty { get; set; }
     public string? PrePackQcRemarks { get; set; }
+
+    // --- 22-Column Standard Warehouse Specification: 8 Missing Fields ---
+    public string? LotNo { get; set; }
+    public string? ExpiryDate { get; set; }
+    public string? WarehouseCode { get; set; }
+    public string? Uom { get; set; } = "EA";
+    public string? SerialCapture { get; set; } = "N";
+    public string? PickMethod { get; set; } = "RF Scanner";
+    public string? StartTime { get; set; }
+    public string? EndTime { get; set; }
+
+    // --- 22-Column Specification: Aliases & Alternative Property Names ---
+    public string? PickTaskId { get; set; }
+    public string? SoNo { get; set; }
+    public string? SoLine { get; set; }
+    public string? FuaCode { get; set; }
+    public string? FromBin { get; set; }
+    public double? QtyToPick { get; set; }
+    public double? QtyPicked { get; set; }
+    public string? Operator { get; set; }
 }
 
 [Table("WmsWaveTemplates")]
@@ -700,6 +773,18 @@ public class WmsDelivery : AuditableEntity
     public double TotalWeightKg { get; set; }
     public double TotalVolumeM3 { get; set; }
     public string? TripId { get; set; }
+    public string? OrderId { get; set; }
+    public int DeliverySequence { get; set; } = 1;
+    public string DeliveryType { get; set; } = "STANDARD"; // STANDARD, PARTIAL_INITIAL, BACKORDER_REMAINDER
+    public bool IsBackorderDelivery { get; set; } = false;
+    public string? LinkedInboundPoNumber { get; set; }
+    public string? HoldReason { get; set; }
+    public double FreightAmount { get; set; } = 0.0;
+    public double PlannedFreightAmount { get; set; } = 0.0;
+    public double ActualGrossWeightKg { get; set; } = 0.0;
+    public string? BolNumber { get; set; }
+    public bool InterfacedToAr { get; set; } = false;
+    public string? ArInvoiceStatus { get; set; } = "NOT_INTERFACED";
 }
 
 [Table("WmsPickSlips")]
@@ -1309,6 +1394,19 @@ public class EquipmentItem : AuditableEntity
     public double? OperatingTempMax { get; set; }
     public string? EquipmentCode { get; set; }
     public string? EquipmentType { get; set; }
+
+    // Telematics, Power & Predictive Maintenance Fleet Tracking Fields
+    public string? MakeModel { get; set; }
+    public string? WarehouseCode { get; set; } = "WH-BHW";
+    public double? EngineHours { get; set; }
+    public int? ServiceIntervalHrs { get; set; }
+    public string? LastServiceDate { get; set; }
+    public int? HoursToNextService { get; set; }
+    public int? VoltageV { get; set; }
+    public string? PowerSource { get; set; }
+    public int? BatteryPct { get; set; }
+    public string? TelematicsId { get; set; }
+    public string? BleTag { get; set; }
 }
 
 public class LocationNode : AuditableEntity
@@ -1358,7 +1456,7 @@ public class WarehouseOrganization : AuditableEntity
     public string LpnPrefix { get; set; } = "LPN-BHW";
     public string LocatorControl { get; set; } = "Prespecified";
     public string WmsEnabled { get; set; } = "Yes";
-    public string EnableCartonization { get; set; } = "Controlled at Subinventory"; // "Controlled at Subinventory", "Globally Enabled", "Disabled"
+    public bool EnableCartonization { get; set; } = true;
     public string CompanyId { get; set; } = "COMP-1000";
     public string BusinessUnitId { get; set; } = "BU-100";
     public string ParentWarehouseId { get; set; } = "WH-MAIN-01";
@@ -1375,6 +1473,10 @@ public class Subinventory : AuditableEntity
     public string Type { get; set; } = "Storage";
     public string DefaultCostGroup { get; set; } = "COLD-STD";
     public string LocatorControlled { get; set; } = "Yes";
+    public string LocatorControlType { get; set; } = "PRESPECIFIED"; // NONE, PRESPECIFIED, DYNAMIC, ITEM_LEVEL
+    public string? DefaultLocatorId { get; set; }
+    public bool AllowNegativeBalance { get; set; } = false;
+    public int? PickingOrder { get; set; }
     public bool EnableCartonization { get; set; } = true;
     public string? Status { get; set; } = "Active";
 }
@@ -1467,6 +1569,7 @@ public class StockLocator : AuditableEntity
 {
     public string Id { get; set; } = string.Empty;
     public string? RackLayerId { get; set; }
+    public string? SubinventoryId { get; set; }
     public string? Code { get; set; }
     public string? Subinventory { get; set; }
 
@@ -1489,6 +1592,24 @@ public class StockLocator : AuditableEntity
 
     [JsonPropertyName("max_weight_kg")]
     public decimal? MaxWeightKgVal { get; set; } = 1000.0m;
+
+    [JsonPropertyName("coord_x")]
+    public double CoordX { get; set; } = 0.0;
+
+    [JsonPropertyName("coord_y")]
+    public double CoordY { get; set; } = 0.0;
+
+    [JsonPropertyName("coord_z")]
+    public double CoordZ { get; set; } = 0.0;
+
+    [JsonPropertyName("locator_type")]
+    public string LocatorType { get; set; } = "STANDARD_RACK"; // FLOOR_STORAGE, HIGH_RACK, DOCK_DOOR, STAGING_LANE
+
+    [JsonPropertyName("picking_order")]
+    public int PickingOrder { get; set; } = 10;
+
+    [JsonPropertyName("dropping_order")]
+    public int DroppingOrder { get; set; } = 10;
 }
 
 public class LocationHierarchyRecord : AuditableEntity
@@ -1558,6 +1679,10 @@ public class TransportCompany : AuditableEntity
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Gstin { get; set; } = string.Empty;
+    public string State { get; set; } = string.Empty;
+    public string ServiceType { get; set; } = string.Empty;
+    public string CargoTransportType { get; set; } = string.Empty;
+    public string ApiIntegration { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public string Status { get; set; } = "Active";
     public string? CarrierCode { get; set; }
@@ -1571,6 +1696,10 @@ public class DriverItem : AuditableEntity
     public string License { get; set; } = string.Empty;
     public string TransportCompanyId { get; set; } = string.Empty;
     public string TransportCompanyName { get; set; } = string.Empty;
+    public string LicenseExpiry { get; set; } = string.Empty;
+    public string HazmatEndorsement { get; set; } = "N";
+    public string Mobile { get; set; } = string.Empty;
+    public string DriverAppEnabled { get; set; } = "Y";
     public string Status { get; set; } = "Active";
 }
 
@@ -1764,6 +1893,27 @@ public class UserSkillMapping : AuditableEntity
     public string ExpiryDate { get; set; } = string.Empty;
     public string CertifiedBy { get; set; } = string.Empty;
     public string CertificationStatus { get; set; } = "Active";
+}
+
+public class EmployeeSkillItem : AuditableEntity
+{
+    public string Id { get; set; } = string.Empty; // Employee_ID (e.g. EMP001)
+    public string Name { get; set; } = string.Empty;
+    public string EmploymentType { get; set; } = "Direct";
+    public string? AgencyName { get; set; }
+    public string HomeSite { get; set; } = "WH-BHW";
+    public string Shift { get; set; } = "A";
+    public string SkillTags { get; set; } = string.Empty;
+    public string RfidBadge { get; set; } = string.Empty;
+    public string WearableId { get; set; } = string.Empty;
+    public string BleTag { get; set; } = string.Empty;
+    public string ForkliftCertExpiry { get; set; } = "N/A";
+    public string ColdChainCertExpiry { get; set; } = "N/A";
+    public string HazmatCertExpiry { get; set; } = "N/A";
+    public string MedicalFitnessExpiry { get; set; } = "N/A";
+    public string CertificationAlert { get; set; } = "OK";
+    public decimal HourlyCostInr { get; set; }
+    public string Status { get; set; } = "Active";
 }
 
 public class WarehouseGate : AuditableEntity
@@ -2049,4 +2199,117 @@ public class MobilePackingResponseDto
     public DateTime Timestamp { get; set; } = DateTime.UtcNow;
     public List<string> GeneratedContainers { get; set; } = new();
 }
+
+[Table("WmsTransactionReasons")]
+public class WmsTransactionReason : AuditableEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    public string ReasonCode { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string ReasonType { get; set; } = "SHIPPING_EXCEPTION"; // SHIPPING_EXCEPTION, PICKING_SHORTAGE, RECEIVING_DISCREPANCY, CYCLE_COUNT
+    public string SystemAction { get; set; } = "NONE"; // NONE, SPLIT_DELIVERY, MOVE_TO_QUARANTINE, TRIGGER_CYCLE_COUNT, LOCK_LPN
+    public string? TargetMaterialStatus { get; set; } // DAMAGED_HOLD, QUARANTINE, RE_INSPECT
+    public bool IsMobileEnabled { get; set; } = true;
+    public bool IsActive { get; set; } = true;
+}
+
+[Table("WmsRaInterfaceLines")]
+public class WmsRaInterfaceLine : AuditableEntity
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    public string InterfaceLineId { get; set; } = string.Empty; // INT-XXXX
+    public string SalesOrderNumber { get; set; } = string.Empty;
+    public string DeliveryId { get; set; } = string.Empty;
+    public string DeliveryNumber { get; set; } = string.Empty;
+    public string LineType { get; set; } = "LINE"; // LINE or FREIGHT
+    public string? SkuCode { get; set; }
+    public string? Description { get; set; }
+    public double Quantity { get; set; }
+    public double UnitPrice { get; set; }
+    public double LineAmount { get; set; }
+    public double GrossWeightKg { get; set; }
+    public string? FreightCarrier { get; set; }
+    public string? WaybillBolNumber { get; set; }
+    public string Status { get; set; } = "AWAITING_TRANSFER"; // AWAITING_TRANSFER, INTERFACED, VALIDATION_ERROR, BILLED
+    public string? RejectionReason { get; set; }
+    public string? ArInvoiceNumber { get; set; }
+    public string? InterfacedAt { get; set; }
+    public string? Site { get; set; } = "CFS Bhiwandi";
+}
+
+public class EzShipRequestDto
+{
+    public string DeliveryOrTripId { get; set; } = string.Empty;
+    public string? DockDoor { get; set; }
+    public string? VehicleNumber { get; set; }
+    public string? DriverName { get; set; }
+    public string? Carrier { get; set; }
+    public string? OperatorName { get; set; } = "EZ-SHIP-OPERATOR";
+    public string Site { get; set; } = "CFS Bhiwandi";
+}
+
+public class ShortShipRequestDto
+{
+    public string DeliveryId { get; set; } = string.Empty;
+    public List<string> LoadedPalletLpns { get; set; } = new();
+    public string ReasonCode { get; set; } = "TRUCK_FULL";
+    public string? Remarks { get; set; }
+    public bool LeaveStagedInLane { get; set; } = true; // true = Option A (Pallets stay in Staging Lane), false = Option B (Return to Bulk Storage)
+    public string? VehicleNumber { get; set; }
+    public string? DriverName { get; set; }
+    public string? Carrier { get; set; }
+    public string? DockDoor { get; set; }
+    public string OperatorName { get; set; } = "DOCK-SUPERVISOR";
+}
+
+public class ShortShipResultDto
+{
+    public bool Success { get; set; } = true;
+    public string Message { get; set; } = string.Empty;
+    public string ShippedDeliveryNumber { get; set; } = string.Empty;
+    public string BackorderDeliveryNumber { get; set; } = string.Empty;
+    public double ShippedUnits { get; set; }
+    public double BackorderedUnits { get; set; }
+    public double ActualShippedWeightKg { get; set; }
+    public double PlannedFreightAmount { get; set; }
+    public double RecalculatedFreightAmount { get; set; }
+    public string BolNumber { get; set; } = string.Empty;
+    public string OptionTaken { get; set; } = "OPTION_A_REMAIN_IN_LANE"; // OPTION_A_REMAIN_IN_LANE or OPTION_B_RETURN_TO_STORAGE
+    public string? ReturnPutawayTaskId { get; set; }
+}
+
+public class DockLpnDamageRequestDto
+{
+    public string PalletLpn { get; set; } = string.Empty;
+    public string? DeliveryId { get; set; }
+    public string ReasonCode { get; set; } = "BOX_DAMAGED";
+    public string QuarantineLocator { get; set; } = "QUAR-01";
+    public string? Remarks { get; set; }
+    public string OperatorName { get; set; } = "DOCK-LEAD";
+    public string Site { get; set; } = "CFS Bhiwandi";
+}
+
+public class LpnDamageResultDto
+{
+    public bool Success { get; set; } = true;
+    public string Message { get; set; } = string.Empty;
+    public string PalletLpn { get; set; } = string.Empty;
+    public string PreviousLocation { get; set; } = string.Empty;
+    public string QuarantineLocation { get; set; } = "QUAR-01";
+    public string MaterialStatus { get; set; } = "DAMAGED_HOLD";
+    public string SystemActionExecuted { get; set; } = "MOVE_TO_QUARANTINE";
+    public string TransactionId { get; set; } = string.Empty;
+}
+
+public class AutoInvoiceBatchResultDto
+{
+    public int ProcessedCount { get; set; }
+    public int SucceededCount { get; set; }
+    public int FailedCount { get; set; }
+    public double TotalInvoicedAmount { get; set; }
+    public List<string> GeneratedInvoiceNumbers { get; set; } = new();
+    public List<string> ValidationErrors { get; set; } = new();
+    public string Message { get; set; } = string.Empty;
+}
+
 

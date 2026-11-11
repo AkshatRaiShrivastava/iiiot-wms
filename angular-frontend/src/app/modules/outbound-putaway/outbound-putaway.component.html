@@ -1,0 +1,573 @@
+<div class="p-5 space-y-6 bg-slate-50/50 min-h-screen">
+  <!-- Top Banner / Header -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+    <div>
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center font-bold text-2xl shadow-inner">
+          <i class="pi pi-send text-xl text-orange-600"></i>
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Outbound Putaway & Staging Transfer</h1>
+          <p class="text-sm text-slate-500 font-medium">
+            Post-Packing Carton & LPN Transfer from Pack Bench to Dock Staging Lanes
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 flex-wrap">
+      <p-tag
+        severity="success"
+        value="Dock Staging Lanes Active"
+        icon="pi pi-check-circle"
+        [rounded]="true"
+      ></p-tag>
+      <button
+        pButton
+        label="Refresh Tasks"
+        icon="pi pi-refresh"
+        class="p-button-outlined p-button-sm p-button-secondary text-xs font-semibold"
+        (click)="refreshData()"
+      ></button>
+    </div>
+  </div>
+
+  <!-- KPI Scorecard in One Unified Horizontal Row -->
+  <div class="grid grid-cols-4 gap-4 w-full" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%;">
+    <!-- Card 1: Awaiting Staging Drop -->
+    <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200 hover:shadow-sm transition-all flex flex-col justify-between min-w-0">
+      <div class="flex items-center justify-between text-slate-500 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+        <span>Awaiting Staging Drop</span>
+        <i class="pi pi-box text-amber-500 text-base"></i>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-2xl font-black text-slate-900">{{ pendingCount }}</span>
+        <span class="text-xs text-amber-600 font-semibold font-mono">Cartons / LPNs</span>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-1.5 flex items-center gap-1">
+        <i class="pi pi-map-marker text-[9px] text-amber-500"></i>
+        Ready at Pack Bench #01
+      </p>
+    </div>
+
+    <!-- Card 2: Staged at Dock -->
+    <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200 hover:shadow-sm transition-all flex flex-col justify-between min-w-0">
+      <div class="flex items-center justify-between text-slate-500 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+        <span>Staged at Dock</span>
+        <i class="pi pi-check-circle text-emerald-500 text-base"></i>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-2xl font-black text-emerald-600">{{ completedCount }}</span>
+        <span class="text-xs text-emerald-600 font-semibold font-mono">Transferred</span>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-1.5 flex items-center gap-1">
+        <i class="pi pi-truck text-[9px] text-emerald-500"></i>
+        Ready for Trailer Loading
+      </p>
+    </div>
+
+    <!-- Card 3: Target Staging Bays -->
+    <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200 hover:shadow-sm transition-all flex flex-col justify-between min-w-0">
+      <div class="flex items-center justify-between text-slate-500 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+        <span>Target Staging Bays</span>
+        <i class="pi pi-th-large text-blue-500 text-base"></i>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span class="text-xl font-black text-blue-600">STAGE-01..04</span>
+          <p class="text-[10px] text-slate-400 mt-0.5">CFS Bhiwandi Dock</p>
+        </div>
+        <button
+          pButton
+          label="QR"
+          icon="pi pi-qrcode"
+          class="p-button-xs p-button-outlined p-button-info text-xs font-bold"
+          pTooltip="View & Print Staging Bay Physical QR Placards"
+          (click)="openPlacardsModal()"
+        ></button>
+      </div>
+      <p class="text-[10px] text-slate-400 mt-1">4 Active Staging Bays</p>
+    </div>
+
+    <!-- Card 4: Assigned Equipment -->
+    <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200 hover:shadow-sm transition-all flex flex-col justify-between min-w-0">
+      <div class="flex items-center justify-between text-slate-500 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+        <span>Assigned Equipment</span>
+        <i class="pi pi-cog text-purple-500 text-base"></i>
+      </div>
+      <div class="mt-0.5">
+        <select
+          [(ngModel)]="selectedEquipment"
+          class="w-full text-xs font-semibold p-1.5 border border-slate-300 rounded-lg bg-slate-50 focus:ring-1 focus:ring-orange-500 focus:outline-none"
+        >
+          <option *ngFor="let eq of equipmentList" [value]="eq">{{ eq }}</option>
+        </select>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
+        <i class="pi pi-user text-[9px] text-purple-500"></i>
+        Active Mover Unit
+      </p>
+    </div>
+  </div>
+
+  <!-- Main Section: Left = Mobile RF Terminal / Scanner, Right = Outbound Staging Task Register -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- LEFT: Handheld Mobile RF Terminal (5 cols) with Tailwind Gradients & PrimeNG -->
+    <div class="lg:col-span-5">
+      <div class="bg-gradient-to-br from-slate-900 via-slate-850 to-slate-950 text-white p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col h-full justify-between">
+        <div>
+          <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="text-xs font-mono font-bold tracking-widest text-emerald-400 uppercase">MOBILE RF GUN TERMINAL</span>
+            </div>
+            <p-tag [value]="currentSite" severity="secondary" styleClass="text-[10px] font-mono"></p-tag>
+          </div>
+
+          <!-- Active Task Summary Card -->
+          <div *ngIf="activeTask" class="bg-slate-800/80 rounded-xl p-4 border border-slate-700/80 mb-5 shadow-inner">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+              <span class="font-semibold tracking-wider text-[11px] uppercase">Active Putaway Mission</span>
+              <span class="px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 font-mono text-xs font-bold border border-orange-500/30">
+                {{ activeTask.id }}
+              </span>
+            </div>
+            <div class="text-base font-bold text-white tracking-wide font-mono mb-1">
+              {{ activeTask.fuaCode }}
+            </div>
+            <div class="text-xs text-slate-300 mb-3">
+              {{ activeTask.skuDescription }}
+            </div>
+
+            <!-- Route Flow Pill -->
+            <div class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-lg border border-slate-800 text-center font-mono">
+              <div class="border-r border-slate-800 pr-2">
+                <span class="text-[10px] text-slate-500 block uppercase font-sans">Pick-Up From</span>
+                <span class="text-xs font-bold text-amber-400">{{ activeTask.sourceLocation || 'PACK-BENCH-01' }}</span>
+              </div>
+              <div class="pl-2">
+                <span class="text-[10px] text-slate-500 block uppercase font-sans">Deliver Drop-Off</span>
+                <span class="text-xs font-bold text-emerald-400">{{ activeTask.directedBin }}</span>
+              </div>
+            </div>
+
+            <!-- Quick Print LPN Barcode Action -->
+            <div class="mt-3 pt-3 border-t border-slate-700/60 flex items-center justify-between">
+              <span class="text-[11px] text-slate-400 font-sans">Carton Staging Label:</span>
+              <button
+                pButton
+                label="Print LPN Label"
+                icon="pi pi-print"
+                class="p-button-xs p-button-outlined p-button-warning text-xs font-bold"
+                pTooltip="Print physical barcode & QR label for this LPN"
+                (click)="printTaskLabel(activeTask)"
+              ></button>
+            </div>
+          </div>
+
+          <div *ngIf="!activeTask" class="bg-slate-900/60 rounded-xl p-6 border border-slate-800 text-center mb-5">
+            <i class="pi pi-inbox text-slate-600 text-3xl mb-2 block"></i>
+            <p class="text-sm text-slate-400">All outbound cartons have been safely placed in staging bays.</p>
+          </div>
+
+          <!-- RF Step 1: Scan Carton Barcode -->
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <span>Step 1: Scan Packed Carton Barcode / QR</span>
+                <span *ngIf="scannedCartonLpn" class="text-emerald-400 font-bold flex items-center gap-1">
+                  <i class="pi pi-check text-xs"></i> SCANNED
+                </span>
+              </label>
+              <div class="flex gap-2 items-center">
+                <input
+                  pInputText
+                  type="text"
+                  [(ngModel)]="scannedCartonLpn"
+                  (keyup.enter)="handleCartonScan()"
+                  placeholder="Scan or type Carton LPN (e.g. LPN-BULK-...)"
+                  class="flex-1 bg-slate-900 border-slate-700 text-white text-sm font-mono focus:border-orange-500 p-2.5 rounded-lg"
+                />
+                <button
+                  *ngIf="activeTask"
+                  pButton
+                  icon="pi pi-print"
+                  class="p-button-sm p-button-outlined p-button-secondary p-2.5"
+                  pTooltip="Print LPN Label"
+                  (click)="printTaskLabel(activeTask)"
+                ></button>
+                <app-qr-scanner
+                  [buttonOnly]="true"
+                  tooltip="Camera Scan Carton Barcode / QR"
+                  (scanDetected)="handleCartonScan($event)"
+                ></app-qr-scanner>
+                <button
+                  pButton
+                  label="Scan"
+                  icon="pi pi-check"
+                  class="p-button-sm p-button-warning text-xs font-bold p-2.5"
+                  (click)="handleCartonScan()"
+                ></button>
+              </div>
+            </div>
+
+            <!-- RF Step 2: Scan Staging Lane Barcode -->
+            <div>
+              <label class="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <span>Step 2: Scan Destination Staging Bay</span>
+                <span class="text-slate-400 text-[11px] font-mono">Expected: {{ activeTask?.directedBin || 'STAGE-LANE-01' }}</span>
+              </label>
+              <div class="flex gap-2 items-center">
+                <input
+                  pInputText
+                  type="text"
+                  [(ngModel)]="scannedStageLane"
+                  (keyup.enter)="handleStageLaneScan()"
+                  placeholder="Scan Staging Bay (e.g. STAGE-LANE-01)"
+                  class="flex-1 bg-slate-900 border-slate-700 text-white text-sm font-mono focus:border-emerald-500 p-2.5 rounded-lg"
+                />
+                <app-qr-scanner
+                  [buttonOnly]="true"
+                  tooltip="Camera Scan Staging Bay QR / Barcode"
+                  (scanDetected)="handleStageLaneScan($event)"
+                ></app-qr-scanner>
+                <button
+                  pButton
+                  label="Drop"
+                  icon="pi pi-arrow-down"
+                  class="p-button-sm p-button-success text-xs font-bold p-2.5"
+                  (click)="handleStageLaneScan()"
+                ></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feedback Status Banner using PrimeNG Severity Styling -->
+          <div
+            *ngIf="scanFeedback.message"
+            class="mt-4 p-3 rounded-xl text-xs font-mono flex items-center gap-2 border"
+            [ngClass]="{
+              'bg-emerald-950/80 text-emerald-300 border-emerald-800': scanFeedback.type === 'success',
+              'bg-rose-950/80 text-rose-300 border-rose-800': scanFeedback.type === 'error',
+              'bg-amber-950/80 text-amber-300 border-amber-800': scanFeedback.type === 'warning',
+              'bg-slate-900 text-slate-300 border-slate-800': scanFeedback.type === 'none'
+            }"
+          >
+            <i
+              class="pi"
+              [ngClass]="{
+                'pi-check-circle text-emerald-400': scanFeedback.type === 'success',
+                'pi-times-circle text-rose-400': scanFeedback.type === 'error',
+                'pi-exclamation-triangle text-amber-400': scanFeedback.type === 'warning',
+                'pi-info-circle text-slate-400': scanFeedback.type === 'none'
+              }"
+            ></i>
+            <span>{{ scanFeedback.message }}</span>
+          </div>
+        </div>
+
+        <!-- Terminal Actions -->
+        <div class="pt-6 border-t border-slate-800/80 flex items-center justify-between gap-2 mt-6">
+          <button
+            pButton
+            label="Location Override"
+            icon="pi pi-exclamation-triangle"
+            class="p-button-sm p-button-outlined p-button-warning text-xs font-bold"
+            [disabled]="!activeTask"
+            (click)="openOverrideDialog()"
+          ></button>
+
+          <button
+            pButton
+            label="One-Touch Drop Staging"
+            icon="pi pi-check-circle"
+            class="p-button-sm p-button-success text-xs font-bold shadow-md"
+            [disabled]="!activeTask"
+            (click)="completePutawayToStaging(activeTask!, activeTask!.directedBin)"
+          ></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Outbound Putaway Tasks Table Register (7 cols) using PrimeNG p-table & Tailwind -->
+    <div class="lg:col-span-7 space-y-4">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <!-- Table Toolbar -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="text-base font-bold text-slate-900">Outbound Staging Queue</span>
+            <p-badge [value]="filteredTasks.length.toString()" severity="secondary"></p-badge>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <!-- Status Filter Segmented Buttons with Tailwind -->
+            <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 text-xs font-semibold">
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-md transition-colors"
+                [ngClass]="statusFilter === 'Pending' ? 'bg-white shadow text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-900'"
+                (click)="statusFilter = 'Pending'"
+              >
+                Pending ({{ pendingCount }})
+              </button>
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-md transition-colors"
+                [ngClass]="statusFilter === 'Confirmed' ? 'bg-white shadow text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-900'"
+                (click)="statusFilter = 'Confirmed'"
+              >
+                Staged ({{ completedCount }})
+              </button>
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-md transition-colors"
+                [ngClass]="statusFilter === 'ALL' ? 'bg-white shadow text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-900'"
+                (click)="statusFilter = 'ALL'"
+              >
+                All
+              </button>
+            </div>
+
+            <!-- Search input -->
+            <span class="relative">
+              <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input
+                pInputText
+                type="text"
+                [(ngModel)]="searchQuery"
+                placeholder="Search carton/LPN..."
+                class="pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none w-36 sm:w-48"
+              />
+            </span>
+          </div>
+        </div>
+
+        <!-- PrimeNG p-table with Tailwind Striping & Hover -->
+        <p-table
+          [value]="filteredTasks"
+          [paginator]="true"
+          [rows]="8"
+          [rowsPerPageOptions]="[8, 15, 25]"
+          styleClass="p-datatable-sm"
+          responsiveLayout="scroll"
+        >
+          <ng-template pTemplate="header">
+            <tr class="text-xs uppercase text-slate-500 bg-slate-50/80 border-b border-slate-200 font-semibold tracking-wider">
+              <th class="py-3 px-3">Task ID & Carton</th>
+              <th class="py-3 px-3">Source → Destination</th>
+              <th class="py-3 px-3">Items / Wt</th>
+              <th class="py-3 px-3">Status</th>
+              <th class="py-3 px-3 text-right">Actions</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-task>
+            <tr
+              class="text-xs border-b border-slate-100 hover:bg-orange-50/40 cursor-pointer transition-colors"
+              [ngClass]="{ 'bg-orange-50/70 font-semibold': activeTask?.id === task.id }"
+              (click)="selectTask(task)"
+            >
+              <td class="py-2.5 px-3">
+                <div class="font-bold text-slate-900 font-mono">{{ task.fuaCode }}</div>
+                <div class="text-[11px] text-slate-500 font-mono">{{ task.id }}</div>
+              </td>
+              <td class="py-2.5 px-3">
+                <div class="flex items-center gap-1.5 font-mono">
+                  <span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded text-[11px] border border-amber-200 font-medium">
+                    {{ task.sourceLocation || 'PACK-BENCH-01' }}
+                  </span>
+                  <i class="pi pi-arrow-right text-[10px] text-slate-400"></i>
+                  <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[11px] font-bold border border-emerald-200">
+                    {{ task.actualBin || task.directedBin }}
+                  </span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">{{ task.zone }}</div>
+              </td>
+              <td class="py-2.5 px-3">
+                <div class="text-slate-800 font-medium">{{ task.skuDescription }}</div>
+                <div class="text-[11px] text-slate-500">{{ task.qty }} {{ task.uom }}</div>
+              </td>
+              <td class="py-2.5 px-3">
+                <p-tag
+                  [value]="task.status"
+                  [severity]="task.status === 'Confirmed' ? 'success' : (task.status === 'Pending' ? 'warn' : 'info')"
+                  styleClass="text-[10px] font-bold uppercase tracking-wider"
+                ></p-tag>
+              </td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                <div class="flex items-center justify-end gap-1">
+                  <button
+                    pButton
+                    icon="pi pi-print"
+                    class="p-button-text p-button-sm text-slate-500 hover:text-slate-800"
+                    pTooltip="Print Staging LPN Label"
+                    (click)="$event.stopPropagation(); printTaskLabel(task)"
+                  ></button>
+                  <button
+                    *ngIf="task.status !== 'Confirmed'"
+                    pButton
+                    label="Drop"
+                    icon="pi pi-check"
+                    class="p-button-sm p-button-success text-xs font-bold"
+                    (click)="$event.stopPropagation(); completePutawayToStaging(task, task.directedBin)"
+                  ></button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="5" class="text-center py-8 text-slate-400 text-xs">
+                <i class="pi pi-info-circle text-slate-400 text-lg mb-1 block"></i>
+                No outbound staging tasks found matching criteria.
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <!-- Quick Link to Stage 7 Trailer Loading with Tailwind & PrimeNG Styling -->
+      <div class="bg-gradient-to-r from-orange-50 via-amber-50 to-orange-100/60 p-4 rounded-2xl border border-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center font-bold shadow-sm">
+            <i class="pi pi-truck text-lg"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-bold text-orange-950">Next: Stage 7 - Trailer Dispatch Loading</h4>
+            <p class="text-xs text-orange-800">
+              Once cartons are confirmed in staging lanes, proceed to assign trailers and execute security gate checkout.
+            </p>
+          </div>
+        </div>
+        <a
+          routerLink="/dispatch-yard"
+          [queryParams]="{ tab: 'staging' }"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-sm transition-all whitespace-nowrap"
+        >
+          <span>Open Trailer Loading</span>
+          <i class="pi pi-arrow-right text-xs"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Override Destination Dialog with PrimeNG p-dialog -->
+  <p-dialog
+    [(visible)]="showOverrideModal"
+    header="Override Directed Staging Lane"
+    [modal]="true"
+    [style]="{ width: '440px', maxWidth: '90vw' }"
+  >
+    <div class="space-y-4 pt-2">
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Carton LPN</label>
+        <input
+          pInputText
+          type="text"
+          [value]="activeTask?.fuaCode"
+          disabled
+          class="w-full text-xs font-mono p-2 border border-slate-300 rounded bg-slate-100"
+        />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">New Destination Staging Bay</label>
+        <input
+          pInputText
+          type="text"
+          [(ngModel)]="scannedStageLane"
+          placeholder="e.g. STAGE-LANE-02"
+          class="w-full text-xs font-mono p-2 border border-slate-300 rounded focus:ring-2 focus:ring-orange-500 outline-none"
+        />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Reason for Override</label>
+        <select
+          [(ngModel)]="selectedOverrideReason"
+          class="w-full text-xs p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 bg-white"
+        >
+          <option value="Assigned Lane Full / Relocated">Assigned Lane Full / Relocated</option>
+          <option value="Direct Crossdock to Trailer">Direct Crossdock to Trailer</option>
+          <option value="Expedited Express Lane">Expedited Express Lane</option>
+          <option value="Supervisor Manual Direction">Supervisor Manual Direction</option>
+        </select>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+        <button pButton label="Cancel" class="p-button-text p-button-sm p-button-secondary" (click)="showOverrideModal = false"></button>
+        <button pButton label="Confirm Relocation" class="p-button-sm p-button-warning font-bold" (click)="applyOverride()"></button>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- Staging Bay QR Placards Modal with PrimeNG p-dialog & Tailwind Grid -->
+  <p-dialog
+    [(visible)]="showPlacardsModal"
+    header="Dock Staging Bay Placards & Barcode Indicators"
+    [modal]="true"
+    [style]="{ width: '800px', maxWidth: '95vw' }"
+  >
+    <div class="space-y-4 pt-1">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div>
+          <p class="text-xs text-slate-500">
+            Scan any QR barcode directly with your device camera or click to print official thermal physical placards.
+          </p>
+        </div>
+        <button
+          pButton
+          label="Print All Placards"
+          icon="pi pi-print"
+          class="p-button-sm p-button-outlined p-button-secondary text-xs font-semibold"
+          (click)="printAllBayPlacards()"
+        ></button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div
+          *ngFor="let bay of stagingBays"
+          class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-orange-50/40 hover:border-orange-300 transition-all flex flex-col justify-between"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black font-mono text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
+                  {{ bay.code }}
+                </span>
+                <p-tag [value]="bay.dockDoor" severity="success" styleClass="text-[10px] font-bold uppercase"></p-tag>
+              </div>
+              <h4 class="text-sm font-bold text-slate-800 mt-1.5">{{ bay.name }}</h4>
+              <p class="text-[11px] text-slate-500 font-medium">Carrier: {{ bay.carrier }}</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">Zone: {{ bay.tempZone }}</p>
+            </div>
+
+            <!-- QR Code Preview Image -->
+            <div class="bg-white p-2 rounded-lg border border-slate-200 text-center shadow-xs">
+              <img *ngIf="bay.qrDataUrl" [src]="bay.qrDataUrl" [alt]="bay.code" class="w-20 h-20 object-contain mx-auto" />
+              <span class="text-[9px] font-mono text-slate-400 block mt-0.5">SCAN ME</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-200">
+            <button
+              pButton
+              label="Select & Drop"
+              icon="pi pi-check"
+              class="p-button-xs p-button-success font-bold"
+              pTooltip="Select this staging bay as destination"
+              (click)="selectBayForScan(bay)"
+            ></button>
+            <button
+              pButton
+              label="Print Placard"
+              icon="pi pi-print"
+              class="p-button-xs p-button-outlined p-button-secondary text-xs"
+              (click)="printSingleBayPlacard(bay)"
+            ></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+</div>

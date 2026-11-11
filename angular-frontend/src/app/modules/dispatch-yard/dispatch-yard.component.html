@@ -3,34 +3,33 @@
   <div class="header-row flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
       <div class="flex items-center gap-2">
-        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+        <span
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
           <app-icon name="truck" [size]="20"></app-icon>
         </span>
-        <h2 class="page-title text-xl md:text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tight">Dispatch Gate &amp; Yard Operations</h2>
+        <h2 class="page-title text-xl md:text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tight">Dispatch
+          Gate &amp; Yard Operations</h2>
       </div>
       <p class="page-desc text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1">
-        Oracle WMS 3 Outbound Shipping Modes (Quick/EZ Ship, LPN Ship, Dock Door Ship), Staging Mappings, and E-Way Bill Verification
+        WMS 3 Outbound Shipping Modes (Quick/EZ Ship, LPN Ship, Dock Door Ship), Staging Mappings, and E-Way Bill
+        Verification
       </p>
     </div>
     <div class="flex items-center gap-2">
-      <button 
+      <button
         class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer"
-        (click)="ngOnInit()"
-      >
+        (click)="ngOnInit()">
         <app-icon name="refresh-cw" [size]="14"></app-icon> <span>Refresh</span>
       </button>
-      <a
-        routerLink="/outbound-qc"
+      <a routerLink="/outbound-qc"
         class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold transition-all cursor-pointer no-underline shadow-xs"
-        title="Verify and Clear Outbound Shipments Before Vehicle Loading"
-      >
+        title="Verify and Clear Outbound Shipments Before Vehicle Loading">
         <i class="pi pi-shield text-xs text-blue-600 dark:text-blue-400"></i>
         <span>Pre-Ship QC Audit &rarr;</span>
       </a>
-      <button 
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm font-bold shadow-sm transition-all cursor-pointer" 
-        (click)="showNewDispatchModal = true"
-      >
+      <button
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm font-bold shadow-sm transition-all cursor-pointer"
+        (click)="showNewDispatchModal = true">
         <app-icon name="plus" [size]="16"></app-icon> <span>Create Outbound Dispatch</span>
       </button>
     </div>
@@ -39,10 +38,12 @@
   <!-- KPI Cards (In One Line) -->
   <div class="grid grid-cols-2 md:grid-cols-4 gap-3.5 w-full">
     <!-- Card 1: Total Dispatches -->
-    <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col justify-between">
+    <div
+      class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col justify-between">
       <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
         <span class="text-xs font-bold uppercase tracking-wider">Outbound Shipments</span>
-        <span class="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+        <span
+          class="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
           <app-icon name="truck" [size]="15"></app-icon>
         </span>
       </div>
@@ -53,10 +54,12 @@
     </div>
 
     <!-- Card 2: Occupied Staging Lanes -->
-    <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col justify-between">
+    <div
+      class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col justify-between">
       <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
         <span class="text-xs font-bold uppercase tracking-wider">Staging Lanes Occupied</span>
-        <span class="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+        <span
+          class="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center">
           <app-icon name="map-pin" [size]="15"></app-icon>
         </span>
       </div>
@@ -67,10 +70,12 @@
     </div>
 
     <!-- Card 3: Ready for Loading -->
-    <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col justify-between">
+    <div
+      class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col justify-between">
       <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
         <span class="text-xs font-bold uppercase tracking-wider">Ready for Dock Load</span>
-        <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+        <span
+          class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
           <app-icon name="navigation" [size]="15"></app-icon>
         </span>
       </div>
@@ -81,10 +86,12 @@
     </div>
 
     <!-- Card 4: Finalized & Gated Out -->
-    <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col justify-between">
+    <div
+      class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col justify-between">
       <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
         <span class="text-xs font-bold uppercase tracking-wider">Finalized &amp; Shipped</span>
-        <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+        <span
+          class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
           <app-icon name="check-circle" [size]="15"></app-icon>
         </span>
       </div>
@@ -96,31 +103,40 @@
   </div>
 
   <!-- Outbound Staging to Dock Doors Mapping Grid -->
-  <div class="card bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col gap-3">
+  <div
+    class="card bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col gap-3">
     <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
       <div class="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
         <app-icon name="grid" [size]="18" color="#4F46E5"></app-icon>
-        <span>Outbound Staging to Dock Door Assignments (<code class="font-mono text-xs">WmsDockStagingMappings</code>)</span>
+        <span>Outbound Staging to Dock Door Assignments (<code
+            class="font-mono text-xs">WmsDockStagingMappings</code>)</span>
       </div>
       <span class="text-xs text-slate-400 font-medium">Real-time Bay Control</span>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-      <div
-        *ngFor="let m of stagingMappings"
-        class="p-3.5 rounded-xl border flex flex-col gap-2 transition-all"
+      <div *ngFor="let m of stagingMappings" class="p-3.5 rounded-xl border flex flex-col gap-2 transition-all"
         [ngClass]="m.status === 'OCCUPIED' ? 'bg-amber-50/60 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800' : 
                    m.status === 'RESERVED' ? 'bg-purple-50/60 dark:bg-purple-950/30 border-purple-300 dark:border-purple-800' : 
-                   'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700'"
-      >
+                   'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700'">
         <div class="flex items-center justify-between">
           <span class="font-black font-mono text-xs text-slate-900 dark:text-slate-100">{{ m.dockDoorNumber }}</span>
-          <span [class]="'text-[10px] font-bold px-1.5 py-0.5 rounded ' + 
-            (m.status === 'OCCUPIED' ? 'bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-200' : 
-             m.status === 'RESERVED' ? 'bg-purple-200 text-purple-900 dark:bg-purple-900 dark:text-purple-200' : 
-             'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300')">
-            {{ m.status }}
-          </span>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 text-[10px] font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer"
+              title="Print Physical Staging Bay Barcode / QR Placard"
+              (click)="onPrintStagingLaneQr(m)"
+            >
+              <i class="pi pi-qrcode text-[10px] text-indigo-600"></i>QR
+            </button>
+            <span [class]="'text-[10px] font-bold px-1.5 py-0.5 rounded ' + 
+              (m.status === 'OCCUPIED' ? 'bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-200' : 
+               m.status === 'RESERVED' ? 'bg-purple-200 text-purple-900 dark:bg-purple-900 dark:text-purple-200' : 
+               'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300')">
+              {{ m.status }}
+            </span>
+          </div>
         </div>
         <div class="text-xs text-slate-700 dark:text-slate-300">
           Staging: <strong class="font-mono text-indigo-600 dark:text-indigo-400">{{ m.stagingLaneLocation }}</strong>
@@ -133,24 +149,24 @@
   </div>
 
   <!-- Search & Filter Controls -->
-  <div class="card bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs overflow-hidden">
-    <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3">
+  <div
+    class="card bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs overflow-hidden">
+    <div
+      class="p-4 border-b border-slate-200 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3">
       <div class="flex items-center gap-3 flex-wrap flex-1">
         <!-- Search Input -->
         <div class="relative min-w-64">
-          <input
-            type="text"
-            [(ngModel)]="searchQuery"
+          <input type="text" [(ngModel)]="searchQuery"
             placeholder="Search by Dispatch, Client, Carrier, Truck Plate, Driver..."
-            class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
-          />
+            class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-indigo-500" />
           <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
         </div>
 
         <!-- Status Filter -->
         <div class="flex items-center gap-1.5">
           <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Status:</label>
-          <select [(ngModel)]="statusFilter" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200">
+          <select [(ngModel)]="statusFilter"
+            class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200">
             <option value="ALL">All Dispatches ({{ siteDispatches.length }})</option>
             <option value="Open">Active / Gate In</option>
             <option value="Finalized">Finalized / Gated Out</option>
@@ -160,7 +176,8 @@
         <!-- Carrier Filter -->
         <div class="flex items-center gap-1.5" *ngIf="uniqueCarriers.length > 0">
           <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Carrier:</label>
-          <select [(ngModel)]="carrierFilter" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200">
+          <select [(ngModel)]="carrierFilter"
+            class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200">
             <option value="ALL">All Carriers</option>
             <option *ngFor="let c of uniqueCarriers" [value]="c">{{ c }}</option>
           </select>
@@ -175,105 +192,175 @@
     <!-- Dispatches Table with 3 Shipping Modes -->
     <div class="overflow-x-auto">
       <table class="wms-table w-full text-left text-xs">
-        <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+        <thead
+          class="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
           <tr>
             <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600" (click)="toggleSort('dispatchCode')">
-              Dispatch Code {{ getSortIcon('dispatchCode') }}
+              Dispatch ID {{ getSortIcon('dispatchCode') }}
             </th>
             <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600" (click)="toggleSort('clientName')">
-              Client Name {{ getSortIcon('clientName') }}
+              Client &amp; Consignee {{ getSortIcon('clientName') }}
             </th>
             <th class="py-3 px-3.5 cursor-pointer hover:text-indigo-600" (click)="toggleSort('transportCompany')">
-              Transport Carrier {{ getSortIcon('transportCompany') }}
+              Transporter {{ getSortIcon('transportCompany') }}
             </th>
-            <th class="py-3 px-3.5">Truck / Driver</th>
-            <th class="py-3 px-3.5">Orders &amp; Qty</th>
-            <th class="py-3 px-3.5">Dock Door</th>
-            <th class="py-3 px-3.5">E-Way Bill</th>
+            <th class="py-3 px-3.5">Vehicle &amp; Driver</th>
+            <th class="py-3 px-3.5">Pallets &amp; Weight</th>
+            <th class="py-3 px-3.5">Dock &amp; Timing</th>
+            <th class="py-3 px-3.5">GST E-Way Bill</th>
+            <th class="py-3 px-3.5">Seal &amp; AI Video</th>
             <th class="py-3 px-3.5">Status</th>
-            <th class="py-3 px-3.5 text-right">Oracle Outbound Shipping Modes</th>
+            <th class="py-3 px-3.5 text-right">Actions</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
-          <tr *ngFor="let d of filteredDispatches" class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors">
-            <td class="py-2.5 px-3.5 font-bold font-mono text-indigo-600 dark:text-indigo-400">
-              {{ d.dispatchCode }}
+          <tr *ngFor="let d of filteredDispatches"
+            class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors">
+            <td class="py-2.5 px-3.5 font-bold font-mono">
+              <div class="text-indigo-600 dark:text-indigo-400 font-black">{{ d.dispatchId || d.dispatchCode }}</div>
+              <div class="text-[10px] text-slate-500 font-normal">📅 {{ d.dispatchDate || d.date }}</div>
+              <span
+                class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+                🏭 {{ d.warehouseCode || (d.site?.includes('Noida') ? 'WH-NDA' : 'WH-BHW') }}
+              </span>
             </td>
-            <td class="py-2.5 px-3.5 font-bold text-slate-800 dark:text-slate-100">
-              {{ d.clientName }}
+            <td class="py-2.5 px-3.5">
+              <div class="font-bold text-slate-800 dark:text-slate-100">{{ d.clientName }}</div>
+              <div class="text-[10px] text-slate-500 font-mono">ID: {{ d.clientId }}</div>
+              <div *ngIf="d.consignorState || d.consigneeState"
+                class="text-[10px] text-slate-600 dark:text-slate-300 font-semibold mt-0.5">
+                📍 {{ d.consignorState || 'MH' }} ➔ {{ d.consigneeState || 'Dest' }}
+                <span *ngIf="d.supplyType" class="text-indigo-600 text-[9px] font-bold">({{ d.supplyType }})</span>
+              </div>
             </td>
             <td class="py-2.5 px-3.5 text-slate-700 dark:text-slate-200 font-medium">
-              {{ d.transportCompany }}
+              <div class="font-bold">{{ d.transporterName || d.transportCompany }}</div>
+              <div class="text-[10px] font-mono text-slate-400">ID: {{ d.transporterId || 'TR-STD' }}</div>
             </td>
             <td class="py-2.5 px-3.5">
-              <span class="px-2 py-0.5 rounded font-mono font-bold text-[11px] bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200">
-                {{ d.truckPlate }}
+              <span
+                class="px-2 py-0.5 rounded font-mono font-bold text-[11px] bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200">
+                {{ d.vehicleNo || d.truckPlate }}
               </span>
-              <div class="text-[11px] text-slate-500 mt-0.5">{{ d.driverName }}</div>
+              <div class="text-[11px] text-slate-600 dark:text-slate-300 font-semibold mt-0.5">{{ d.driverName }} <span
+                  *ngIf="d.driverId" class="text-slate-400 font-mono text-[10px]">({{ d.driverId }})</span></div>
             </td>
             <td class="py-2.5 px-3.5">
-              <span class="font-bold text-slate-800 dark:text-slate-100">{{ d.orderCount }} orders</span>
-              <div class="text-[11px] text-slate-500">({{ d.totalQty }} units)</div>
+              <div class="font-bold text-slate-800 dark:text-slate-100">
+                📦 Pallets: <span class="text-emerald-600 font-mono font-bold">{{ d.palletsLoaded ?? d.orderCount
+                  }}</span> / <span class="font-mono text-slate-500">{{ d.palletsManifest ?? d.orderCount }}</span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-0.5">
+                ⚖️ {{ d.loadWeightKg ? (d.loadWeightKg + ' kg') : (d.totalQty + ' units') }}
+                <span *ngIf="d.vehicleCapacityKg" class="text-slate-400">/ {{ d.vehicleCapacityKg }} kg</span>
+                <span *ngIf="d.weightUtilisationPct" class="font-bold text-indigo-600">({{ d.weightUtilisationPct
+                  }}%)</span>
+              </div>
+              <div *ngIf="d.invoiceValueInr"
+                class="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-bold">
+                ₹ {{ d.invoiceValueInr | number }}
+              </div>
+              <div *ngIf="d.soNumbers" class="text-[9px] text-slate-400 font-mono truncate max-w-[130px]"
+                [title]="d.soNumbers">
+                SO: {{ d.soNumbers }}
+              </div>
             </td>
-            <td class="py-2.5 px-3.5 font-mono text-slate-600 dark:text-slate-300 font-bold">
-              {{ d.dock || 'Dock 03' }}
+            <td class="py-2.5 px-3.5 font-mono text-xs">
+              <div class="font-bold text-slate-700 dark:text-slate-200">{{ d.dock || 'Dock 03' }}</div>
+              <div *ngIf="d.gateOutTime" class="text-[10px] text-emerald-600 font-semibold">
+                🚪 Out: {{ d.gateOutTime }}
+              </div>
+              <div *ngIf="!d.gateOutTime" class="text-[10px] text-amber-500 font-semibold">
+                ⏳ In Yard
+              </div>
             </td>
             <td class="py-2.5 px-3.5">
-              <span *ngIf="d.ewayBillNumber" class="px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
-                {{ d.ewayBillNumber }}
-              </span>
-              <button
-                *ngIf="!d.ewayBillNumber"
-                class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
-                (click)="onGenerateEwayBill(d.id)"
-              >
-                Generate
-              </button>
+              <div *ngIf="d.ewbNo || d.ewayBillNumber">
+                <span
+                  class="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                  {{ d.ewbNo || d.ewayBillNumber }}
+                </span>
+                <div *ngIf="d.ewbValidUntil" class="text-[9px] text-slate-400 mt-0.5">
+                  Valid: {{ d.ewbValidUntil }}
+                </div>
+                <div *ngIf="d.distanceKm" class="text-[9px] text-slate-500 font-mono">
+                  🛣️ {{ d.distanceKm }} km
+                </div>
+              </div>
+              <div *ngIf="!d.ewbNo && !d.ewayBillNumber">
+                <span *ngIf="d.ewbRequired === 'N'" class="text-[10px] text-slate-400">Not Required</span>
+                <button *ngIf="d.ewbRequired !== 'N'"
+                  class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+                  (click)="onGenerateEwayBill(d.id)">
+                  Generate EWB
+                </button>
+              </div>
+            </td>
+            <td class="py-2.5 px-3.5 font-mono text-xs">
+              <div *ngIf="d.sealNo || d.sealConfirmed"
+                class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+                🔒 {{ d.sealNo || 'SEAL-CONFIRMED' }}
+              </div>
+              <div *ngIf="!d.sealNo && !d.sealConfirmed" class="text-[10px] text-slate-400">
+                🔓 No Seal
+              </div>
+              <div class="mt-0.5">
+                <span *ngIf="d.loadVerification === 'Verified' || d.videoVerified"
+                  class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                  📹 AI Verified
+                </span>
+                <span *ngIf="d.loadVerification !== 'Verified' && !d.videoVerified"
+                  class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                  ⚠️ AI Pending
+                </span>
+                <a *ngIf="d.loadingVideoUri" [href]="d.loadingVideoUri" target="_blank"
+                  class="text-[9px] text-blue-500 hover:underline ml-1">Video</a>
+              </div>
             </td>
             <td class="py-2.5 px-3.5">
-              <span [class]="'inline-block px-2.5 py-0.5 rounded text-[11px] font-bold ' + 
+              <span
+                [class]="'inline-block px-2.5 py-0.5 rounded text-[11px] font-bold ' + 
                 (d.status === 'Finalized' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300')">
                 {{ d.status }}
               </span>
             </td>
             <td class="py-2.5 px-3.5 text-right">
               <div class="flex items-center justify-end gap-1.5 flex-wrap">
-                <!-- If Not Finalized, show Oracle WMS Shipping Options -->
+                <!-- If Not Finalized, show WMS Shipping Options -->
                 <ng-container *ngIf="d.status !== 'Finalized'">
                   <!-- Step 9 & 10: Reverse-Stop Loading & Gate Out -->
-                  <button
-                    title="Step 9 & 10: Sequenced Reverse-Stop Truck Loading, Tamper Seal & Gate Out"
+                  <button title="Step 9 & 10: Sequenced Reverse-Stop Truck Loading, Tamper Seal & Gate Out"
                     class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer flex items-center gap-1"
-                    (click)="openReverseStopLoadingModal(d)"
-                  >
+                    (click)="openReverseStopLoadingModal(d)">
                     🚛 Reverse Load &amp; Gate
                   </button>
 
                   <!-- Mode 1: Quick/EZ Ship -->
-                  <button
-                    title="Mode 1: Quick / EZ Ship (Immediate departure)"
+                  <button title="Mode 1: Quick / EZ Ship (Immediate departure)"
                     class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
-                    (click)="onQuickEzShip(d)"
-                  >
+                    (click)="onQuickEzShip(d)">
                     ⚡ EZ Ship
                   </button>
 
                   <!-- Mode 2: LPN Ship -->
-                  <button
-                    title="Mode 2: LPN Ship (Verify LPNs scanned at dock)"
+                  <button title="Mode 2: LPN Ship (Verify LPNs scanned at dock)"
                     class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-bold hover:bg-blue-100 transition-colors cursor-pointer"
-                    (click)="openLpnShipModal(d)"
-                  >
+                    (click)="openLpnShipModal(d)">
                     📦 LPN Ship
                   </button>
 
                   <!-- Mode 3: Dock Door Ship -->
-                  <button
-                    title="Mode 3: Dock Door Ship (Full Truckload Manifest & Inventory Relief)"
+                  <button title="Mode 3: Dock Door Ship (Full Truckload Manifest & Inventory Relief)"
                     class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
-                    (click)="openDockShipModal(d)"
-                  >
+                    (click)="openDockShipModal(d)">
                     🚪 Dock Door Ship
+                  </button>
+
+                  <!-- Exception: Report Dock Damage -->
+                  <button title="Shipping Exception: Report Damaged LPN & Quarantine"
+                    class="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-100 transition-colors cursor-pointer flex items-center gap-1"
+                    (click)="openDamagedLpnModal()">
+                    ⚠️ Report Damage
                   </button>
                 </ng-container>
 
@@ -281,7 +368,8 @@
                   <span class="text-xs font-bold text-emerald-600">
                     ✓ Gated Out &amp; Shipped
                   </span>
-                  <a routerLink="/integration-hub" class="text-[11px] text-indigo-600 dark:text-indigo-400 underline font-semibold">
+                  <a routerLink="/integration-hub"
+                    class="text-[11px] text-indigo-600 dark:text-indigo-400 underline font-semibold">
                     View EDI 856 ASN
                   </a>
                 </div>
@@ -301,41 +389,39 @@
   <!-- ========================================================================= -->
   <!-- MODAL: MODE 2 - LPN SHIP SCANNER & VERIFICATION                           -->
   <!-- ========================================================================= -->
-  <div *ngIf="showLpnShipModal && selectedDispatchForLpnShip" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="showLpnShipModal = false">
-    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[90vh]" (click)="$event.stopPropagation()">
+  <div *ngIf="showLpnShipModal && selectedDispatchForLpnShip"
+    class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+    (click)="showLpnShipModal = false">
+    <div
+      class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[90vh]"
+      (click)="$event.stopPropagation()">
       <div class="bg-blue-900 text-white p-4 flex items-center justify-between">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Oracle WMS Mode 2</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-300">WMS Mode 2</span>
           <h3 class="text-base font-bold text-white">LPN Ship Verification</h3>
-          <p class="text-xs text-blue-200">{{ selectedDispatchForLpnShip.dispatchCode }} • {{ selectedDispatchForLpnShip.transportCompany }}</p>
+          <p class="text-xs text-blue-200">{{ selectedDispatchForLpnShip.dispatchCode }} • {{
+            selectedDispatchForLpnShip.transportCompany }}</p>
         </div>
-        <button class="text-white opacity-80 hover:opacity-100 cursor-pointer text-lg font-bold" (click)="showLpnShipModal = false">✕</button>
+        <button class="text-white opacity-80 hover:opacity-100 cursor-pointer text-lg font-bold"
+          (click)="showLpnShipModal = false">✕</button>
       </div>
 
       <div class="p-5 flex flex-col gap-4 text-xs overflow-y-auto">
         <p class="text-slate-600 dark:text-slate-300">
-          Scan outbound pallet/carton LPNs before loading into the truck. The system verifies soft allocation reservation locks and staging mapping.
+          Scan outbound pallet/carton LPNs before loading into the truck. The system verifies soft allocation
+          reservation locks and staging mapping.
         </p>
 
         <!-- LPN Scan Input -->
         <div class="flex items-center gap-2">
-          <input
-            type="text"
-            [(ngModel)]="lpnToScan"
-            (keyup.enter)="onVerifyAndAddLpn()"
+          <input type="text" [(ngModel)]="lpnToScan" (keyup.enter)="onVerifyAndAddLpn()"
             placeholder="Scan LPN barcode (e.g. LPN-BHW-2026-000101-PLT-FZ)..."
-            class="flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-800 dark:text-slate-100"
-          />
-          <app-qr-scanner
-            [buttonOnly]="true"
-            tooltip="Scan LPN with Camera"
-            (scanDetected)="onLpnQrScanDetected($event)"
-          ></app-qr-scanner>
+            class="flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-800 dark:text-slate-100" />
+          <app-qr-scanner [buttonOnly]="true" tooltip="Scan LPN with Camera"
+            (scanDetected)="onLpnQrScanDetected($event)"></app-qr-scanner>
           <button
             class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer disabled:opacity-50"
-            [disabled]="isVerifyingLpn"
-            (click)="onVerifyAndAddLpn()"
-          >
+            [disabled]="isVerifyingLpn" (click)="onVerifyAndAddLpn()">
             Verify LPN
           </button>
         </div>
@@ -343,7 +429,9 @@
         <!-- Quick Scan Preset Helper -->
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-slate-400 text-[10px]">Quick test:</span>
-          <button class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-[10px] font-mono hover:bg-slate-200 cursor-pointer" (click)="lpnToScan = 'LPN-BHW-2026-000101-PLT-FZ'; onVerifyAndAddLpn()">
+          <button
+            class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-[10px] font-mono hover:bg-slate-200 cursor-pointer"
+            (click)="lpnToScan = 'LPN-BHW-2026-000101-PLT-FZ'; onVerifyAndAddLpn()">
             LPN-BHW-2026-000101-PLT-FZ
           </button>
         </div>
@@ -358,10 +446,13 @@
           <span class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[11px]">
             Verified LPNs Ready for Truck Loading ({{ scannedLpnList.length }}):
           </span>
-          <div class="max-h-40 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg p-2 flex flex-col gap-1.5 bg-slate-50 dark:bg-slate-900/50">
-            <div *ngFor="let lpn of scannedLpnList; let i = index" class="p-2 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between font-mono">
+          <div
+            class="max-h-40 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg p-2 flex flex-col gap-1.5 bg-slate-50 dark:bg-slate-900/50">
+            <div *ngFor="let lpn of scannedLpnList; let i = index"
+              class="p-2 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between font-mono">
               <span class="text-emerald-600 dark:text-emerald-400 font-bold">✓ {{ lpn }}</span>
-              <button class="text-rose-500 hover:text-rose-700 cursor-pointer text-xs" (click)="removeScannedLpn(i)">✕</button>
+              <button class="text-rose-500 hover:text-rose-700 cursor-pointer text-xs"
+                (click)="removeScannedLpn(i)">✕</button>
             </div>
             <div *ngIf="scannedLpnList.length === 0" class="text-center py-4 text-slate-400">
               No LPNs verified yet. Scan an LPN above.
@@ -370,15 +461,16 @@
         </div>
       </div>
 
-      <div class="p-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
-        <button class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold hover:bg-slate-100 cursor-pointer" (click)="showLpnShipModal = false">
+      <div
+        class="p-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
+        <button
+          class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold hover:bg-slate-100 cursor-pointer"
+          (click)="showLpnShipModal = false">
           Cancel
         </button>
-        <button 
+        <button
           class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-          [disabled]="scannedLpnList.length === 0"
-          (click)="onFinalizeLpnShip()"
-        >
+          [disabled]="scannedLpnList.length === 0" (click)="onFinalizeLpnShip()">
           Confirm LPN Loading &amp; Dispatch
         </button>
       </div>
@@ -388,20 +480,28 @@
   <!-- ========================================================================= -->
   <!-- MODAL: MODE 3 - DOCK DOOR SHIP (FULL TRUCKLOAD MANIFEST CONFIRMATION)     -->
   <!-- ========================================================================= -->
-  <div *ngIf="showDockShipModal && selectedDispatchForDockShip" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="showDockShipModal = false">
-    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[90vh]" (click)="$event.stopPropagation()">
+  <div *ngIf="showDockShipModal && selectedDispatchForDockShip"
+    class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+    (click)="showDockShipModal = false">
+    <div
+      class="bg-white dark:bg-slate-800 rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[90vh]"
+      (click)="$event.stopPropagation()">
       <div class="bg-slate-900 text-white p-4 flex items-center justify-between">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Oracle WMS Mode 3: Dock Door Ship</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">WMS Mode 3: Dock Door
+            Ship</span>
           <h3 class="text-base font-bold text-white">Full Truckload Dispatch &amp; Inventory Relief</h3>
-          <p class="text-xs text-slate-400">{{ selectedDispatchForDockShip.dispatchCode }} • {{ selectedDispatchForDockShip.clientName }}</p>
+          <p class="text-xs text-slate-400">{{ selectedDispatchForDockShip.dispatchCode }} • {{
+            selectedDispatchForDockShip.clientName }}</p>
         </div>
-        <button class="text-white opacity-80 hover:opacity-100 cursor-pointer text-lg font-bold" (click)="showDockShipModal = false">✕</button>
+        <button class="text-white opacity-80 hover:opacity-100 cursor-pointer text-lg font-bold"
+          (click)="showDockShipModal = false">✕</button>
       </div>
 
       <div class="p-5 flex flex-col gap-4 text-xs overflow-y-auto">
         <!-- Shipment Summary Header Strip -->
-        <div class="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+        <div
+          class="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
           <div>
             <span class="text-slate-400 text-[11px]">Carrier</span>
             <div class="font-bold text-slate-800 dark:text-slate-100">{{ dockShipCarrier }}</div>
@@ -420,36 +520,88 @@
           </div>
         </div>
 
-        <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/50 text-indigo-900 dark:text-indigo-200 leading-relaxed">
-          <strong class="font-bold">Transactional Inventory Relief:</strong> Confirming this dock dispatch executes an atomic SQL transaction:
+        <div
+          class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/50 text-indigo-900 dark:text-indigo-200 leading-relaxed">
+          <strong class="font-bold">Transactional Inventory Relief:</strong> Confirming this dock dispatch executes an
+          atomic SQL transaction:
           <ul class="list-disc list-inside mt-1 space-y-0.5 text-[11px]">
             <li>Permanently relieves inventory quantities from warehouse locators.</li>
             <li>Inserts audit records in <code class="font-mono">WmsInventoryTransactionHistory</code>.</li>
             <li>Releases soft allocation reservation locks in <code class="font-mono">WmsSoftAllocations</code>.</li>
-            <li>Marks Order Lines as <strong class="text-emerald-700 dark:text-emerald-400">'Shipped'</strong> and gates out the dispatch.</li>
+            <li>Marks Order Lines as <strong class="text-emerald-700 dark:text-emerald-400">'Shipped'</strong> and gates
+              out the dispatch.</li>
           </ul>
         </div>
 
+        <!-- Trailer Over-Capacity Short Ship Split Section -->
+        <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/40 dark:bg-amber-950/20 text-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" [(ngModel)]="isShortShipEnabled" class="rounded text-amber-600 focus:ring-amber-500 w-4 h-4" />
+              <span class="font-bold text-amber-900 dark:text-amber-300">
+                ⚠️ Trailer Over-capacity? Enable Short Ship Split &amp; Dynamic Freight
+              </span>
+            </label>
+            <span *ngIf="isShortShipEnabled" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900 font-mono">
+              Auto-Split Active
+            </span>
+          </div>
+
+          <div *ngIf="isShortShipEnabled" class="pt-2 border-t border-amber-200 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Exception Reason Code</label>
+                <select [(ngModel)]="shortShipReasonCode" class="w-full p-1.5 border border-slate-300 rounded text-xs bg-white text-slate-900">
+                  <option value="TRUCK_FULL">TRUCK_FULL (Trailer Weight/Volume Limit)</option>
+                  <option value="SHORT_SHIP">SHORT_SHIP (Customer Authorized Partial)</option>
+                  <option value="SCALE_DISCREPANCY">SCALE_DISCREPANCY (Overload Tolerance)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Short Ship Handling Policy</label>
+                <select [(ngModel)]="shortShipLeaveStagedInLane" class="w-full p-1.5 border border-slate-300 rounded text-xs bg-white text-slate-900">
+                  <option [ngValue]="true">Option A: Remain in Staging Lane for Delivery-B (Quick Dispatch)</option>
+                  <option [ngValue]="false">Option B: Generate Return Putaway Task to Bulk Storage</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Remarks &amp; Driver Manifest Note</label>
+              <input type="text" [(ngModel)]="shortShipRemarks" class="w-full p-1.5 border border-slate-300 rounded text-xs bg-white font-mono text-slate-900" />
+            </div>
+
+            <div class="p-2 bg-amber-100/70 rounded text-[11px] text-amber-900">
+              💡 <strong>Dynamic Billing:</strong> Delivery-A will ship with proportional freight recalculated based on loaded weight. Delivery-B will be created automatically with updated Bill of Lading (BOL).
+            </div>
+          </div>
+        </div>
+
         <!-- Result Feedback Banner -->
-        <div *ngIf="shipmentResult" class="p-3.5 rounded-xl border flex flex-col gap-1 text-xs"
-          [ngClass]="shipmentResult.success ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-rose-50 text-rose-900 border-rose-300'">
-          <div class="font-bold">{{ shipmentResult.message }}</div>
-          <div *ngIf="shipmentResult.data" class="text-[11px] font-mono">
-            Transaction ID: {{ shipmentResult.data.dispatchId }} | Relieved Items: {{ shipmentResult.data.linesRelieved || 1 }}
+        <div *ngIf="shipmentResult || shortShipResult" class="p-3.5 rounded-xl border flex flex-col gap-1 text-xs"
+          [ngClass]="(shipmentResult?.success || shortShipResult?.success) ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-rose-50 text-rose-900 border-rose-300'">
+          <div class="font-bold">{{ shipmentResult?.message || shortShipResult?.message }}</div>
+          <div *ngIf="shortShipResult" class="text-[11px] font-mono mt-1 space-y-0.5">
+            <div>BOL: <strong>{{ shortShipResult.bolNumber }}</strong> | Shipped: {{ shortShipResult.actualShippedWeightKg }} kg</div>
+            <div>Recalculated Freight: <strong>INR {{ shortShipResult.recalculatedFreightAmount | number:'1.2-2' }}</strong> (Planned: INR {{ shortShipResult.plannedFreightAmount | number:'1.2-2' }})</div>
+            <div>Delivery-B Split: <strong>{{ shortShipResult.backorderDeliveryNumber }}</strong> ({{ shortShipResult.backorderedUnits }} units)</div>
+            <div *ngIf="shortShipResult.returnPutawayTaskId" class="text-indigo-700 font-bold">
+              Return Putaway Task: {{ shortShipResult.returnPutawayTaskId }} (Staging ➔ Bulk High-Bay)
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="p-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center">
-        <button class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold hover:bg-slate-100 cursor-pointer" (click)="showDockShipModal = false">
+      <div
+        class="p-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center">
+        <button
+          class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold hover:bg-slate-100 cursor-pointer"
+          (click)="showDockShipModal = false">
           Close
         </button>
-        <button
-          *ngIf="!shipmentResult?.success"
+        <button *ngIf="!shipmentResult?.success && !shortShipResult?.success"
           class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
-          [disabled]="isExecutingShipment"
-          (click)="onExecuteDockShipment()"
-        >
+          [disabled]="isExecutingShipment || isExecutingShortShip" (click)="onExecuteDockShipment()">
           <app-icon name="check" [size]="15"></app-icon>
           <span>Confirm Dock Ship &amp; Relieve Stock</span>
         </button>
@@ -458,40 +610,199 @@
   </div>
 
   <!-- ========================================================================= -->
+  <!-- MODAL: METHOD C: EZ SHIP (BULK 1-STEP SHIP CONFIRMATION)                 -->
+  <!-- ========================================================================= -->
+  <p-dialog
+    [(visible)]="showEzShipModal"
+    [modal]="true"
+    [style]="{ width: '480px' }"
+    header="Method C: EZ Ship Confirmation"
+  >
+    <div class="space-y-4 text-xs">
+      <div class="p-3 bg-slate-900 text-white rounded-xl">
+        <div class="text-[10px] uppercase font-bold text-emerald-400">Oracle WMS Method C</div>
+        <div class="text-sm font-bold mt-0.5">Single-Step Rapid Dispatch Confirmation</div>
+        <div class="text-[11px] text-slate-400 mt-1">
+          Auto-loads and confirms all staged containers for delivery without scanning each pallet individually.
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+        <div>
+          <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Delivery / Trip ID</label>
+          <input type="text" [(ngModel)]="ezShipDeliveryOrTripId" class="w-full p-2 border border-slate-300 rounded font-mono font-bold bg-white text-slate-900 text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Carrier</label>
+            <input type="text" [(ngModel)]="ezShipCarrier" class="w-full p-2 border border-slate-300 rounded bg-white text-slate-900 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Vehicle Plate</label>
+            <input type="text" [(ngModel)]="ezShipVehicle" class="w-full p-2 border border-slate-300 rounded font-mono bg-white text-slate-900 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Driver Name</label>
+          <input type="text" [(ngModel)]="ezShipDriver" class="w-full p-2 border border-slate-300 rounded bg-white text-slate-900 text-xs" />
+        </div>
+      </div>
+
+      <div *ngIf="ezShipResult" class="p-3 bg-emerald-50 border border-emerald-300 rounded-xl text-emerald-900 space-y-1">
+        <div class="font-bold flex items-center gap-1.5">
+          <i class="pi pi-check-circle text-emerald-600"></i>
+          <span>EZ Ship Dispatched Successfully!</span>
+        </div>
+        <div class="text-[11px] font-mono">
+          Status: {{ ezShipResult.status }} • Relieved at: {{ ezShipResult.shippedAt }}
+        </div>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        label="Cancel"
+        class="p-button-text p-button-sm p-button-secondary text-xs"
+        (click)="showEzShipModal = false"
+      ></button>
+      <button
+        *ngIf="!ezShipResult"
+        pButton
+        label="Confirm EZ Ship & Gate Out"
+        icon="pi pi-bolt"
+        class="p-button-sm text-xs font-semibold bg-emerald-600 border-emerald-600 hover:bg-emerald-700 text-white"
+        [loading]="isExecutingEzShip"
+        (click)="executeEzShipModalConfirm()"
+      ></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: DOCK EXCEPTION: REPORT DAMAGED LPN                                 -->
+  <!-- ========================================================================= -->
+  <p-dialog
+    [(visible)]="showDamagedLpnModal"
+    [modal]="true"
+    [style]="{ width: '480px' }"
+    header="Report Damaged LPN at Dock Door"
+  >
+    <div class="space-y-4 text-xs">
+      <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-900">
+        <div class="font-bold flex items-center gap-1.5 mb-1">
+          <i class="pi pi-exclamation-triangle text-rose-600"></i>
+          <span>WMS Security Protocol: Physical Damage Quarantine</span>
+        </div>
+        <div class="text-[11px] text-rose-800 leading-relaxed">
+          Reporting damage locks material status to <strong>DAMAGED_HOLD</strong>, detaches the container from outbound delivery allocations, and transfers the inventory balance to the Quarantine zone.
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+        <div>
+          <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Pallet / Carton LPN</label>
+          <input type="text" [(ngModel)]="damagePalletLpn" class="w-full p-2 border border-slate-300 rounded font-mono font-bold bg-white text-slate-900 text-xs" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Transaction Reason Code</label>
+          <select [(ngModel)]="damageReasonCode" class="w-full p-2 border border-slate-300 rounded bg-white text-slate-900 text-xs">
+            <option value="BOX_DAMAGED">BOX_DAMAGED - Crushed / Punctured Carton</option>
+            <option value="PALLET_PUNCTURE">PALLET_PUNCTURE - Forklift Tine Damage to Pallet Base</option>
+            <option value="SCALE_DISCREPANCY">SCALE_DISCREPANCY - Gross Weight Mismatch</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Quarantine Target Locator</label>
+          <input type="text" [(ngModel)]="damageQuarantineLocator" class="w-full p-2 border border-slate-300 rounded font-mono font-bold bg-white text-slate-900 text-xs" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Remarks & Incident Details</label>
+          <textarea rows="2" [(ngModel)]="damageRemarks" class="w-full p-2 border border-slate-300 rounded bg-white text-slate-900 text-xs"></textarea>
+        </div>
+      </div>
+
+      <div *ngIf="damageResult" class="p-3 bg-emerald-50 border border-emerald-300 rounded-xl text-emerald-900 space-y-1">
+        <div class="font-bold flex items-center gap-1.5">
+          <i class="pi pi-check-circle text-emerald-600"></i>
+          <span>{{ damageResult.message }}</span>
+        </div>
+        <div class="text-[11px] font-mono">
+          Transaction ID: {{ damageResult.transactionId }} • Relocated to: {{ damageResult.quarantineLocation }}
+        </div>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        label="Cancel"
+        class="p-button-text p-button-sm p-button-secondary text-xs"
+        (click)="showDamagedLpnModal = false"
+      ></button>
+      <button
+        *ngIf="!damageResult"
+        pButton
+        label="Lock Status & Quarantine LPN"
+        icon="pi pi-shield"
+        class="p-button-sm text-xs font-semibold bg-rose-600 border-rose-600 hover:bg-rose-700 text-white"
+        [loading]="isReportingDamage"
+        (click)="executeReportDamageConfirm()"
+      ></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ========================================================================= -->
   <!-- MODAL: CREATE NEW OUTBOUND DISPATCH                                       -->
   <!-- ========================================================================= -->
-  <div *ngIf="showNewDispatchModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" (click)="showNewDispatchModal = false">
-    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col" (click)="$event.stopPropagation()">
+  <div *ngIf="showNewDispatchModal"
+    class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+    (click)="showNewDispatchModal = false">
+    <div
+      class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col"
+      (click)="$event.stopPropagation()">
       <div class="bg-slate-900 text-white p-4 flex items-center justify-between">
         <h3 class="text-base font-bold text-white">Create Outbound Dispatch</h3>
-        <button class="text-white opacity-80 hover:opacity-100 cursor-pointer text-lg font-bold" (click)="showNewDispatchModal = false">✕</button>
+        <button class="text-white opacity-80 hover:opacity-100 cursor-pointer text-lg font-bold"
+          (click)="showNewDispatchModal = false">✕</button>
       </div>
 
       <div class="p-5 flex flex-col gap-3.5 text-xs">
         <div class="form-group flex flex-col gap-1">
           <label class="font-bold text-slate-700 dark:text-slate-300">Client Company *</label>
-          <input type="text" [(ngModel)]="newDispatch.clientName" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" required />
+          <input type="text" [(ngModel)]="newDispatch.clientName"
+            class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+            required />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div class="form-group flex flex-col gap-1">
             <label class="font-bold text-slate-700 dark:text-slate-300">Carrier *</label>
-            <input type="text" [(ngModel)]="newDispatch.transportCompany" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" required />
+            <input type="text" [(ngModel)]="newDispatch.transportCompany"
+              class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+              required />
           </div>
           <div class="form-group flex flex-col gap-1">
             <label class="font-bold text-slate-700 dark:text-slate-300">Truck Plate *</label>
-            <input type="text" [(ngModel)]="newDispatch.truckPlate" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" required />
+            <input type="text" [(ngModel)]="newDispatch.truckPlate"
+              class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+              required />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div class="form-group flex flex-col gap-1">
             <label class="font-bold text-slate-700 dark:text-slate-300">Driver Name *</label>
-            <input type="text" [(ngModel)]="newDispatch.driverName" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" required />
+            <input type="text" [(ngModel)]="newDispatch.driverName"
+              class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+              required />
           </div>
           <div class="form-group flex flex-col gap-1">
             <label class="font-bold text-slate-700 dark:text-slate-300">Assigned Dock Door</label>
-            <select [(ngModel)]="newDispatch.dock" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+            <select [(ngModel)]="newDispatch.dock"
+              class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
               <option value="Dock 01 (Outbound)">Dock 01 (Outbound)</option>
               <option value="Dock 02 (Outbound)">Dock 02 (Outbound)</option>
               <option value="Dock 03 (Outbound)">Dock 03 (Outbound)</option>
@@ -501,11 +812,16 @@
         </div>
       </div>
 
-      <div class="p-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
-        <button class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold hover:bg-slate-100 cursor-pointer" (click)="showNewDispatchModal = false">
+      <div
+        class="p-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
+        <button
+          class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold hover:bg-slate-100 cursor-pointer"
+          (click)="showNewDispatchModal = false">
           Cancel
         </button>
-        <button class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer" (click)="onCreateDispatch()">
+        <button
+          class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+          (click)="onCreateDispatch()">
           Create Dispatch
         </button>
       </div>
@@ -515,40 +831,38 @@
   <!-- ========================================================================= -->
   <!-- MODAL: STEP 9 - REVERSE-STOP TRUCK LOADING & GATE VERIFICATION           -->
   <!-- ========================================================================= -->
-  <p-dialog 
-    [(visible)]="showReverseStopLoadingModal" 
-    [modal]="true" 
-    [draggable]="false"
-    [resizable]="false"
+  <p-dialog [(visible)]="showReverseStopLoadingModal" [modal]="true" [draggable]="false" [resizable]="false"
     header="Step 9: Reverse-Stop Truck Loading &amp; Security Gate Verification"
-    [style]="{ width: '94vw', maxWidth: '840px' }"
-  >
-    <div *ngIf="selectedDispatchForLoading" class="flex flex-col gap-4 py-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+    [style]="{ width: '94vw', maxWidth: '840px' }">
+    <div *ngIf="selectedDispatchForLoading"
+      class="flex flex-col gap-4 py-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
       <!-- Vehicle & Route Header Card -->
-      <div class="p-3.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div
+        class="p-3.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-lg">
+          <div
+            class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-lg">
             🚛
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-bold text-slate-900 dark:text-white text-sm font-mono">{{ selectedDispatchForLoading.dispatchCode }}</span>
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+              <span class="font-bold text-slate-900 dark:text-white text-sm font-mono">{{
+                selectedDispatchForLoading.dispatchCode }}</span>
+              <span
+                class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
                 {{ selectedDispatchForLoading.dock || 'DOCK-DOOR-03' }}
               </span>
             </div>
             <div class="text-xs text-slate-500 mt-0.5">
-              Carrier: <strong class="text-slate-700 dark:text-slate-300">{{ selectedDispatchForLoading.transportCompany }}</strong> • 
+              Carrier: <strong class="text-slate-700 dark:text-slate-300">{{ selectedDispatchForLoading.transportCompany
+                }}</strong> •
               Driver: <strong class="text-slate-700 dark:text-slate-300">{{ driverSignName }}</strong>
             </div>
           </div>
         </div>
 
-        <button 
-          type="button"
-          (click)="loadAllStops()"
-          class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs hover:bg-emerald-100 transition-colors cursor-pointer"
-        >
+        <button type="button" (click)="loadAllStops()"
+          class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs hover:bg-emerald-100 transition-colors cursor-pointer">
           ✓ Mark All Stops Loaded
         </button>
       </div>
@@ -556,7 +870,8 @@
       <!-- Reverse-Stop Trailer Loading Sequencer -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <span class="font-bold text-slate-800 dark:text-slate-200 text-xs uppercase tracking-wider flex items-center gap-1.5">
+          <span
+            class="font-bold text-slate-800 dark:text-slate-200 text-xs uppercase tracking-wider flex items-center gap-1.5">
             <span>Sequenced Reverse-Stop Loading Checklist</span>
             <span class="text-slate-400 font-normal">(Last Delivery Loaded First at Nose)</span>
           </span>
@@ -566,13 +881,11 @@
         </div>
 
         <!-- Visual Trailer Representation -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800">
-          <div 
-            *ngFor="let stop of reverseLoadingStops"
-            (click)="toggleStopLoaded(stop)"
+        <div
+          class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div *ngFor="let stop of reverseLoadingStops" (click)="toggleStopLoaded(stop)"
             class="p-3 rounded-lg border transition-all cursor-pointer flex flex-col justify-between gap-2.5 relative"
-            [ngClass]="stop.isLoaded ? 'bg-white dark:bg-slate-800 border-emerald-300 dark:border-emerald-700 shadow-xs' : 'bg-slate-50 dark:bg-slate-800/40 border-dashed border-slate-300 dark:border-slate-700'"
-          >
+            [ngClass]="stop.isLoaded ? 'bg-white dark:bg-slate-800 border-emerald-300 dark:border-emerald-700 shadow-xs' : 'bg-slate-50 dark:bg-slate-800/40 border-dashed border-slate-300 dark:border-slate-700'">
             <!-- Trailer Section Badge -->
             <div class="flex items-center justify-between">
               <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold"
@@ -594,14 +907,12 @@
               </div>
             </div>
 
-            <div class="pt-2 border-t border-slate-100 dark:border-slate-700/60 text-[10px] font-mono text-slate-500 flex justify-between items-center">
+            <div
+              class="pt-2 border-t border-slate-100 dark:border-slate-700/60 text-[10px] font-mono text-slate-500 flex justify-between items-center">
               <span>Drop #{{ stop.stopSequence }} • Load: #{{ stop.loadingOrder }}</span>
-              <button
-                type="button"
-                (click)="$event.stopPropagation(); onPrintPalletQrFromDispatch(stop)"
+              <button type="button" (click)="$event.stopPropagation(); onPrintPalletQrFromDispatch(stop)"
                 class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-[10px] font-sans font-bold cursor-pointer inline-flex items-center gap-1 transition-all"
-                title="Print 4x6 Master Pallet Tag"
-              >
+                title="Print 4x6 Master Pallet Tag">
                 <i class="pi pi-qrcode text-[9px]"></i>
                 <span>Pallet Tag</span>
               </button>
@@ -613,28 +924,23 @@
       <!-- Security Section: Tamper Seal & ANPR Camera -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-2 border-t border-slate-200 dark:border-slate-700">
         <!-- Tamper Seal Box -->
-        <div class="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-2.5">
+        <div
+          class="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-2.5">
           <div class="flex items-center justify-between">
             <span class="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">
               🔒 High-Security Bolt Seal
             </span>
-            <span *ngIf="isSealVerified" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+            <span *ngIf="isSealVerified"
+              class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
               ISO 17712 Verified
             </span>
           </div>
 
           <div class="flex gap-2">
-            <input 
-              type="text" 
-              [(ngModel)]="tamperSealNumber"
-              placeholder="Enter Bolt Seal Number..."
-              class="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-800 dark:text-slate-200 outline-none"
-            />
-            <button 
-              type="button"
-              (click)="verifyTamperSeal()"
-              class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer"
-            >
+            <input type="text" [(ngModel)]="tamperSealNumber" placeholder="Enter Bolt Seal Number..."
+              class="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-800 dark:text-slate-200 outline-none" />
+            <button type="button" (click)="verifyTamperSeal()"
+              class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer">
               Verify Seal
             </button>
           </div>
@@ -644,31 +950,31 @@
         </div>
 
         <!-- ANPR Camera Gate Recognition & Driver Sign-off -->
-        <div class="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-2.5">
+        <div
+          class="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col gap-2.5">
           <div class="flex items-center justify-between">
             <span class="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">
               📷 ANPR Gate Camera
             </span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+            <span
+              class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">
               {{ anprConfidencePct }}% Match
             </span>
           </div>
 
           <div class="flex items-center gap-2">
-            <span class="px-2.5 py-1 rounded bg-slate-900 text-amber-400 font-mono font-black text-xs tracking-widest border border-slate-700">
+            <span
+              class="px-2.5 py-1 rounded bg-slate-900 text-amber-400 font-mono font-black text-xs tracking-widest border border-slate-700">
               {{ anprPlateDetected }}
             </span>
             <span class="text-[11px] text-slate-500 font-medium">Gate Camera #03 verified</span>
           </div>
 
           <div class="pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center gap-2">
-            <input 
-              type="checkbox" 
-              id="driverManifestCheck"
-              [(ngModel)]="isDriverManifestSigned" 
-              class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
-            />
-            <label for="driverManifestCheck" class="text-xs text-slate-700 dark:text-slate-300 cursor-pointer font-medium select-none">
+            <input type="checkbox" id="driverManifestCheck" [(ngModel)]="isDriverManifestSigned"
+              class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+            <label for="driverManifestCheck"
+              class="text-xs text-slate-700 dark:text-slate-300 cursor-pointer font-medium select-none">
               Driver manifest &amp; seal verification signed by {{ driverSignName }}
             </label>
           </div>
@@ -682,19 +988,12 @@
         </span>
 
         <div class="flex items-center gap-2.5">
-          <button 
-            type="button" 
-            (click)="showReverseStopLoadingModal = false"
-            class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-          >
+          <button type="button" (click)="showReverseStopLoadingModal = false"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer">
             Cancel
           </button>
-          <button 
-            type="button" 
-            (click)="confirmGateOutAndShip()"
-            [disabled]="!canGateOutAndShip || isGateClearing"
-            class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
+          <button type="button" (click)="confirmGateOutAndShip()" [disabled]="!canGateOutAndShip || isGateClearing"
+            class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
             <span *ngIf="isGateClearing" class="animate-spin">⏳</span>
             <span>Confirm Loading &amp; Gate Out</span>
           </button>
@@ -706,22 +1005,20 @@
   <!-- ========================================================================= -->
   <!-- MODAL: STEP 10 - SHIPMENT DISPATCHED & HOST ERP RECONCILIATION            -->
   <!-- ========================================================================= -->
-  <p-dialog 
-    [(visible)]="showShipmentCompleteModal" 
-    [modal]="true" 
-    [draggable]="false"
-    [resizable]="false"
-    header="Step 10: Shipment Dispatched &amp; Host ERP Reconciled"
-    [style]="{ width: '92vw', maxWidth: '640px' }"
-  >
-    <div *ngIf="shippedDispatchSummary" class="flex flex-col gap-4 py-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+  <p-dialog [(visible)]="showShipmentCompleteModal" [modal]="true" [draggable]="false" [resizable]="false"
+    header="Step 10: Shipment Dispatched &amp; Host ERP Reconciled" [style]="{ width: '92vw', maxWidth: '640px' }">
+    <div *ngIf="shippedDispatchSummary"
+      class="flex flex-col gap-4 py-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
       <!-- Success Banner -->
-      <div class="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-xl flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-lg">
+      <div
+        class="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-xl flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-lg">
           ✓
         </div>
         <div>
-          <h4 class="font-bold text-emerald-900 dark:text-emerald-200 text-sm">Vehicle Gated Out &amp; Order Cycle Complete!</h4>
+          <h4 class="font-bold text-emerald-900 dark:text-emerald-200 text-sm">Vehicle Gated Out &amp; Order Cycle
+            Complete!</h4>
           <p class="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
             Physical stock permanently deducted, soft allocation locks cleared, and EDI 856 ASN sent to host ERP.
           </p>
@@ -729,26 +1026,31 @@
       </div>
 
       <!-- Execution Breakdown Details -->
-      <div class="grid grid-cols-2 gap-3 p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 font-mono text-xs">
+      <div
+        class="grid grid-cols-2 gap-3 p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 font-mono text-xs">
         <div>
           <span class="text-slate-500 block text-[10px] uppercase font-bold">Dispatch Code</span>
           <span class="font-bold text-slate-900 dark:text-white">{{ shippedDispatchSummary.dispatchCode }}</span>
         </div>
         <div>
           <span class="text-slate-500 block text-[10px] uppercase font-bold">Truck / Seal</span>
-          <span class="font-bold text-slate-900 dark:text-white">{{ shippedDispatchSummary.truckPlate }} • {{ shippedDispatchSummary.sealNumber }}</span>
+          <span class="font-bold text-slate-900 dark:text-white">{{ shippedDispatchSummary.truckPlate }} • {{
+            shippedDispatchSummary.sealNumber }}</span>
         </div>
         <div>
           <span class="text-slate-500 block text-[10px] uppercase font-bold">Inventory Deduction</span>
-          <span class="font-bold text-emerald-600 dark:text-emerald-400">-{{ shippedDispatchSummary.inventoryRelievedUnits }} Units (Permanent Fuas)</span>
+          <span class="font-bold text-emerald-600 dark:text-emerald-400">-{{
+            shippedDispatchSummary.inventoryRelievedUnits }} Units (Permanent Fuas)</span>
         </div>
         <div>
           <span class="text-slate-500 block text-[10px] uppercase font-bold">Soft Allocation Locks</span>
-          <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ shippedDispatchSummary.allocatedRecordsCleared }} Locks Released</span>
+          <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ shippedDispatchSummary.allocatedRecordsCleared
+            }} Locks Released</span>
         </div>
         <div>
           <span class="text-slate-500 block text-[10px] uppercase font-bold">EDI 856 ASN Transmission</span>
-          <span class="font-bold text-slate-900 dark:text-white">{{ shippedDispatchSummary.callbackTransmissionId }}</span>
+          <span class="font-bold text-slate-900 dark:text-white">{{ shippedDispatchSummary.callbackTransmissionId
+            }}</span>
         </div>
         <div>
           <span class="text-slate-500 block text-[10px] uppercase font-bold">GST E-Way Bill</span>
@@ -757,10 +1059,13 @@
       </div>
 
       <!-- Host ERP Transmission Pill -->
-      <div class="p-3 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-xl flex items-center justify-between">
+      <div
+        class="p-3 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-xl flex items-center justify-between">
         <div>
-          <div class="font-bold text-indigo-900 dark:text-indigo-200 text-xs">Host ERP Callback: {{ shippedDispatchSummary.hostErp }}</div>
-          <div class="text-[11px] text-indigo-700 dark:text-indigo-300 font-mono">Status: DELIVERED (HTTP 200 OK) • Tracking: {{ shippedDispatchSummary.trackingNumber }}</div>
+          <div class="font-bold text-indigo-900 dark:text-indigo-200 text-xs">Host ERP Callback: {{
+            shippedDispatchSummary.hostErp }}</div>
+          <div class="text-[11px] text-indigo-700 dark:text-indigo-300 font-mono">Status: DELIVERED (HTTP 200 OK) •
+            Tracking: {{ shippedDispatchSummary.trackingNumber }}</div>
         </div>
         <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white font-mono">
           EDI 856 ASN
@@ -769,19 +1074,13 @@
 
       <!-- Action Footer -->
       <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-700">
-        <a 
-          routerLink="/integration-hub"
-          (click)="showShipmentCompleteModal = false"
-          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-        >
+        <a routerLink="/integration-hub" (click)="showShipmentCompleteModal = false"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5">
           <span>Open Integration Hub Monitor</span>
           <span>→</span>
         </a>
-        <button 
-          type="button" 
-          (click)="showShipmentCompleteModal = false"
-          class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
-        >
+        <button type="button" (click)="showShipmentCompleteModal = false"
+          class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
           Close
         </button>
       </div>

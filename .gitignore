@@ -51,3 +51,10 @@ outbound_flow_preview.png
 outbound_process_flow.html
 outbound_flow_preview.png
 outbound_process_flow_1page.html
+
+# Playwright reports and sensitive session state
+/test/artifacts/
+/test/.auth/
+/test/outputs/
+/test/evidence/
+/*.xlsx.tmp.inspect.ndjson

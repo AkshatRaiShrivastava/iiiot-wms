@@ -1,0 +1,675 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "protected": false,
+      "roles": [],
+      "redirect": "/dashboard"
+    },
+    {
+      "path": "/dashboard",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Safety Officer",
+        "Pick Operator",
+        "Receptionist"
+      ],
+      "selector": "app-control-tower",
+      "heading": "Command Center",
+      "componentFile": "angular-frontend/src/app/modules/control-tower/control-tower.component.ts"
+    },
+    {
+      "path": "/calendar-dock",
+      "protected": true,
+      "roles": [],
+      "redirect": "/dock-calendar"
+    },
+    {
+      "path": "/dock-calendar",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Receptionist"
+      ],
+      "selector": "app-calendar-dock",
+      "heading": "Dock & Appointment Schedule",
+      "componentFile": "angular-frontend/src/app/modules/calendar-dock/calendar-dock.component.ts"
+    },
+    {
+      "path": "/inbound-grn",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Pick Operator",
+        "Receptionist"
+      ],
+      "selector": "app-inbound-grn",
+      "heading": "Inbound Receiving & Goods Receipt Notes (GRN)",
+      "componentFile": "angular-frontend/src/app/modules/inbound-grn/inbound-grn.component.ts"
+    },
+    {
+      "path": "/po-creation",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-po-creation",
+      "heading": "Purchase Orders & Item Procurement",
+      "componentFile": "angular-frontend/src/app/modules/po-creation/po-creation.component.ts"
+    },
+    {
+      "path": "/asn-management",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Receptionist"
+      ],
+      "selector": "app-asn-management",
+      "heading": "Advance Shipping Notice (ASN) Management",
+      "componentFile": "angular-frontend/src/app/modules/asn-management/asn-management.component.ts"
+    },
+    {
+      "path": "/putaway",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Pick Operator"
+      ],
+      "selector": "app-receiving-putaway",
+      "heading": "Receiving Inspection & Directed Putaway",
+      "componentFile": "angular-frontend/src/app/modules/receiving-putaway/receiving-putaway.component.ts"
+    },
+    {
+      "path": "/fua-storage",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-storage-fua",
+      "heading": "LPN Management & Storage Units (FUA)",
+      "componentFile": "angular-frontend/src/app/modules/storage-fua/storage-fua.component.ts"
+    },
+    {
+      "path": "/dispatch-yard",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Driver"
+      ],
+      "selector": "app-dispatch-yard",
+      "heading": "Dispatch Gate & Yard Operations",
+      "componentFile": "angular-frontend/src/app/modules/dispatch-yard/dispatch-yard.component.ts"
+    },
+    {
+      "path": "/inventory",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Pick Operator"
+      ],
+      "selector": "app-inventory-search",
+      "heading": "Inventory Search & Bin Visibility",
+      "componentFile": "angular-frontend/src/app/modules/inventory-search/inventory-search.component.ts"
+    },
+    {
+      "path": "/qc-inspection",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Safety Officer"
+      ],
+      "selector": "app-qc-disposition",
+      "heading": "Quality Control & Inbound Inspection Suite",
+      "componentFile": "angular-frontend/src/app/modules/qc-disposition/qc-disposition.component.ts"
+    },
+    {
+      "path": "/outbound-qc",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Safety Officer",
+        "Warehouse Supervisor",
+        "Pick Operator"
+      ],
+      "selector": "app-outbound-qc-audit",
+      "heading": "Outbound Pre-Pack Quality & Damage Audit Console",
+      "componentFile": "angular-frontend/src/app/modules/outbound-qc-audit/outbound-qc-audit.component.ts"
+    },
+    {
+      "path": "/outbound-audit",
+      "protected": true,
+      "roles": [],
+      "redirect": "/outbound-qc"
+    },
+    {
+      "path": "/outbound-admin",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-outbound-admin",
+      "heading": "Outbound Sales Order Pipeline Admin",
+      "componentFile": "angular-frontend/src/app/modules/outbound-admin/outbound-admin.component.ts"
+    },
+    {
+      "path": "/order-creation",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-order-creation",
+      "heading": "Sales Orders & Outbound Demand",
+      "componentFile": "angular-frontend/src/app/modules/order-creation/order-creation.component.ts"
+    },
+    {
+      "path": "/order-wave",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-order-wave",
+      "heading": "Oracle WMS Wave Planning & Rules Engine",
+      "componentFile": "angular-frontend/src/app/modules/order-wave/order-wave.component.ts"
+    },
+    {
+      "path": "/picking-packing",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Pick Operator"
+      ],
+      "selector": "app-picking-packing",
+      "heading": "Picking & Vision-Guided Packing",
+      "componentFile": "angular-frontend/src/app/modules/picking-packing/picking-packing.component.ts"
+    },
+    {
+      "path": "/outbound-putaway",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Pick Operator"
+      ],
+      "selector": "app-outbound-putaway",
+      "heading": "Outbound Putaway & Staging Transfer",
+      "componentFile": "angular-frontend/src/app/modules/outbound-putaway/outbound-putaway.component.ts"
+    },
+    {
+      "path": "/cycle-count",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-cycle-count",
+      "heading": "Cycle Count & IoT Stock Verification",
+      "componentFile": "angular-frontend/src/app/modules/cycle-count/cycle-count.component.ts"
+    },
+    {
+      "path": "/iot-sensor",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Safety Officer"
+      ],
+      "selector": "app-iot-sensor",
+      "heading": "IoT Sensor Telemetry Network",
+      "componentFile": "angular-frontend/src/app/modules/iot-sensor/iot-sensor.component.ts"
+    },
+    {
+      "path": "/heatmap",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-heatmap-analytics",
+      "heading": "Warehouse Multi-Tier Location Hierarchy Heatmap",
+      "componentFile": "angular-frontend/src/app/modules/heatmap-analytics/heatmap-analytics.component.ts"
+    },
+    {
+      "path": "/video-analytics",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Safety Officer"
+      ],
+      "selector": "app-video-analytics",
+      "heading": "Video Analytics & ANPR Vehicle Watch",
+      "componentFile": "angular-frontend/src/app/modules/video-analytics/video-analytics.component.ts"
+    },
+    {
+      "path": "/analytics-ai",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager"
+      ],
+      "selector": "app-analytics-ai",
+      "heading": "Analytics & AI Predictive Insights",
+      "componentFile": "angular-frontend/src/app/modules/analytics-ai/analytics-ai.component.ts"
+    },
+    {
+      "path": "/alerts",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Safety Officer",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-alerts-escalation",
+      "heading": "Alert Center & SLA Escalation Matrix",
+      "componentFile": "angular-frontend/src/app/modules/alerts-escalation/alerts-escalation.component.ts"
+    },
+    {
+      "path": "/clients",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager"
+      ],
+      "selector": "app-client-companies",
+      "heading": "Client Companies Master Data",
+      "componentFile": "angular-frontend/src/app/modules/client-companies/client-companies.component.ts"
+    },
+    {
+      "path": "/suppliers",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-suppliers",
+      "heading": "Suppliers & Vendor Directory",
+      "componentFile": "angular-frontend/src/app/modules/suppliers/suppliers.component.ts"
+    },
+    {
+      "path": "/sku-master",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-sku-master",
+      "heading": "SKU Master & Regulatory Packaging Registry",
+      "componentFile": "angular-frontend/src/app/modules/sku-master/sku-master.component.ts"
+    },
+    {
+      "path": "/locations",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-locations-master",
+      "heading": "Locations Master & Warehouse Zones Registry",
+      "componentFile": "angular-frontend/src/app/modules/locations-master/locations-master.component.ts"
+    },
+    {
+      "path": "/carriers-drivers",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-transport-drivers",
+      "heading": "Logistics Fleet, Drivers & Machinery Master",
+      "componentFile": "angular-frontend/src/app/modules/transport-drivers/transport-drivers.component.ts"
+    },
+    {
+      "path": "/reports",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor"
+      ],
+      "selector": "app-reports",
+      "heading": "System Reports & Compliance Exports",
+      "componentFile": "angular-frontend/src/app/modules/reports/reports.component.ts"
+    },
+    {
+      "path": "/users-rbac",
+      "protected": true,
+      "roles": [
+        "Administrator"
+      ],
+      "selector": "app-users-rbac",
+      "heading": "",
+      "componentFile": "angular-frontend/src/app/modules/users-rbac/users-rbac.component.ts"
+    },
+    {
+      "path": "/system-config",
+      "protected": true,
+      "roles": [
+        "Administrator"
+      ],
+      "selector": "app-system-config",
+      "heading": "GST State Code, Vehicle Prefix & Regulatory Registry",
+      "componentFile": "angular-frontend/src/app/modules/system-config/system-config.component.ts"
+    },
+    {
+      "path": "/integration-hub",
+      "protected": true,
+      "roles": [
+        "Administrator"
+      ],
+      "selector": "app-integration-hub",
+      "heading": "Integration Hub & Platform Adapters",
+      "componentFile": "angular-frontend/src/app/modules/integration-hub/integration-hub.component.ts"
+    },
+    {
+      "path": "/setup-engine",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager"
+      ],
+      "selector": "app-setup-module",
+      "heading": "Master Setup Engine (24-Screen Suite)",
+      "componentFile": "angular-frontend/src/app/modules/setup-module/setup-module.component.ts"
+    },
+    {
+      "path": "/control-board",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager"
+      ],
+      "selector": "app-warehouse-control-board",
+      "heading": "Desktop Warehouse Control Board",
+      "componentFile": "angular-frontend/src/app/modules/warehouse-control-board/warehouse-control-board.component.ts"
+    },
+    {
+      "path": "/superuser",
+      "protected": true,
+      "roles": [
+        "Administrator"
+      ],
+      "selector": "app-superuser-governance",
+      "heading": "Superuser & Parent Company Governance",
+      "componentFile": "angular-frontend/src/app/modules/superuser-governance/superuser-governance.component.ts"
+    },
+    {
+      "path": "/item-wise-inventory",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Pick Operator"
+      ],
+      "selector": "app-item-wise-inventory",
+      "heading": "Item-Wise Inventory & Stock Availability",
+      "componentFile": "angular-frontend/src/app/modules/item-wise-inventory/item-wise-inventory.component.ts"
+    },
+    {
+      "path": "/role-dashboard",
+      "protected": true,
+      "roles": [
+        "Administrator",
+        "Warehouse Manager",
+        "Warehouse Supervisor",
+        "Safety Officer",
+        "Pick Operator",
+        "Receptionist",
+        "Driver",
+        "Corporate"
+      ],
+      "selector": "app-role-dashboard",
+      "heading": "Role Operations Dashboard",
+      "componentFile": "angular-frontend/src/app/modules/role-dashboard/role-dashboard.component.ts"
+    },
+    {
+      "path": "/auth/access",
+      "protected": false,
+      "roles": [],
+      "selector": "app-access",
+      "heading": "Access Denied",
+      "componentFile": "angular-frontend/src/app/pages/auth/access.ts"
+    },
+    {
+      "path": "/auth/error",
+      "protected": false,
+      "roles": [],
+      "selector": "app-error",
+      "heading": "Error Occured",
+      "componentFile": "angular-frontend/src/app/pages/auth/error.ts"
+    },
+    {
+      "path": "/auth/login",
+      "protected": false,
+      "roles": [],
+      "selector": "app-login-page",
+      "heading": "ColdChain Nexus",
+      "componentFile": "angular-frontend/src/app/auth/login-page/login-page.component.ts"
+    },
+    {
+      "path": "/auth/choose",
+      "protected": false,
+      "roles": [],
+      "selector": "app-post-login-choose",
+      "heading": "Welcome to Portal",
+      "componentFile": "angular-frontend/src/app/pages/auth/post-login-choose.component.ts"
+    },
+    {
+      "path": "/**",
+      "redirect": "/dashboard",
+      "wildcard": true
+    }
+  ],
+  "links": [
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/outbound-admin"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/order-creation"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/order-wave"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/picking-packing"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/outbound-qc"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/setup-engine"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/outbound-putaway"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/dock-calendar"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/dispatch-yard"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/integration-hub"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/dashboard"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/role-dashboard"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/inbound-grn"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/po-creation"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/asn-management"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/putaway"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/item-wise-inventory"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/fua-storage"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/inventory"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/qc-inspection"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/cycle-count"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/iot-sensor"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/heatmap"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/video-analytics"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/analytics-ai"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/alerts"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/clients"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/suppliers"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/sku-master"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/locations"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/carriers-drivers"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/reports"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/users-rbac"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/system-config"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/control-board"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.menu.ts",
+      "target": "/superuser"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.topbar.ts",
+      "target": "/dashboard"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.topbar.ts",
+      "target": "/alerts"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.topbar.ts",
+      "target": "/master/passcode"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.topbar.ts",
+      "target": "/rm-tracking"
+    },
+    {
+      "source": "angular-frontend/src/app/layout/component/app.topbar.ts",
+      "target": "/auth/login"
+    },
+    {
+      "source": "angular-frontend/src/app/pages/auth/post-login-choose.component.ts",
+      "target": "/account-receivable/dashboard"
+    },
+    {
+      "source": "angular-frontend/src/app/pages/auth/post-login-choose.component.ts",
+      "target": "/case-management/dashboard"
+    }
+  ]
+}
